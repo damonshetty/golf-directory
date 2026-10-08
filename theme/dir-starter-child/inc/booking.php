@@ -21,7 +21,7 @@ function dirs_booking_url( $r ) {
 	$id  = (int) ( $r['post_id'] ?? 0 );
 	$url = dirs_v( $r, 'booking_url' );
 	$v   = dirs_booking_vetted();
-	if ( ! $id || '' === $url || ! isset( $v[ $id ] ) || $v[ $id ] !== $url || ! dirs_url_ok( $url ) ) {
+	if ( ! $id || '' === $url || ! isset( $v[ $id ] ) || $v[ $id ] !== $url || ! dirs_url_ok( $url ) || ! dirs_booking_host_ok( $url, dirs_v( $r, 'website' ) ) ) {
 		return '';
 	}
 	$ci = dirs_closure_info( $r );
@@ -29,6 +29,33 @@ function dirs_booking_url( $r ) {
 		return '';
 	}
 	return $url;
+}
+
+/**
+ * 0.2.0: the booking URL's host must be an approved booking host (config booking.hosts: 'example.com' = that host and its
+ * subdomains) or on the listing's own website domain. Necessary, not sufficient: the exact URL must also be vetted above.
+ * An empty hosts list means "no host rule" (other directories built from this template).
+ */
+function dirs_booking_host_ok( $url, $website = '' ) {
+	$hosts = (array) dirs_cfg( 'booking.hosts', array() );
+	if ( ! $hosts ) {
+		return true;
+	}
+	$h = preg_replace( '/^www\./', '', strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) );
+	if ( '' === $h ) {
+		return false;
+	}
+	$wd = '' !== $website && dirs_url_ok( $website ) ? dirs_domain( $website ) : '';
+	if ( '' !== $wd && ( $h === $wd || substr( $h, -strlen( '.' . $wd ) ) === '.' . $wd ) ) {
+		return true; // the club's own site, or a subdomain of it (members.example-club.co.uk)
+	}
+	foreach ( $hosts as $a ) {
+		$a = preg_replace( '/^www\./', '', strtolower( trim( (string) $a ) ) );
+		if ( '' !== $a && ( $h === $a || substr( $h, -strlen( '.' . $a ) ) === '.' . $a ) ) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /** Small line under the button: who takes the booking (config booking.providers). */
@@ -71,4 +98,40 @@ function dirs_prices_url( $r ) {
 		return '';
 	}
 	return untrailingslashit( $u ) === untrailingslashit( $w ) ? '' : $u;
+}
+
+/**
+ * 0.2.0: partner (affiliate) links, switched OFF in config ('affiliate.enabled' false) until Damon says yes. Never shown
+ * before or instead of the club's own booking button, never used as a price. Lines: "Partner | URL | price seen | date".
+ */
+function dirs_partner_links_html( $r ) {
+	$a = (array) dirs_cfg( 'affiliate', array() );
+	if ( empty( $a['enabled'] ) || empty( $a['field'] ) || ! dirs_col( (string) $a['field'] ) ) {
+		return '';
+	}
+	$ci = dirs_closure_info( $r );
+	if ( $ci && 'full' === $ci['scope'] ) {
+		return '';
+	}
+	$hosts = array_map( 'strtolower', (array) ( $a['hosts'] ?? array() ) );
+	$li    = '';
+	foreach ( preg_split( '/\r\n|\n|\r/', (string) ( $r[ $a['field'] ] ?? '' ) ) as $line ) {
+		$p = array_map( 'trim', explode( '|', $line ) );
+		if ( count( $p ) < 2 || '' === $p[0] || ! dirs_url_ok( $p[1] ) ) {
+			continue;
+		}
+		$h  = preg_replace( '/^www\./', '', strtolower( (string) wp_parse_url( $p[1], PHP_URL_HOST ) ) );
+		$ok = false;
+		foreach ( $hosts as $x ) {
+			$x = preg_replace( '/^www\./', '', $x );
+			if ( '' !== $x && ( $h === $x || substr( $h, -strlen( '.' . $x ) ) === '.' . $x ) ) {
+				$ok = true;
+				break;
+			}
+		}
+		if ( $ok ) {
+			$li .= '<li><a href="' . esc_url( $p[1] ) . '" rel="sponsored nofollow noopener" target="_blank">' . esc_html( $p[0] ) . '<span class="ds-sr"> (opens in a new tab)</span></a> <span class="ds-chip">' . esc_html( (string) ( $a['ad_label'] ?? 'Ad' ) ) . '</span></li>';
+		}
+	}
+	return '' !== $li ? '<div class="ds-partners"><h3 class="ds-sub3">' . esc_html( (string) ( $a['heading'] ?? 'Also bookable on' ) ) . '</h3><ul>' . $li . '</ul></div>' : '';
 }

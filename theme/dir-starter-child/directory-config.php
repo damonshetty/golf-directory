@@ -63,7 +63,7 @@ return array(
 		'add_intro'          => 'Tell us about a course that is missing. We check every detail against the club’s own website before it goes live.',
 		'about_heading'      => 'About this course',
 		'source_line'        => 'Details come from each club’s own website and are checked by hand. Always confirm prices and visitor times with the club before you travel.',
-		'no_price'           => 'Green fees not published',
+		'no_price'           => 'See the club’s website for green fees', // 0.2.0: a pointer, not an "unknown" label (decision 8 Oct: unknowns hidden)
 		'empty_area'         => 'No courses listed here yet.',
 		'hero_alt'           => '',                     // alt text for assets/img/hero.webp ('' = decorative)
 	),
@@ -109,6 +109,11 @@ return array(
 	'prices'  => array(
 		'groups'      => array(
 			'Visitor green fees' => array(
+				// 0.2.0 (decision 8 Oct 2026): the researched figure is green_fee_from = the cheapest CURRENT-season PUBLIC
+				// visitor green fee, shown as "from £X" with price_season and prices_checked. Members-only fees never go here.
+				// Weekday / weekend / 9-hole / twilight / junior figures are no longer researched (they go in price_notes);
+				// the columns stay so older rows, the twilight filter and the tests keep working.
+				'green_fee_from'     => 'Visitor green fee, from',
 				'green_fee_weekday'  => '18 holes, weekday',
 				'green_fee_weekend'  => '18 holes, weekend',
 				'green_fee_9'        => '9 holes',
@@ -116,7 +121,11 @@ return array(
 				'green_fee_junior'   => 'Junior',
 			),
 		),
-		'headline'    => array( 'green_fee_weekday', 'green_fee_weekend', 'green_fee_9' ),
+		'headline'    => array( 'green_fee_from', 'green_fee_weekday', 'green_fee_weekend', 'green_fee_9' ),
+		// 0.2.0: each course at a multi-course venue has its own price. One line per course: "Course name | 95 | season"
+		// (season optional). Shown as a "By course" table; the venue's own green_fee_from is the cheapest of them.
+		'subunit_field' => 'course_fees',
+		'subunit_group' => 'By course (from)',
 		'from_label'  => 'Green fee from',
 		'sort_label'  => 'Cheapest green fee',
 		'max_sane'    => 1000,                     // values above this are treated as typos and ignored
@@ -158,10 +167,13 @@ return array(
 		'fac'      => array(
 			'label' => 'Facilities', 'ui' => 'checks', 'rule' => 'yes',
 			'options' => array(
-				'driving_range' => array( 'Driving range', null, 'driving range' ),
-				'buggy_hire'    => array( 'Buggy hire', null, 'buggy hire' ),
-				'club_hire'     => array( 'Club hire', null, 'club hire' ),
-				'practice_area' => array( 'Practice area', null, 'practice area' ),
+				// 0.2.0: index 3 = array( merged multiselect column, values ) - hire and practice are single fields now
+				// (decision 8 Oct 2026). The option keys (URLs, typed searches) are unchanged. An old yes/no column of the
+				// same name still counts if a site has one.
+				'driving_range' => array( 'Driving range', null, 'driving range', array( 'practice', array( 'range_bays' ) ) ),
+				'buggy_hire'    => array( 'Buggy hire', null, 'buggy hire', array( 'hire', array( 'buggies', 'buggies_conditions' ) ) ),
+				'club_hire'     => array( 'Club hire', null, 'club hire', array( 'hire', array( 'clubs' ) ) ),
+				'practice_area' => array( 'Practice area', null, 'practice area', array( 'practice', array( 'practice_ground', 'short_game' ) ) ),
 				'pro_shop'      => array( 'Pro shop', null, 'pro shop' ),
 				'lessons'       => array( 'Lessons', null, 'lessons' ),
 				'bar_food'      => array( 'Bar / food', null, 'bar and food' ),
@@ -184,6 +196,8 @@ return array(
 		'visitors_some_days' => array( 'partial', 'Visitors some days', 'Visitors on set days or times only' ),
 		'members_guests'     => array( 'members', 'Members and guests', 'Members and their guests only' ),
 		'members_only'       => array( 'members', 'Members only', 'Members only: the club does not publish visitor access' ),
+		// 0.2.0 (decision 8 Oct 2026): golf open only to the hotel's or holiday park's own guests
+		'guests_only'        => array( 'members', 'Guests only', 'Hotel or holiday-park guests only' ),
 	),
 	// Explicit closures from the course_status field (fields.status): value => array( chip, sentence shown on the page ).
 	'course_status' => array(
@@ -199,6 +213,8 @@ return array(
 	/* ---------------------------------------------------------------- venue page */
 	'venue'   => array(
 		'jsonld_type'   => 'GolfCourse',              // schema.org type (SportsActivityLocation for most others)
+		// pin_source values that unlock the Directions button. 'os_access_point' (0.2.0: OS Open Greenspace entrance point,
+		// cross-checked against the club's official postcode) is a valid source but is NOT listed here until Damon says so.
 		'pin_confirmed' => array( 'official_site', 'official_map', 'owner' ),
 		'strip'         => array(                     // short facts under the title: field => format ('%s' = value)
 			'holes'  => '%s holes',
@@ -220,11 +236,6 @@ return array(
 			'visitor_times' => array( 'Visitor times', 'clock' ),
 		),
 		'onsite'        => array(                     // "On site" yes/no rows: field => label (value 'yes' / 'no' / '' unknown)
-			'driving_range' => 'Driving range',
-			'practice_area' => 'Practice area',
-			'buggy_hire'    => 'Buggy hire',
-			'trolley_hire'  => 'Trolley hire',
-			'club_hire'     => 'Club hire',
 			'pro_shop'      => 'Pro shop',
 			'lessons'       => 'Lessons',
 			'bar_food'      => 'Bar / food',
@@ -235,8 +246,25 @@ return array(
 			'adventure_golf'=> 'Adventure golf',
 			'simulators'    => 'Golf simulators',
 		),
+		// 0.2.0: merged multiselect fields shown in "On site": field => value => label, or array( label, notes field ).
+		// Hire = buggies / trolleys / clubs in one field; practice = range bays / practice ground / short-game area.
+		'onsite_multi'  => array(
+			'hire'     => array(
+				'buggies'            => 'Buggy hire',
+				'buggies_conditions' => array( 'Buggy hire, with conditions', 'hire_notes' ), // medical certificate, permit, member driver
+				'trolleys'           => 'Trolley hire',
+				'clubs'              => 'Club hire',
+			),
+			'practice' => array(
+				'range_bays'      => 'Driving range',
+				'practice_ground' => 'Practice ground',
+				'short_game'      => 'Short-game area',
+			),
+		),
 		'rules_heading' => 'Visitor rules',
-		'gaps_line'     => 'Not published by the club yet: %s. Ask the club before you travel.',
+		// 0.2.0 (decision 8 Oct 2026, skill rule 10): unknown facts are simply hidden. No "not published yet" / "not yet
+		// listed" line. Set true only to bring back the old list of missing fields (not recommended).
+		'show_gaps'     => false,
 	),
 
 	/* ---------------------------------------------------------------- compare page */
@@ -259,13 +287,45 @@ return array(
 		'allowlist' => array(
 			// 123 => 'https://www.example-golf-club.co.uk/visitors/book/',
 		),
+		// 0.2.0 (decision 8 Oct 2026): booking systems / hosts seen on clubs' OWN sites in the pilot
+		// (/workspace/golf/pilot/booking-allowlist-suggested.csv). A host here is necessary, not sufficient: the button
+		// still needs the exact URL found on the club's own site in 'allowlist' above. Host rules: 'example.com' matches
+		// that host and its subdomains. A booking URL on the club's own website domain is always an allowed host.
+		'hosts'     => array(
+			// shared booking systems
+			'brsgolf.com', 'intelligentgolf.co.uk', 'clubv1.com', 'chronogolf.com', 'golfmanager.com', 'teeitup.com',
+			'gladstonego.cloud', 'bookedit.online', 'book.squareup.com',
+			// venues' own booking engines (pilot)
+			'book.thebelfry.com', 'book.forestofardenhotel.com', 'members.manningsheath.com', 'topgolf.com',
+			'booking.carnoustie.com', 'book.celtic-collection.com', 'lundinladiesgolfclub.co.uk', 'castlerockgc.co.uk',
+		),
 		'providers' => array(                         // host fragment => note under the button
 			'brsgolf.com'      => 'Booking is through BRS Golf, the club’s booking system.',
 			'intelligentgolf'  => 'Booking is through intelligentgolf, the club’s booking system.',
 			'clubv1.com'       => 'Booking is through ClubV1, the club’s booking system.',
+			'chronogolf.com'   => 'Booking is through Chronogolf, the club’s booking system.',
+			'golfmanager.com'  => 'Booking is through Golfmanager, the club’s booking system.',
+			'teeitup.com'      => 'Booking is through TeeItUp, the club’s booking system.',
+			'gladstonego.cloud'=> 'Booking is through the operator’s booking system.',
+			'bookedit.online'  => 'Booking is through Bookedit, the venue’s booking system.',
+			'squareup.com'     => 'Booking is through Square, the venue’s booking system.',
 			'golfnow.co.uk'    => 'Booking is through GolfNow.',
 		),
 		'prices_label' => 'Prices and booking on the club’s website',
+	),
+
+	/* ---------------------------------------------------------------- affiliate / partner links (OFF) */
+	// 0.2.0: built but switched OFF at launch (Damon: club-friendly booking, club's own link always first). When on, the
+	// admin-only field 'partner_links' (one per line: "Partner name | URL | price seen | date seen") shows under the
+	// club's own booking button as "Also bookable on", tagged Ad, rel="sponsored". Only hosts listed here are shown.
+	// Partner prices are never used as green fees, in "from" prices or in filters. Turning this on needs Damon's yes,
+	// the paid weather/map plans, and updated privacy/cookie pages (see research/booking-affiliates-brainstorm.md).
+	'affiliate' => array(
+		'enabled'  => false,
+		'field'    => 'partner_links',
+		'heading'  => 'Also bookable on',
+		'ad_label' => 'Ad',
+		'hosts'    => array(),                          // e.g. 'booking.com', 'expedia.co.uk' once a programme is joined
 	),
 
 	/* ---------------------------------------------------------------- weather */

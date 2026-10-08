@@ -4,7 +4,7 @@
   "frontend_title": "Visitors",
   "field_type": "select",
   "field_icon": "fas fa-door-open",
-  "frontend_desc": "Who can play, as the club states it. Members only = no visitor or guest access published.",
+  "frontend_desc": "Who can play, as the club states it. Members only = no visitor or guest access published. Guests only = only the hotel's or holiday park's own guests can play.",
   "sort_order": 1,
   "data_type": "VARCHAR",
   "option_values": [
@@ -12,7 +12,8 @@
    "pay_and_play : Pay and play",
    "visitors_some_days : Visitors on some days only",
    "members_guests : Members and guests only",
-   "members_only : Members only"
+   "members_only : Members only",
+   "guests_only : Hotel / holiday-park guests only"
   ]
  },
  {
@@ -64,7 +65,7 @@
   "frontend_title": "Par",
   "field_type": "text",
   "field_icon": "fas fa-flag",
-  "frontend_desc": "",
+  "frontend_desc": "Par for the course (scorecard page or PDF). Optional: fill only when the club publishes it.",
   "sort_order": 6,
   "data_type": "INT"
  },
@@ -73,7 +74,7 @@
   "frontend_title": "Length (yards)",
   "field_type": "text",
   "field_icon": "fas fa-ruler-horizontal",
-  "frontend_desc": "From the club scorecard (white / medal tees).",
+  "frontend_desc": "Length in yards from the club’s own scorecard or course page. Optional: fill only when the club publishes it.",
   "sort_order": 7,
   "data_type": "VARCHAR"
  },
@@ -100,7 +101,7 @@
   "frontend_title": "Handicap certificate",
   "field_type": "select",
   "field_icon": "fas fa-id-card",
-  "frontend_desc": "Whether visitors must show a handicap.",
+  "frontend_desc": "Only when the club states it plainly. Handicap wording goes in Visitor rules. Optional: fill only when the club publishes it.",
   "sort_order": 10,
   "data_type": "VARCHAR",
   "option_values": [
@@ -114,7 +115,7 @@
   "frontend_title": "Maximum handicap",
   "field_type": "text",
   "field_icon": "fas fa-id-card",
-  "frontend_desc": "Visitor handicap limit in the club’s own words, e.g. \"28 men, 36 women\". Leave empty when not stated.",
+  "frontend_desc": "Visitor handicap limit in the club’s words. Optional: fill only when the club publishes it.",
   "data_type": "VARCHAR",
   "sort_order": 11
  },
@@ -123,7 +124,7 @@
   "frontend_title": "Dress code",
   "field_type": "textarea",
   "field_icon": "fas fa-tshirt",
-  "frontend_desc": "In the club’s own words, shortened.",
+  "frontend_desc": "Dress code in the club’s words. Optional: fill only when the club publishes it.",
   "sort_order": 12,
   "data_type": "TEXT"
  },
@@ -132,7 +133,7 @@
   "frontend_title": "Visitor times",
   "field_type": "textarea",
   "field_icon": "fas fa-clock",
-  "frontend_desc": "Days / tee times visitors can play.",
+  "frontend_desc": "Visitor days / times in the club’s words. Optional: fill only when the club publishes it.",
   "sort_order": 13,
   "data_type": "TEXT"
  },
@@ -141,16 +142,35 @@
   "frontend_title": "Visitor rules",
   "field_type": "textarea",
   "field_icon": "fas fa-clipboard-list",
-  "frontend_desc": "Other rules for visitors (soft spikes, booking ahead, max group size).",
+  "frontend_desc": "Visitor rules and the handicap rule, in plain words (8 Oct 2026: the handicap rule lives here).",
   "sort_order": 14,
   "data_type": "TEXT"
+ },
+ {
+  "htmlvar_name": "green_fee_from",
+  "frontend_title": "Green fee from",
+  "field_type": "text",
+  "data_type": "FLOAT",
+  "decimal_point": "2",
+  "field_icon": "fas fa-pound-sign",
+  "frontend_desc": "Cheapest CURRENT-season PUBLIC visitor green fee (plain number), shown as \"from £X\" with the season label and checked date. Members-only fees never.",
+  "sort_order": 14
+ },
+ {
+  "htmlvar_name": "course_fees",
+  "frontend_title": "Green fees by course",
+  "field_type": "textarea",
+  "data_type": "TEXT",
+  "field_icon": "fas fa-pound-sign",
+  "frontend_desc": "Multi-course venues: one line per course, \"Course name | from fee | season\" (season optional).",
+  "sort_order": 14
  },
  {
   "htmlvar_name": "green_fee_weekday",
   "frontend_title": "Green fee, 18 holes weekday",
   "field_type": "text",
   "field_icon": "fas fa-pound-sign",
-  "frontend_desc": "",
+  "frontend_desc": "Legacy: no longer researched (8 Oct 2026). Use Green fee from + Price notes.",
   "sort_order": 15,
   "data_type": "FLOAT",
   "decimal_point": 2,
@@ -170,7 +190,7 @@
   "frontend_title": "Green fee, 18 holes weekend",
   "field_type": "text",
   "field_icon": "fas fa-pound-sign",
-  "frontend_desc": "",
+  "frontend_desc": "Legacy: no longer researched (8 Oct 2026). Use Green fee from + Price notes.",
   "sort_order": 16,
   "data_type": "FLOAT",
   "decimal_point": 2,
@@ -190,7 +210,7 @@
   "frontend_title": "Green fee, 9 holes",
   "field_type": "text",
   "field_icon": "fas fa-pound-sign",
-  "frontend_desc": "",
+  "frontend_desc": "Legacy: no longer researched (8 Oct 2026). 9-hole fees go in Price notes.",
   "sort_order": 17,
   "data_type": "FLOAT",
   "decimal_point": 2,
@@ -210,7 +230,7 @@
   "frontend_title": "Twilight green fee",
   "field_type": "text",
   "field_icon": "fas fa-pound-sign",
-  "frontend_desc": "",
+  "frontend_desc": "Optional: a plain twilight figure only (feeds the Twilight filter). Otherwise put twilight fees in Price notes.",
   "sort_order": 18,
   "data_type": "FLOAT",
   "decimal_point": 2,
@@ -230,7 +250,7 @@
   "frontend_title": "Junior green fee",
   "field_type": "text",
   "field_icon": "fas fa-pound-sign",
-  "frontend_desc": "",
+  "frontend_desc": "Legacy: no longer researched (8 Oct 2026). Junior fees go in Price notes.",
   "sort_order": 19,
   "data_type": "FLOAT",
   "decimal_point": 2,
@@ -250,7 +270,7 @@
   "frontend_title": "Price notes",
   "field_type": "textarea",
   "field_icon": "fas fa-info-circle",
-  "frontend_desc": "Dated, from the club’s own price list (e.g. \"2026 rates\").",
+  "frontend_desc": "Other public visitor fees in the club’s words: weekday/weekend, twilight, 9-hole, junior, other seasons. Members-only fees never.",
   "sort_order": 20,
   "data_type": "TEXT"
  },
@@ -259,7 +279,7 @@
   "frontend_title": "Green fee season",
   "field_type": "text",
   "field_icon": "fas fa-calendar",
-  "frontend_desc": "The period the club’s price list covers, as the club labels it, e.g. \"2026 summer rates\".",
+  "frontend_desc": "The club’s own label for the season of the \"from\" fee (\"Summer 2026, 1 Apr-31 Oct\").",
   "data_type": "VARCHAR",
   "sort_order": 21
  },
@@ -268,75 +288,48 @@
   "frontend_title": "Green fees checked",
   "field_type": "text",
   "field_icon": "fas fa-check-circle",
-  "frontend_desc": "YYYY-MM-DD the green fees were read on the club’s own price list (not the edit date).",
+  "frontend_desc": "YYYY-MM-DD the fee was read on the club’s own price list.",
   "data_type": "VARCHAR",
   "validation_pattern": "\\d{4}-\\d{2}-\\d{2}",
   "validation_msg": "Date as YYYY-MM-DD",
   "sort_order": 22
  },
  {
-  "htmlvar_name": "driving_range",
-  "frontend_title": "Driving range",
-  "field_type": "select",
-  "field_icon": "fas fa-bullseye",
-  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
+  "htmlvar_name": "hire",
+  "frontend_title": "Hire",
+  "field_type": "multiselect",
+  "data_type": "VARCHAR",
+  "field_icon": "fas fa-golf-ball",
+  "frontend_desc": "What visitors can hire, as the club states it. Buggies with conditions = medical certificate, permit or member driver (say which in Hire notes). Members-only hire is not ticked.",
   "sort_order": 23,
-  "data_type": "VARCHAR",
   "option_values": [
-   "yes : Yes",
-   "no : No"
+   "buggies : Buggies",
+   "buggies_conditions : Buggies, with conditions",
+   "trolleys : Trolleys",
+   "clubs : Clubs"
   ]
  },
  {
-  "htmlvar_name": "practice_area",
-  "frontend_title": "Practice area",
-  "field_type": "select",
-  "field_icon": "fas fa-golf-ball",
-  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 24,
+  "htmlvar_name": "hire_notes",
+  "frontend_title": "Hire notes",
+  "field_type": "text",
   "data_type": "VARCHAR",
-  "option_values": [
-   "yes : Yes",
-   "no : No"
-  ]
+  "field_icon": "fas fa-info-circle",
+  "frontend_desc": "Short note on hire conditions (\"Medical certificate needed\", \"Annual buggy permit\").",
+  "sort_order": 23
  },
  {
-  "htmlvar_name": "buggy_hire",
-  "frontend_title": "Buggy hire",
-  "field_type": "select",
-  "field_icon": "fas fa-car",
-  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 25,
+  "htmlvar_name": "practice",
+  "frontend_title": "Practice facilities",
+  "field_type": "multiselect",
   "data_type": "VARCHAR",
+  "field_icon": "fas fa-bullseye",
+  "frontend_desc": "Public practice facilities: range bays (a driving range with bays), a grass practice ground, or a short-game area. Members-only areas are not ticked.",
+  "sort_order": 23,
   "option_values": [
-   "yes : Yes",
-   "no : No"
-  ]
- },
- {
-  "htmlvar_name": "trolley_hire",
-  "frontend_title": "Trolley hire",
-  "field_type": "select",
-  "field_icon": "fas fa-shopping-cart",
-  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 26,
-  "data_type": "VARCHAR",
-  "option_values": [
-   "yes : Yes",
-   "no : No"
-  ]
- },
- {
-  "htmlvar_name": "club_hire",
-  "frontend_title": "Club hire",
-  "field_type": "select",
-  "field_icon": "fas fa-golf-ball",
-  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 27,
-  "data_type": "VARCHAR",
-  "option_values": [
-   "yes : Yes",
-   "no : No"
+   "range_bays : Driving range bays",
+   "practice_ground : Practice ground",
+   "short_game : Short-game area"
   ]
  },
  {
@@ -383,7 +376,7 @@
   "frontend_title": "Places to stay",
   "field_type": "select",
   "field_icon": "fas fa-bed",
-  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
+  "frontend_desc": "Rooms on site only (not partner hotels). Optional: fill only when the club publishes it.",
   "sort_order": 31,
   "data_type": "VARCHAR",
   "option_values": [
@@ -396,7 +389,7 @@
   "frontend_title": "Disabled access",
   "field_type": "select",
   "field_icon": "fas fa-wheelchair",
-  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
+  "frontend_desc": "Only a specific statement by the club. Not researched for golf courses since 8 Oct 2026 (fill only if the club makes a specific statement).",
   "sort_order": 32,
   "data_type": "VARCHAR",
   "option_values": [
@@ -448,7 +441,7 @@
   "frontend_title": "Golf simulators",
   "field_type": "select",
   "field_icon": "fas fa-desktop",
-  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
+  "frontend_desc": "Hireable golf simulators. Not researched for golf courses since 8 Oct 2026 (fill only if the club makes a specific statement).",
   "data_type": "VARCHAR",
   "option_values": [
    "yes : Yes",
@@ -461,7 +454,7 @@
   "frontend_title": "Phone",
   "field_type": "phone",
   "field_icon": "fas fa-phone",
-  "frontend_desc": "Club / pro shop number as published (never a personal mobile).",
+  "frontend_desc": "Club’s published contact number (a club’s own mobile is fine when the club publishes it as the club contact). Never a volunteer’s personal number.",
   "sort_order": 37
  },
  {
@@ -469,7 +462,7 @@
   "frontend_title": "Email",
   "field_type": "email",
   "field_icon": "fas fa-envelope",
-  "frontend_desc": "Official club address only.",
+  "frontend_desc": "Club’s published contact address (a club’s own Gmail/Outlook address is fine). Never a volunteer’s or named person’s personal address.",
   "sort_order": 38
  },
  {
@@ -486,7 +479,7 @@
   "frontend_title": "Booking page",
   "field_type": "url",
   "field_icon": "fas fa-calendar-check",
-  "frontend_desc": "Exact tee-time booking URL linked from the club’s own site (needs an allowlist entry to show as a button).",
+  "frontend_desc": "Exact booking URL as linked from the club’s OWN website. Its host must be in booking.hosts and the post ID + URL in booking.allowlist before a button shows.",
   "sort_order": 40,
   "data_type": "TEXT"
  },
@@ -504,7 +497,7 @@
   "frontend_title": "Opening hours",
   "field_type": "textarea",
   "field_icon": "fas fa-clock",
-  "frontend_desc": "",
+  "frontend_desc": "Opening hours. Researched for driving ranges, footgolf / adventure golf and crazy / mini golf; not for golf courses (8 Oct 2026).",
   "sort_order": 42,
   "data_type": "TEXT"
  },
@@ -557,6 +550,7 @@
    "official_site : Official site address / map",
    "official_map : Official map link",
    "owner : The owner",
+   "os_access_point : OS open data access point (checked against the official postcode)",
    "postcode : From postcode (approximate)",
    "osm_approximate : Approximate (OpenStreetMap)"
   ]
@@ -571,5 +565,15 @@
   "data_type": "TEXT",
   "for_admin_use": 1,
   "show_in": ""
+ },
+ {
+  "htmlvar_name": "partner_links",
+  "frontend_title": "Partner links (admin, switched off)",
+  "field_type": "textarea",
+  "data_type": "TEXT",
+  "field_icon": "fas fa-link",
+  "frontend_desc": "Affiliate / partner links, one per line: Partner | URL | price seen | date seen. Hidden unless config affiliate.enabled is true (off at launch). Never used as a green fee.",
+  "sort_order": 48,
+  "for_admin_use": 1
  }
 ]

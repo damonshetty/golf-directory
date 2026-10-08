@@ -236,13 +236,7 @@ function dirs_render_compare() {
 					$val = dirs_booking_url( $r ) ? 'Yes' : '';
 					break;
 				case '@onsite':
-					$yes = array();
-					foreach ( (array) dirs_cfg( 'venue.onsite', array() ) as $f => $lab ) {
-						if ( 'yes' === strtolower( trim( (string) ( $r[ $f ] ?? '' ) ) ) ) {
-							$yes[] = $lab;
-						}
-					}
-					$val = esc_html( implode( ', ', $yes ) );
+					$val = esc_html( implode( ', ', dirs_onsite_yes( $r ) ) ); // 0.2.0: includes the merged hire / practice fields
 					break;
 				case '@dist':
 					$val = is_numeric( $r['latitude'] ) ? esc_html( dirs_miles_away( dirs_haversine( $from[0], $from[1], (float) $r['latitude'], (float) $r['longitude'] ) ) ) : '';

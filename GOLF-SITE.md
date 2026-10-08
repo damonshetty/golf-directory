@@ -72,3 +72,33 @@ suggestions, filters) was already carp 1.5.64's. This release fixes what differe
   Moira, Crumlin, Dundonald, Acton), one letter from a GB town (Dunbarton, Seaforde, Tobermore) or ordinary / golf
   words (Eden, The Spa, Garrison); the build script's `--report` lists them.
 - BT postcode fallback unchanged. Search index format v7 (closed flag on each row).
+
+## 0.2.0 (8 Oct 2026): field set locked after the Phase 3 pilot
+Decisions of 8 Oct 2026 (Damon may object; see /workspace/golf/plan/golf-directory-plan.md "Decisions"):
+- **Unknowns hidden.** The "Not yet listed: …" / "Not published by the club yet" line is gone (config `venue.show_gaps`
+  false; the old `gaps_line` text is removed). A course with no prices shows "See the club’s website for green fees".
+- **Prices.** New `green_fee_from` (FLOAT) = cheapest current-season public visitor green fee, shown "Green fee from £X"
+  with `price_season` + `prices_checked`; first in `prices.headline`. New `course_fees` (textarea, "Course | fee | season"
+  per line) = per-course "from" prices at multi-course venues ("By course (from)" table; lines naming members are
+  skipped). Weekday / weekend / 9-hole / junior fee columns stay (legacy, not researched); twilight stays for its filter.
+- **Hire and practice merged.** `hire` multiselect (buggies, buggies_conditions, trolleys, clubs) + `hire_notes`;
+  `practice` multiselect (range_bays, practice_ground, short_game). The old yes/no fields `driving_range`,
+  `practice_area`, `buggy_hire`, `trolley_hire`, `club_hire` were dropped from the test site (0 listings held them).
+  Filter keys / URLs / typed searches are unchanged: `fac=buggy_hire` now matches hire = buggies or buggies with
+  conditions (filter option index 3 maps a key to values in a merged column); `fac=driving_range` = range bays.
+  "On site" shows "Buggy hire, with conditions" with the hire note.
+- **Access badge** `guests_only` ("Guests only": hotel or holiday-park guests only).
+- **Pin source** `os_access_point` (OS Open Greenspace entrance, checked against the official postcode). Not in
+  `venue.pin_confirmed`, so it does not unlock Directions until Damon says so.
+- **Booking hosts.** `booking.hosts` = booking systems / venue engines seen on clubs' own sites in the pilot. A Book
+  button now needs the exact vetted URL (per-post allowlist, unchanged) AND an approved host or the club's own domain
+  (`dirs_booking_host_ok()`). GolfNow is not an approved host.
+- **Affiliate links built, OFF.** Config `affiliate` (enabled false) + admin-only field `partner_links`
+  ("Partner | URL | price seen | date seen"); `dirs_partner_links_html()` prints nothing while off, and when on only
+  lists approved hosts under the club's own button, tagged Ad, rel="sponsored". Never used as a price or in filters.
+- **Field descriptions** now say what is researched: must-haves / optional-when-published / not researched for golf
+  courses (dogs, accessibility, opening hours, extras). Opening hours stay for ranges, footgolf/adventure, crazy/mini.
+- `make-fields.php` takes `update` (refresh options/descriptions of existing fields) and `drop=a,b` (remove fields
+  that left the JSON). Applied here with:
+  `... make-fields.php setup/fields-golf.json update drop=driving_range,practice_area,buggy_hire,trolley_hire,club_hire`
+- Tests: TEST courses use the merged fields; new `scripts/qa/search-tests-golf-020.csv` (8). All 231 pass.

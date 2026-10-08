@@ -186,8 +186,20 @@ function dirs_filter_sql( $f, $t ) {
 				break;
 			case 'yes': // checks: each ticked option key is a column that must hold a confirmed 'yes'
 				foreach ( is_array( $val ) ? $val : array( (string) ( $d['field'] ?? $k ) ) as $ck ) {
-					$c      = $col( (string) $ck );
-					$where .= '' === $c ? ' AND 0' : " AND LOWER({$c}) = 'yes'";
+					// 0.2.0: an option can map to values in a merged multiselect column (index 3: array( column, values ))
+					$or = array();
+					$c  = $col( (string) $ck );
+					if ( '' !== $c ) {
+						$or[] = "LOWER({$c}) = 'yes'";
+					}
+					$map = $d['options'][ $ck ][3] ?? null;
+					if ( is_array( $map ) && '' !== $col( (string) ( $map[0] ?? '' ) ) ) {
+						$mc = $col( (string) $map[0] );
+						foreach ( (array) ( $map[1] ?? array() ) as $mv ) {
+							$or[] = $wpdb->prepare( "FIND_IN_SET(%s, REPLACE(LOWER({$mc}), ' ', ''))", strtolower( str_replace( ' ', '', (string) $mv ) ) );
+						}
+					}
+					$where .= $or ? ' AND (' . implode( ' OR ', $or ) . ')' : ' AND 0';
 				}
 				break;
 			case 'price_band':

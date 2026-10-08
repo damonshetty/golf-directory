@@ -236,12 +236,7 @@ function dirs_venue_description() {
 			$s .= ' ' . sprintf( $fmt, dirs_strip_val( $r[ $f ] ) ) . '.';
 		}
 	}
-	$yes = array();
-	foreach ( (array) dirs_cfg( 'venue.onsite', array() ) as $f => $lab ) {
-		if ( 'yes' === strtolower( trim( (string) ( $r[ $f ] ?? '' ) ) ) ) {
-			$yes[] = strtolower( $lab );
-		}
-	}
+	$yes = array_map( 'strtolower', dirs_onsite_yes( $r ) );
 	if ( $yes ) {
 		$s .= ' ' . dirs_ucfirst( implode( ', ', array_slice( $yes, 0, 4 ) ) ) . '.';
 	}
@@ -411,9 +406,50 @@ function dirs_kl_item( $icon, $label, $dd_html ) {
 	return '<div class="ds-it"><dt>' . dirs_icon( $icon ) . esc_html( $label ) . '</dt><dd>' . $dd_html . '</dd></div>';
 }
 
-/** "On site" list: config venue.onsite yes/no fields. Blank = not stated = not shown (listed in the gaps line). */
+/**
+ * 0.2.0: "yes" items from the merged multiselect fields (config venue.onsite_multi), e.g. hire = buggies,trolleys.
+ * Returns a list of array( label, note ). A value with array( label, notes field ) carries that field as its note
+ * ("Buggy hire, with conditions" + "Medical certificate needed").
+ */
+function dirs_onsite_multi_items( $r ) {
+	$out = array();
+	foreach ( (array) dirs_cfg( 'venue.onsite_multi', array() ) as $f => $map ) {
+		$raw = trim( (string) ( $r[ $f ] ?? '' ) );
+		if ( '' === $raw || ! dirs_col( $f ) ) {
+			continue;
+		}
+		$have = array_filter( array_map( 'trim', explode( ',', strtolower( $raw ) ) ) );
+		foreach ( (array) $map as $val => $x ) {
+			if ( ! in_array( strtolower( (string) $val ), $have, true ) ) {
+				continue;
+			}
+			$lab  = is_array( $x ) ? (string) $x[0] : (string) $x;
+			$note = ( is_array( $x ) && ! empty( $x[1] ) ) ? dirs_note_text( (string) ( $r[ $x[1] ] ?? '' ) ) : '';
+			$out[] = array( $lab, $note );
+		}
+	}
+	return $out;
+}
+/** Labels of everything confirmed on site (yes/no fields at 'yes' + merged fields). Used by the description and Compare. */
+function dirs_onsite_yes( $r ) {
+	$yes = array();
+	foreach ( dirs_onsite_multi_items( $r ) as $it ) {
+		$yes[] = $it[0];
+	}
+	foreach ( (array) dirs_cfg( 'venue.onsite', array() ) as $f => $lab ) {
+		if ( 'yes' === strtolower( trim( (string) ( $r[ $f ] ?? '' ) ) ) ) {
+			$yes[] = $lab;
+		}
+	}
+	return $yes;
+}
+
+/** "On site" list: merged fields + config venue.onsite yes/no fields. Blank = not stated = not shown. */
 function dirs_onsite_html( $r, &$gaps = null ) {
 	$li = '';
+	foreach ( dirs_onsite_multi_items( $r ) as $it ) {
+		$li .= '<li class="ds-f y">' . dirs_icon( 'check' ) . '<span><b>' . esc_html( $it[0] ) . '</b>' . ( '' !== $it[1] ? '<small>' . esc_html( $it[1] ) . '</small>' : '' ) . '</span></li>';
+	}
 	foreach ( (array) dirs_cfg( 'venue.onsite', array() ) as $f => $lab ) {
 		$v = strtolower( trim( (string) ( $r[ $f ] ?? '' ) ) );
 		if ( 'yes' === $v ) {
@@ -549,6 +585,7 @@ function dirs_render_venue() {
 		$links .= '<a class="ds-btn" href="' . esc_url( $pu ) . '" rel="noopener" target="_blank">' . dirs_icon( 'ticket' ) . esc_html( (string) dirs_cfg( 'booking.prices_label', 'Prices and booking' ) ) . '<span class="ds-sr"> (opens in a new tab)</span></a>';
 	}
 	$alsoh = function_exists( 'dirs_club_also_html' ) ? dirs_club_also_html( $r ) : '';
+	$links .= function_exists( 'dirs_partner_links_html' ) ? dirs_partner_links_html( $r ) : ''; // 0.2.0: OFF unless config affiliate.enabled
 	$tickh = ( $links || $alsoh ) ? '<section class="ds-box" aria-labelledby="ds-tk-h"><h2 id="ds-tk-h">' . dirs_icon( 'ticket' ) . 'Prices and booking</h2>' . $alsoh . ( $links ? '<div class="ds-vacts2">' . $links . '</div>' : '' ) . '</section>' : '';
 
 	if ( '' === dirs_v( $r, 'email' ) ) {
@@ -560,7 +597,8 @@ function dirs_render_venue() {
 	if ( ! dirs_venue_prices( $r ) ) {
 		$gaps[] = 'prices';
 	}
-	$gaph = $gaps ? '<p class="ds-gapline"><b>Not yet listed:</b> ' . esc_html( implode( ', ', array_unique( $gaps ) ) ) . '. Know these? <a class="ds-rlink2" href="' . esc_url( dirs_report_url( $id ) ) . '">Report a change</a></p>' : '';
+	// 0.2.0: unknowns are hidden (decision 8 Oct 2026); the gaps line only comes back with config venue.show_gaps = true.
+	$gaph = ( $gaps && dirs_cfg( 'venue.show_gaps', false ) ) ? '<p class="ds-gapline"><b>Not yet listed:</b> ' . esc_html( implode( ', ', array_unique( $gaps ) ) ) . '. Know these? <a class="ds-rlink2" href="' . esc_url( dirs_report_url( $id ) ) . '">Report a change</a></p>' : '';
 
 	/* key facts: price table */
 	$ph = '';

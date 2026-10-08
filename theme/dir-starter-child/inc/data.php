@@ -474,5 +474,28 @@ function dirs_venue_prices( $r ) {
 			}
 		}
 	}
+	// 0.2.0: per-course "from" prices at a multi-course venue (config prices.subunit_field, "Course | 95 | season").
+	foreach ( dirs_course_fees( $r ) as $cf ) {
+		$out[ (string) dirs_cfg( 'prices.subunit_group', 'By course' ) ][] = array( $cf[0] . ( '' !== $cf[2] ? ' (' . $cf[2] . ')' : '' ), $cf[1] );
+	}
+	return $out;
+}
+/** 0.2.0: array( course name, "£95", season ) per valid line of the course fees field. Bad or members-only lines are skipped. */
+function dirs_course_fees( $r ) {
+	$f = (string) dirs_cfg( 'prices.subunit_field', '' );
+	if ( '' === $f || '' === trim( (string) ( $r[ $f ] ?? '' ) ) ) {
+		return array();
+	}
+	$out = array();
+	foreach ( preg_split( '/\r\n|\n|\r/', (string) $r[ $f ] ) as $line ) {
+		$p = array_map( 'trim', explode( '|', $line ) );
+		if ( count( $p ) < 2 || '' === $p[0] || preg_match( '/\bmembers?\b/i', $line ) ) {
+			continue;
+		}
+		$m = dirs_money( str_replace( array( ',', dirs_cfg( 'site.currency', '£' ) ), '', $p[1] ) );
+		if ( $m ) {
+			$out[] = array( $p[0], $m, (string) ( $p[2] ?? '' ) );
+		}
+	}
 	return $out;
 }
