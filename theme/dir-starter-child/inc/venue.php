@@ -327,6 +327,9 @@ function dirs_venue_jsonld( $r ) {
 		'name'     => html_entity_decode( $r['title'], ENT_QUOTES ),
 		'url'      => $url,
 	);
+	if ( ! $desc ) {
+		$desc = dirs_venue_summary( $r ); // 0.3.2: the visible summary line when there is no About text
+	}
 	if ( $desc ) {
 		$ld['description'] = $desc;
 	}
@@ -338,7 +341,7 @@ function dirs_venue_jsonld( $r ) {
 	}
 	$addr['addressCountry'] = (string) dirs_cfg( 'site.country_code', 'GB' );
 	$ld['address']          = $addr;
-	if ( is_numeric( $r['latitude'] ?? '' ) && is_numeric( $r['longitude'] ?? '' ) ) {
+	if ( dirs_pin_confirmed( $r ) ) { // 0.3.2: no coordinates for an approximate pin (the page says it is approximate)
 		$ld['geo'] = array( '@type' => 'GeoCoordinates', 'latitude' => (float) $r['latitude'], 'longitude' => (float) $r['longitude'] );
 	}
 	if ( '' !== dirs_v( $r, 'phone' ) ) {
@@ -390,6 +393,18 @@ function dirs_venue_jsonld( $r ) {
 	}
 	return array( $ld, array( '@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $bc ) );
 }
+/**
+ * 0.3.2: ONE JSON-LD block per listing page: { @context, @graph: [ venue, BreadcrumbList ] }. GeoDirectory's own schema
+ * is removed (see the 'wp' hook below). Only what the page shows; never review / rating markup.
+ */
+function dirs_venue_jsonld_graph( $r ) {
+	$g = array();
+	foreach ( dirs_venue_jsonld( $r ) as $x ) {
+		unset( $x['@context'], $x['aggregateRating'], $x['review'] );
+		$g[] = $x;
+	}
+	return array( '@context' => 'https://schema.org', '@graph' => $g );
+}
 
 add_action( 'wp', function () {
 	if ( ! dirs_is_venue() || ! dirs_venue_row() ) {
@@ -407,9 +422,7 @@ add_action( 'wp', function () {
 	add_action( 'wp_head', function () {
 		$r = dirs_venue_row();
 		printf( '<meta name="description" content="%s">' . "\n", esc_attr( dirs_venue_description() ) );
-		foreach ( dirs_venue_jsonld( $r ) as $ld ) {
-			echo '<script type="application/ld+json">' . wp_json_encode( $ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
-		}
+		echo '<script type="application/ld+json">' . wp_json_encode( dirs_venue_jsonld_graph( $r ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
 	}, 3 );
 	add_action( 'wp_enqueue_scripts', function () {
 		dirs_enqueue_js( 'dirs-venue', 'assets/js/venue.js', array( 'dirs' ) );
@@ -505,10 +518,10 @@ function dirs_render_venue() {
 		$cr[] = $i === count( $crs ) - 1 ? '<span aria-current="page">' . esc_html( $c[0] ) . '</span>' : ( $c[1] ? '<a href="' . esc_url( $c[1] ) . '">' . esc_html( $c[0] ) . '</a>' : esc_html( $c[0] ) );
 	}
 
-	/* trust line: recorded official-source check only, never the edit date */
-	$lc    = dirs_checked_label( $id );
-	$src   = dirs_venue_source( $r );
-	$trust = implode( ' · ', array_filter( array( $lc ? 'Info last checked: ' . $lc : '', $src ? 'Source: ' . $src : '' ) ) );
+	/* trust line: recorded official-source check only, never the edit date. 0.3.2: "Checked on 8 October 2026 on the
+	   club’s website (example.co.uk)", naming and linking the source (inc/ai-search.php). */
+	$trust = dirs_venue_checked_html( $r );
+	$summ  = dirs_venue_summary( $r ); // 0.3.2: plain summary from verified fields only
 
 	/* summary strip */
 	$ci    = dirs_closure_info( $r );
@@ -675,7 +688,7 @@ function dirs_render_venue() {
 		$gw  = (array) dirs_cfg( 'nouns.group', array( 'owner', 'owners' ) );
 		$kl .= dirs_kl_item( 'club', dirs_ucfirst( $gw[0] ) . ' or owner', esc_html( $grp ) );
 	}
-	$kl  .= dirs_kl_item( 'rules', $trust ? ( $lc ? 'Info last checked' : 'Source' ) : 'Something out of date?', ( $trust ? esc_html( preg_replace( '/^Info last checked: /', '', $trust ) ) . '<br>' : '' ) . '<a class="ds-rlink2" href="' . esc_url( dirs_report_url( $id ) ) . '">Report a change</a>' );
+	$kl  .= dirs_kl_item( 'rules', $trust ? 'Last checked' : 'Something out of date?', ( $trust ? esc_html( (string) dirs_venue_checked_parts( $r )['date'] ) . '<br>' : '' ) . '<a class="ds-rlink2" href="' . esc_url( dirs_report_url( $id ) ) . '">Report a change</a>' );
 	$kfh  = '<section class="ds-box ds-kf" aria-labelledby="ds-kf-h"><h2 id="ds-kf-h">' . dirs_icon( 'ticket' ) . 'Key facts</h2><div class="ds-kfin">' . $ph . '</div><dl class="ds-kl">' . $kl . '</dl></section>';
 
 	/* contact */
@@ -770,9 +783,10 @@ function dirs_render_venue() {
 				<div class="ds-vmain">
 					<header class="ds-vh">
 						<div class="ds-ttl"><span class="ds-ticon <?php echo esc_attr( $icls ); ?>" aria-hidden="true"><?php echo dirs_icon( $ic ); // phpcs:ignore ?></span><h1><?php echo esc_html( $name ); ?></h1></div>
+						<?php if ( '' !== $summ ) : ?><p class="ds-summary"><?php echo esc_html( $summ ); ?></p><?php endif; ?>
 						<?php echo $notice; // phpcs:ignore ?>
 						<?php if ( '' !== $addrline ) : ?><p class="ds-addr"><?php echo dirs_icon( 'pin' ); // phpcs:ignore ?><span><?php echo esc_html( $addrline ); ?></span></p><?php endif; ?>
-						<?php if ( $trust ) : ?><p class="ds-trust"><?php echo esc_html( $trust ); ?></p><?php endif; ?>
+						<?php if ( $trust ) : ?><p class="ds-trust"><span><?php echo $trust; // phpcs:ignore -- escaped in dirs_venue_checked_html() ?></span></p><?php endif; ?>
 						<?php if ( $strip ) : ?><p class="ds-strip"><?php echo implode( '', array_map( function ( $x ) { return '<span>' . esc_html( $x ) . '</span>'; }, $strip ) ); // phpcs:ignore ?></p><?php endif; ?>
 						<?php if ( $chips ) : ?><div class="ds-tags ds-vchips"><?php echo $chips; // phpcs:ignore ?></div><?php endif; ?>
 						<?php if ( $acts ) : ?><div class="ds-vacts"><?php echo $acts; // phpcs:ignore ?></div><?php endif; ?>

@@ -13,7 +13,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'DIRS_VER', '0.3.1' );
+define( 'DIRS_VER', '0.3.2' );
 define( 'DIRS_DIR', get_stylesheet_directory() );
 define( 'DIRS_URI', get_stylesheet_directory_uri() );
 
@@ -41,6 +41,8 @@ require_once DIRS_DIR . '/inc/search-plus.php'; // sub-unit names, postcodes, ty
 require_once DIRS_DIR . '/inc/venue-tools.php'; // last checked, save, compare, share, directions
 require_once DIRS_DIR . '/inc/privacy.php';
 require_once DIRS_DIR . '/inc/favicon.php';
+require_once DIRS_DIR . '/inc/ai-search.php'; // 0.3.2: listing summary, "Checked on" line, place FAQs, /llms.txt
+require_once DIRS_DIR . '/inc/guides.php'; // 0.3.2: guide pages, live only with enough verified listings
 
 /** Icon helper: inline SVG from inc/icons.php */
 function dirs_icon( $name ) {

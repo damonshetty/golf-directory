@@ -5,7 +5,7 @@
  *  - county/town Location Manager URLs come from GeoDirectory Location Manager (option location_sitemaps_locations)
  *  - amenity place tags listed; county listing is via Location Manager /location/ URLs
  *  - no users, no blog posts, no GD template pages, no search/filter URLs; every entry has lastmod
- *  - robots.txt gets a Sitemap: line
+ *  - robots.txt gets a Sitemap: line and (0.3.2) the bot policy (search + AI search allowed, AI training / SEO scrapers blocked)
  * Core only serves sitemaps when the site is public (Settings > Reading). Locally (home host
  * localhost / 127.0.0.1) we enable the sitemap without changing blog_public, so production still
  * follows the normal setting. Optional preview option: dirs_sitemap_preview=1.
@@ -95,8 +95,64 @@ add_filter( 'wp_sitemaps_posts_pre_url_list', function ( $list, $post_type, $pag
 			);
 		}
 	}
+	// 0.3.2: guide pages that are live (enough verified qualifying listings, inc/guides.php). None ship.
+	if ( function_exists( 'dirs_guides_live_slugs' ) ) {
+		foreach ( dirs_guides_live_slugs() as $slug ) {
+			$list[] = array( 'loc' => dirs_guide_url( $slug ), 'lastmod' => gmdate( 'c' ) );
+		}
+	}
 	return $list;
 }, 10, 3 );
+
+/*
+ * 0.3.2 robots.txt bot policy (carp 1.5.66 snippet, /workspace/handover/robots-bot-policy.md; approved by Damon for carp
+ * 8 Oct 2026 and asked for golf; REVIEW BEFORE LAUNCH, see trackers/launch-day-checklist.md).
+ * Search engines and AI search tools that cite and link back are explicitly allowed (admin area still excluded, because a
+ * named group replaces the "User-agent: *" group for that bot). AI-training crawlers and SEO/data scrapers get
+ * Disallow: /, one group per bot so simple parsers read it too. Core's "User-agent: *" group is kept and the Sitemap line
+ * (filter below, priority 20) stays last. This does NOT change the pre-launch noindex (blog_public = 0 -> meta robots
+ * noindex, nofollow), which stays until Damon approves indexing. robots.txt is honour-only: Cloudflare bot protection /
+ * host rate limiting at launch. User-agent tokens checked 8 Oct 2026 (carp); recheck before launch.
+ */
+function dirs_robots_allowed_bots() {
+	return apply_filters( 'dirs_robots_allowed_bots', array(
+		'Googlebot', 'Bingbot', 'DuckDuckBot', 'Applebot', // search engines
+		'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', // AI search / answer tools that cite and link
+	) );
+}
+function dirs_robots_blocked_bots() {
+	return apply_filters( 'dirs_robots_blocked_bots', array(
+		// AI model training / data collection
+		'GPTBot', 'CCBot', 'ClaudeBot', 'anthropic-ai', 'Google-Extended', 'Applebot-Extended', 'Bytespider',
+		'Amazonbot', 'meta-externalagent', 'FacebookBot', 'cohere-ai', 'Diffbot', 'omgili', 'ImagesiftBot',
+		// SEO / backlink / data scrapers
+		'AhrefsBot', 'SemrushBot', 'MJ12bot', 'DotBot', 'BLEXBot', 'DataForSeoBot', 'PetalBot',
+	) );
+}
+add_filter( 'robots_txt', function ( $out, $public ) {
+	if ( false !== strpos( $out, '# dirs bot policy' ) ) {
+		return $out;
+	}
+	$path = rtrim( (string) wp_parse_url( site_url(), PHP_URL_PATH ), '/' );
+	$txt  = "# dirs bot policy: search engines and AI search allowed; AI training and SEO scrapers blocked.\n";
+	$txt .= "# Google ranking only depends on Googlebot; Google-Extended is an AI-training control, not a search crawler.\n\n";
+	// Blocked groups first: Google/Bing pick the most specific group whatever the order, but simple substring parsers
+	// would otherwise read "Applebot-Extended" as "Applebot".
+	$txt .= "# AI training crawlers and SEO/data scrapers: blocked\n";
+	foreach ( dirs_robots_blocked_bots() as $ua ) {
+		$txt .= 'User-agent: ' . $ua . "\nDisallow: /\n\n";
+	}
+	$txt .= "# Search engines and AI search tools: allowed (admin excluded)\n";
+	foreach ( dirs_robots_allowed_bots() as $ua ) {
+		$txt .= 'User-agent: ' . $ua . "\n";
+	}
+	// Specific rules first, then Allow: /, so first-match parsers agree with Google/Bing longest-match.
+	$txt .= 'Allow: ' . $path . "/wp-admin/admin-ajax.php\n";
+	$txt .= 'Disallow: ' . $path . "/wp-admin/\n";
+	$txt .= "Allow: /\n\n";
+	$txt .= "# Everyone else\n";
+	return $txt . ltrim( $out );
+}, 10, 2 );
 
 /* robots.txt: reference the sitemap (core only adds it when the site is public). */
 add_filter( 'robots_txt', function ( $out, $public ) {

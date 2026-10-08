@@ -1339,3 +1339,15 @@ a.ds-chip.k:hover,a.ds-chip.k:focus-visible{border-color:var(--ds-line);text-dec
 @media (max-width:600px){.ds-brand.ds-fb{white-space:normal;min-width:0}}
 /* 0.3.1: desktop hero — Near me + the 6 chips sit on one line (wider than the text block) instead of 5 + 2 */
 @media (min-width:1100px){.ds-hero .ds-chips{width:max-content;max-width:calc(100vw - 96px);flex-wrap:nowrap}}
+
+/* 0.3.2: listing summary line, "Checked on" link, place FAQs, guide facts */
+.ds-summary{max-width:720px;font-size:16px;line-height:1.5;color:#2f372c;margin-top:8px!important}
+.ds-trust a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.ds-faq{margin-top:32px}
+.ds-faq h2{font-size:22px;margin-bottom:8px!important}
+.ds-faqi{border-top:1px solid var(--ds-line,#e3e6df);padding:12px 0}
+.ds-faqi h3{font-size:17px;margin:0!important}
+.ds-faqi p{margin-top:4px!important;line-height:1.55;max-width:780px}
+.ds-gfact{margin:6px 0 0!important;font-size:15px}
+@media (max-width:600px){.ds-summary{font-size:15px}.ds-faq h2{font-size:19px}}
+.ds-guide .ds-top{flex-wrap:wrap}.ds-guide .ds-top h2{min-width:0;overflow-wrap:anywhere}

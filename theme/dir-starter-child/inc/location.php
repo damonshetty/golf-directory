@@ -398,6 +398,10 @@ add_action( 'wp', function () {
 			}
 			return;
 		}
+		$faq = dirs_location_faq_jsonld( $loc, $ids ); // 0.3.2: same text as the visible questions and answers
+		if ( $faq ) {
+			echo '<script type="application/ld+json">' . wp_json_encode( $faq, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
+		}
 		$per  = 10;
 		$pg   = max( 1, (int) ( $_GET['pg'] ?? 1 ) );
 		$off  = ( $pg - 1 ) * $per;
@@ -588,6 +592,7 @@ function dirs_render_location() {
 		</div>
 
 		<?php echo $cat_html; // phpcs:ignore ?>
+		<?php echo dirs_location_faq_html( $loc, $ids ); // 0.3.2: factual Q&As (none on thin pages) // phpcs:ignore ?>
 	</div>
 	<script type="application/json" id="ds-mapdata"><?php echo wp_json_encode( $mapdata ); ?></script>
 </div>

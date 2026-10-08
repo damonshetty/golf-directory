@@ -1,0 +1,27 @@
+query,near,expect,expect_text,reject_text,expect_title,expect_first,url,notes,expect_page,reject_page
+,,1,Harrogate Golf Centre (TEST),,with society deals,,/places/?society=yes,0.3.2: Society deals filter (society_deals not empty),,
+golf society deals,,1,Harrogate Golf Centre (TEST),,with society deals,,,0.3.2: typed phrase -> society filter,,
+society golf,,1,Harrogate Golf Centre (TEST),,with society deals,,,0.3.2: typed phrase (was an ignored word),,
+society days,,1,Harrogate Golf Centre (TEST),,,,,0.3.2: typed phrase,,
+society golf harrogate,,1,Harrogate Golf Centre (TEST),,,,,0.3.2: society + place,,
+,,,,,,,/places/category/golf-courses/,0.3.2: Society deals offered on golf pages,"name=""society""",
+,,3,,,,,/places/category/crazy-mini-adventure-golf/,0.3.2: no holes or society filter on crazy golf pages,,"name=""society"" && name=""holes"""
+,,4,,,,,/places/category/footgolf/,0.3.2: holes filter still on footgolf pages,"name=""holes""",
+,,,,,,,/places/,0.3.2: Facilities option renamed,"value=""adventure_golf""> Crazy, mini or adventure golf</label>",> Adventure golf</label>
+,,3,St Ives Adventure Golf (TEST) && Newquay Crazy Golf (TEST) && Falmouth Mini Golf (TEST),Skegness Crazy Golf,,,/places/?fac=adventure_golf,0.3.2: old facility URL = everything in the crazy / mini / adventure golf kind (closed one hidden),,
+,,4,Kent Footgolf Park (TEST) && Harrogate Golf Centre (TEST),,,,/places/?fac=footgolf,0.3.2: Footgolf facility = footgolf kind,,
+,,,18-hole parkland course near Harrogate. Also on site: driving range and footgolf. Pay and play; green fee from £35 (Summer 2026). && Checked on,,,,/places/harrogate-golf-centre-test/,0.3.2: summary from verified fields + linked Checked on line,"class=""ds-summary"" && <a href=""https://example.com/"" rel=""noopener"" target=""_blank"">the club’s website (example.com)","Info last checked && ""@type"":""AggregateRating"""
+,,,"Driving range near Leeds. Prices from £6 (50 balls, checked October 2026). && the venue’s website (example.com)",Pay and play && Par 30,,,/places/leeds-driving-range-centre-test/,"0.3.2: range summary: no golf-only facts, venue wording",,
+,,,18-hole parkland course near Leeds. Members and guests only.,Also on site,,,/places/alwoodley-members-golf-club-test/,"0.3.2: members-only range / academy course are not ""also on site"" kinds",,
+,,,18-hole links course near Harlech. Visitors welcome.,green fee from £90 (,,,/places/harlech-links-golf-club-test/,0.3.2: undated green fee left out of the summary; confirmed pin (os_access_point) -> geo,"""geo"":{""@type"":""GeoCoordinates""",
+,,,,,,,/places/leeds-driving-range-centre-test/,0.3.2: approximate (postcode) pin -> no geo in JSON-LD,,"""geo"":"
+,,,Crazy golf venue near Skegness. Permanently closed: check the venue’s website before you travel.,Prices from £6,,,/places/skegness-crazy-golf-test/,0.3.2: closed: no price in the summary,,
+,,,,,,,/places/st-ives-adventure-golf-test/,0.3.2: schema type by kind,"""@type"":""SportsActivityLocation""","""@type"":""GolfCourse"""
+,,,18-hole par 3 / pitch and putt course near Leeds.,,,,/places/roundhay-pitch-and-putt-test/,0.3.2: par 3 is a golf course in schema,"""@type"":""GolfCourse""",
+,,,"How many golf courses are there in Leeds? && We list 4 golf courses in Leeds, including 2 par 3 or pitch and putt courses. && The lowest visitor green fee we list in Leeds is £12 at Kirkstall Pay and Play Golf Centre (TEST) && Where can I play pay and play golf in Leeds? && Are there driving ranges in Leeds?",,,,/location/england/west-yorkshire/leeds/,0.3.2: factual Q&As from our data + FAQPage,"""@type"":""FAQPage""",
+,,,Are there links courses in County Antrim? && Royal Portrush Test Links (TEST),pay and play golf in County Antrim,,,/location/northern-ireland/county-antrim/,0.3.2: questions only when there is an answer,,
+,,,,questions and answers,,,/location/england/cornwall/,0.3.2: thin page (under 3 open listings): no FAQs,,FAQPage
+,,,,,,,/location/england/north-yorkshire/harrogate/,0.3.2: thin town page: no FAQs,,FAQPage
+,,,,,,,/llms.txt,0.3.2: llms.txt,## How facts are checked && ## Data sources and licences && Checked on <date> && /places/category/crazy-mini-adventure-golf/,
+,,,,,,,/robots.txt,0.3.2: bot policy (full check: ai-search-check.py),User-agent: GPTBot && User-agent: OAI-SearchBot && User-agent: PerplexityBot && Sitemap: ,
+,,,,,,,/,0.3.2: site still noindex until launch,"content='noindex, nofollow'",

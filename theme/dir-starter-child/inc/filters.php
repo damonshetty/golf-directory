@@ -9,6 +9,7 @@
  *
  * 0.3.0: ?kind=range,crazy (config filter 'kind', 'set' => 'kinds') narrows to venue kinds; ?type=pitch is read as ?kind=pitch.
  * Rules (config 'rule'): category, equals, in, findinset, like, nonempty, yes, price_band, price_max, booking.
+ * 0.3.2: a 'yes' option can point at a venue kind (index 3 array( '@kind', 'crazy' )); ?society=yes (society deals).
  * A filter on a column that does not exist matches nothing (" AND 0"), so a missing field never breaks a page.
  */
 defined( 'ABSPATH' ) || exit;
@@ -207,7 +208,13 @@ function dirs_filter_sql( $f, $t ) {
 						$or[] = "LOWER({$c}) = 'yes'";
 					}
 					$map = $d['options'][ $ck ][3] ?? null;
-					if ( is_array( $map ) && '' !== $col( (string) ( $map[0] ?? '' ) ) ) {
+					if ( is_array( $map ) && '@kind' === ( $map[0] ?? '' ) ) {
+						// 0.3.2: array( '@kind', kind key ): the listing is tagged into that venue kind (category).
+						$kt = (int) ( dirs_kind_term_ids()[ (string) ( $map[1] ?? '' ) ] ?? 0 );
+						if ( $kt ) {
+							$or[] = $wpdb->prepare( "CONCAT(',', {$t}.post_category, ',') LIKE %s", '%,' . $kt . ',%' );
+						}
+					} elseif ( is_array( $map ) && '' !== $col( (string) ( $map[0] ?? '' ) ) ) {
 						$mc = $col( (string) $map[0] );
 						foreach ( (array) ( $map[1] ?? array() ) as $mv ) {
 							$or[] = $wpdb->prepare( "FIND_IN_SET(%s, REPLACE(LOWER({$mc}), ' ', ''))", strtolower( str_replace( ' ', '', (string) $mv ) ) );

@@ -70,6 +70,8 @@ return array(
 		'no_price_other'     => 'See the venue’s website for prices',   // 0.3.0: the same pointer for ranges, pitch and putt, footgolf, crazy golf
 		'empty_area'         => 'No courses listed here yet.',
 		'hero_alt'           => '',                     // alt text for assets/img/hero.webp ('' = decorative)
+		// 0.3.2: who publishes a listing's facts, by main kind ("Checked on … on the club’s website"); '' = any other kind
+		'owner_words'        => array( 'golf' => 'club', '' => 'venue' ),
 	),
 
 	/* ---------------------------------------------------------------- field roles */
@@ -198,7 +200,7 @@ return array(
 			'label' => 'Holes', 'ui' => 'select', 'rule' => 'findinset', 'field' => 'holes', 'any' => 'Any',
 			'options' => array( '9' => array( '9 holes', null, 'with 9 holes' ), '18' => array( '18 holes', null, 'with 18 holes' ) ),
 			'indexable' => true,
-			'kinds'     => array( 'golf', 'pitch', 'footgolf', 'crazy' ),
+			'kinds'     => array( 'golf', 'pitch', 'footgolf' ), // 0.3.2: not on crazy golf pages (hole counts there are not 9 / 18)
 		),
 		'fee'      => array(
 			'label' => 'Green fee', 'ui' => 'select', 'rule' => 'price_band', 'any' => 'Any price',
@@ -212,6 +214,9 @@ return array(
 		),
 		'nocert'   => array( 'label' => 'No handicap certificate needed', 'ui' => 'toggle', 'rule' => 'in', 'field' => 'handicap_certificate', 'values' => array( 'not_required' ), 'qual' => 'with no handicap certificate needed', 'chip' => 'No handicap certificate', 'kinds' => array( 'golf' ) ),
 		'twilight' => array( 'label' => 'Twilight rates', 'ui' => 'toggle', 'rule' => 'nonempty', 'field' => 'green_fee_twilight', 'qual' => 'with twilight rates', 'chip' => 'Twilight rates', 'kinds' => array( 'golf' ) ),
+		// 0.3.2: society / group packages published by the club (society_deals not empty). Winter rates: no own field yet
+		// (they live in price_notes / price_season text), so no filter until a structured field exists.
+		'society'  => array( 'label' => 'Society deals', 'ui' => 'toggle', 'rule' => 'nonempty', 'field' => 'society_deals', 'qual' => 'with society deals', 'chip' => 'Society deals', 'kinds' => array( 'golf', 'pitch' ) ),
 		'book'     => array( 'label' => 'Book online', 'ui' => 'toggle', 'rule' => 'booking', 'qual' => 'you can book online', 'chip' => 'Book online' ),
 		'fac'      => array(
 			'label' => 'Facilities', 'ui' => 'checks', 'rule' => 'yes',
@@ -228,8 +233,10 @@ return array(
 				'bar_food'      => array( 'Bar / food', null, 'bar and food' ),
 				'accommodation' => array( 'Places to stay', null, 'places to stay' ),
 				'par3_course'   => array( 'Par 3 / academy course', null, 'a par 3 or academy course' ),
-				'footgolf'      => array( 'Footgolf', null, 'footgolf' ),
-				'adventure_golf'=> array( 'Adventure golf', null, 'adventure golf' ),
+				// 0.3.2: these two point at the venue kinds (index 3 '@kind'), so "golf courses with footgolf / crazy golf too"
+				// matches every listing tagged into that kind, as well as a 'yes' in the old facility column.
+				'footgolf'      => array( 'Footgolf', null, 'footgolf', array( '@kind', 'footgolf' ) ),
+				'adventure_golf'=> array( 'Crazy, mini or adventure golf', null, 'crazy or mini golf', array( '@kind', 'crazy' ) ),
 				'simulators'    => array( 'Golf simulators', null, 'golf simulators' ),
 			),
 			'indexable' => true,
@@ -297,7 +304,7 @@ return array(
 			'disabled_access' => 'Disabled access',
 			'par3_course'   => 'Par 3 / academy course',
 			'footgolf'      => 'Footgolf',
-			'adventure_golf'=> 'Adventure golf',
+			'adventure_golf'=> 'Crazy, mini or adventure golf', // 0.3.2: adventure golf = themed crazy / mini golf
 			'simulators'    => 'Golf simulators',
 		),
 		// 0.2.0: merged multiselect fields shown in "On site": field => value => label, or array( label, notes field ).
@@ -530,13 +537,24 @@ return array(
 			'simulators'       => array( 'fac', 'simulators' ),
 			'golf simulator'   => array( 'fac', 'simulators' ),
 			'indoor golf'      => array( 'fac', 'simulators' ),
+			// 0.3.2: society / group deals (society_deals field)
+			'society golf'     => array( 'society', 'yes' ),
+			'golf society'     => array( 'society', 'yes' ),
+			'golf societies'   => array( 'society', 'yes' ),
+			'golf society deals' => array( 'society', 'yes' ),
+			'society deals'    => array( 'society', 'yes' ),
+			'society days'     => array( 'society', 'yes' ),
+			'society day'      => array( 'society', 'yes' ),
+			'society packages' => array( 'society', 'yes' ),
+			'society'          => array( 'society', 'yes' ),
+			'societies'        => array( 'society', 'yes' ),
 		),
 		// Words with no verified field to filter on: dropped from a typed search, never guessed (carp 'ign').
-		'ignore'    => array( 'kids', 'kid', 'children', 'child', 'family', 'families', 'junior', 'juniors', 'ladies', 'seniors', 'society', 'societies', 'beginner', 'beginners', 'free', 'dog friendly' ),
+		'ignore'    => array( 'kids', 'kid', 'children', 'child', 'family', 'families', 'junior', 'juniors', 'ladies', 'seniors', 'beginner', 'beginners', 'free', 'dog friendly' ),
 		// Words dropped from a typed search after the intent is read ("golf courses near me").
 		'filler'    => array( 'golf', 'golfing', 'course', 'courses', 'club', 'clubs', 'gc', 'in', 'at', 'the', 'a', 'and', 'with', 'for', 'best', 'top', 'uk', 'venue', 'venues', 'spots', 'spot', 'united kingdom', 'britain', 'great britain', 'where to play', 'play', 'round of golf' ),
 		// Extra words the typo corrector knows (besides listing names and places).
-		'vocab'     => array( 'golf', 'links', 'parkland', 'heathland', 'moorland', 'downland', 'twilight', 'buggy', 'range', 'handicap', 'visitors', 'clifftop', 'footgolf', 'adventure', 'simulator', 'driving', 'pitch', 'putt', 'crazy', 'mini', 'minigolf' ),
+		'vocab'     => array( 'golf', 'links', 'parkland', 'heathland', 'moorland', 'downland', 'twilight', 'buggy', 'range', 'handicap', 'visitors', 'clifftop', 'footgolf', 'adventure', 'simulator', 'driving', 'pitch', 'putt', 'crazy', 'mini', 'minigolf', 'society' ),
 		// Generic words in sub-unit names that must not match on their own ("Old Course" should not match every "Course").
 		'subunit_generic' => array( 'course', 'old', 'new', 'east', 'west', 'north', 'south', 'championship', 'academy', 'the', 'nine', 'holes' ),
 		// Quick chips under the search box: array( label, query args )
@@ -586,6 +604,25 @@ return array(
 	/* ---------------------------------------------------------------- seo */
 	'seo'     => array(
 		'noindex_unreviewed' => true, // listings stay noindex (and out of the sitemap) until "Owner reviewed" is ticked
+	),
+
+	/* ---------------------------------------------------------------- AI search readiness (0.3.2) */
+	// County / town pages: factual questions and answers from our own data (inc/ai-search.php), with FAQPage JSON-LD that
+	// matches the visible text. None on thin pages (fewer than places.thin_page_min listings or fewer than min_questions).
+	'faq'     => array(
+		'enabled'       => true,
+		'min_questions' => 2,
+	),
+	// Guide pages /guides/{slug}/ (inc/guides.php): live only with at least 'min' verified qualifying listings; otherwise
+	// 404, not linked, not in the sitemap. Decision 8 Oct 2026: no guide content until real data is imported. Examples:
+	//   'links-courses-scotland' => array( 'title' => 'Links courses in Scotland', 'args' => array( 'type' => 'links', 'nation' => 'scotland' ), 'sort' => 'price' ),
+	//   'cheapest-twilight-golf-kent' => array( 'title' => 'Cheapest twilight golf in Kent', 'args' => array( 'county' => 'Kent' ), 'sort' => 'fact', 'fact' => 'green_fee_twilight' ),
+	//   'golf-courses-with-driving-ranges-near-leeds' => array( 'title' => 'Golf courses with a driving range near Leeds', 'args' => array( 'kind' => array( 'golf' ), 'fac' => array( 'driving_range' ) ), 'near' => array( 53.7997, -1.5492, 15, 'Leeds' ) ),
+	// "Best" only with a stated, factual basis (cheapest published price, open to visitors...), never an opinion ranking.
+	'guides'  => array(
+		'path'  => 'guides',
+		'min'   => 5,
+		'items' => array(),
 	),
 
 	/* ---------------------------------------------------------------- groups */

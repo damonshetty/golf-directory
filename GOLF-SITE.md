@@ -171,3 +171,38 @@ Decided 8 Oct, Damon may object (plan items 26-31).
   than the first screen, so the first screenshot only shows its top.
 - Tests: TEST venues now 12 (Alwoodley Members: members-only range / academy course); `search-tests-kinds-030.csv` 49 rows;
   older sets 233 (home row now "21 golf courses"). All pass: 233 + 49 = 282.
+
+## 0.3.2 (8 Oct 2026): filters, AI search readiness, guide pages
+Decided 8 Oct, Damon may object (plan: "Filters and AI search readiness", "Visitor growth").
+- **Filters:** new "Society deals" toggle (`society` = `society_deals` not empty; golf + par 3 pages). Typed phrases
+  "society golf", "golf society (deals)", "society days", "societies" etc. now apply it (intent `society`; no longer ignored).
+  Facilities "Adventure golf" is now "Crazy, mini or adventure golf" and also matches the crazy kind; "Footgolf" also matches
+  the footgolf kind (filters.php: option index 3 `array('@kind', slug)`). The holes filter is hidden on crazy golf pages.
+  Not added: "Winter rates" (no field; would need a new field), and filters for rarely published fields (visitor times, dress
+  code): add when the fill rate is good.
+- **One JSON-LD block per listing:** `@graph` with the venue (GolfCourse for golf, SportsActivityLocation otherwise) and
+  BreadcrumbList (`dirs_venue_jsonld_graph()`); GeoDirectory's own schema stays removed. Only visible facts; no review / rating
+  markup; `geo` only when the pin is confirmed.
+- **Summary** (`dirs_venue_summary()`, inc/ai-search.php): plain sentences under the H1 from verified fields only (kind, holes,
+  town, access, dated from-price, booking link); closed listings only say so. Hidden facts never used.
+- **Checked line** on every listing: "Checked on <date> on the club's website (domain)" with a link to the source
+  (owner / official PDF / official body wording too). Key facts shows "Last checked" + "Report a change".
+- **FAQs on county and town pages** (`dirs_location_faqs()`): how many courses (par 3s and other kinds), cheapest green fee with
+  its date (only if the cheapest fee is dated), pay and play, links, driving ranges. Skipped below `thin_page_min` (3) listings
+  or under 2 questions (config `faq`). FAQPage JSON-LD built from the same text.
+- **/llms.txt** (site, data sources, how facts are checked; X-Robots-Tag noindex while the site is noindex).
+- **robots.txt bot policy** (from the carp handover snippet): allows Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User,
+  PerplexityBot; blocks training bots and SEO scrapers (`dirs_robots_allowed_bots` / `dirs_robots_blocked_bots`). The whole
+  site is still noindex. Launch checklist: "Bing Webmaster Tools submission at launch".
+- Everything above is in the HTML (checked with curl and JS-off screenshots).
+- **Guide pages** (inc/guides.php): `/guides/{slug}/` from config `guides.items` (none yet). A guide is live only with at least
+  `guides.min` (5, or its own `min`) qualifying listings: dated check, official / owner source, open, matching filters (and a
+  dated price for price-fact guides). Otherwise 404, and it is not linked or put in the sitemap. Live guides: ItemList +
+  BreadcrumbList JSON-LD and a method note. No guide content until real data is imported.
+- **QA clone** (because the branding job's "(TEST design)" listings are in golf_dir): database `golf_qa` served by
+  `php -S 127.0.0.1:8082` with `/workspace/golf/qa-clone/router.php`; WP-CLI with
+  `--require=/workspace/golf/qa-clone/qa-consts.php`. Nothing in /var/www/golf changes for it.
+- Tests: `scripts/qa/search-tests-ai-032.csv` (26) and `scripts/qa/ai-search-check.py` (parses every JSON-LD block, checks
+  one block per listing, schema.org types, FAQ text = visible text, summaries, checked line, llms.txt, robots.txt, guide
+  live / 404). `scripts/qa/guides-test.php` adds TEST guides (`delete` removes them). All pass on the clone: older sets
+  233, kinds-030 49, ai-032 26, ai-search-check 2462 checks.

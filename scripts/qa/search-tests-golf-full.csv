@@ -67,7 +67,7 @@ driving range,,5,,,driving range,,typed facility
 footgolf,,2,Kirkstall && Foyle,,,,typed facility
 twilight golf,,2,Aireborough && Harlech,,twilight,,typed (0.1.1 phrase)
 junior golf leeds,,2,Aireborough && Kirkstall,,near Leeds,,ignored word dropped (0.1.1 carp 'ign')
-society golf scotland,,4,,,in Scotland,,ignored word dropped (0.1.1)
+society golf scotland,,0,,,with society deals in Scotland,,"0.3.2: society is a filter now (society_deals); no TEST course publishes society deals (was: ignored word dropped, 0.1.1)"
 book online,,0,,,book online,,booking allowlist empty: decision for Damon
 visitors welcome + 9 holes,,3,Kirkstall && Menai && Foyle,,,/search/?geodir_search=1&stype=gd_place&s=&access=welcome&holes=9,filter combo (visitors welcome includes pay and play)
 pay and play + 9 holes,,3,Kirkstall && Menai && Foyle,,,/search/?geodir_search=1&stype=gd_place&s=&access=payplay&holes=9,filter combo

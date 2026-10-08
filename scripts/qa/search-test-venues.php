@@ -75,6 +75,14 @@ foreach ( $rows as $r ) {
 	}
 	echo "OK  $id $name\n";
 }
+// 0.3.2: date the green fees of the Leeds TEST courses so the Leeds questions and answers can quote "the lowest visitor
+// green fee" (only answered when the cheapest fee there has the date it was read).
+foreach ( array( 'Aireborough Parkland Golf Club (TEST)', 'Kirkstall Pay and Play Golf Centre (TEST)', 'Wetherby Lane Golf Club (TEST)' ) as $dn ) {
+	$wl = get_posts( array( 'post_type' => $pt, 'post_status' => 'any', 'title' => $dn, 'fields' => 'ids', 'numberposts' => 1 ) );
+	if ( $wl ) {
+		$wpdb->update( $wpdb->prefix . 'geodir_gd_place_detail', array( 'prices_checked' => $today, 'price_season' => '2026 season' ), array( 'post_id' => (int) $wl[0] ) );
+	}
+}
 foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE '\_transient\_dirs\_%' OR option_name LIKE '\_transient\_timeout\_dirs\_%' OR option_name LIKE 'dirs\_sidx%' OR option_name LIKE 'dirs\_search\_%' OR option_name LIKE 'dirs\_club\_%'" ) as $o ) {
 	delete_option( $o );
 }
