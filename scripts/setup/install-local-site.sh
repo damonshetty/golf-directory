@@ -114,7 +114,7 @@ wpt option update timezone_string Europe/London --quiet
 wpt option update date_format 'j F Y' --quiet
 wpt rewrite structure '/%postname%/' --quiet
 wpt eval '
-foreach ( array( "maps_api" => "osm", "split_uk" => 1, "default_location_timezone_string" => "Europe/London",
+foreach ( array( "maps_api" => "osm", "split_uk" => 1, "location_country" => "United Kingdom", "default_location_timezone_string" => "Europe/London",
   "location_sitemaps_locations" => array( "country", "region", "city" ), "lm_default_country" => "multi",
   "lm_default_region" => "multi", "lm_default_city" => "multi", "lm_url_filter_archives_on_single" => "city" ) as $k => $v ) {
 	geodir_update_option( $k, $v );

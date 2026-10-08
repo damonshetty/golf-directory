@@ -312,6 +312,12 @@ add_action( 'parse_request', function ( $wp ) {
 			} else {
 				$GLOBALS['dirs_geo_fail'] = $near;
 				unset( $_REQUEST['snear'], $_GET['snear'] ); // show all venues rather than an unfiltered "near" page
+				// 0.1.1: a Northern Ireland postcode (BT) when the site has no NI postcode table (LPS licence needed, see
+				// inc/search-plus.php dirs_pc_locate): show Northern Ireland's listings rather than the whole UK.
+				if ( preg_match( '/^BT\d/i', $near ) && empty( $_GET['nation'] ) && isset( dirs_countries()['northern-ireland'] ) ) {
+					$_REQUEST['nation']         = $_GET['nation'] = 'northern-ireland';
+					$GLOBALS['dirs_geo_fail_ni'] = true;
+				}
 			}
 		}
 	}

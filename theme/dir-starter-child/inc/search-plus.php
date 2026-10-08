@@ -1110,6 +1110,11 @@ function dirs_sp_intent_words() {
 	foreach ( array_merge( array( 'where', 'to', 'for', 'with', 'in', 'near', 'around', 'at', 'a', 'an', 'the', 'and', 'of', 'on', 'some', 'any', 'or', 'best', 'good', 'top', 'uk', 'places', 'place' ), (array) dirs_cfg( 'search.filler', array() ), array( dirs_n( 'one' ), dirs_n( 'many' ) ) ) as $p ) {
 		$w[ dirs_fz_norm( $p ) ] = array( 'fill', '' );
 	}
+	// 0.1.1 (carp 1.5.50 'ign'): words with no verified field to filter on ("junior", "society"). Dropped, never guessed:
+	// "junior golf leeds" runs the Leeds search; a query of only such words stays a plain text search.
+	foreach ( (array) dirs_cfg( 'search.ignore', array() ) as $p ) {
+		$w[ dirs_fz_norm( $p ) ] = array( 'ign', '' );
+	}
 	foreach ( array( 'near me', 'nearby', 'near by', 'close to me', 'close by', 'around me', 'local' ) as $p ) {
 		$w[ $p ] = array( 'nm', '' );
 	}
@@ -1129,7 +1134,7 @@ function dirs_sp_intent_js() {
 	$o = array();
 	foreach ( dirs_sp_intent_words() as $p => $x ) {
 		if ( 'f' !== $x[0] ) {
-			$o[ $p ] = array( $x[0], '', '' );
+			$o[ $p ] = array( 'ign' === $x[0] ? 'fill' : $x[0], '', '' ); // the suggestion row drops ignored words like filler
 			continue;
 		}
 		list( $fk, $fv ) = $x[1];
@@ -1252,6 +1257,20 @@ function dirs_sp_area_resolve( $norm ) {
 	}
 	if ( 1 === count( $by ) ) {
 		$a = reset( $by );
+		$GLOBALS['dirs_area_fuzzy'] = array( $norm, $a[8] ?? $a[0] );
+		return $a;
+	}
+	// 0.1.1: one name, one nation, two rows (a council area shown as "Edinburgh" and the town Edinburgh; Cardiff the
+	// county and Cardiff the town): resolve exactly as typing that name correctly would, instead of giving up.
+	// Names shared across nations (the two Bangors) stay ambiguous below.
+	$shown = array_unique( array_map( function ( $a ) {
+		return implode( ' ', dirs_fz_tokens( $a[0], true ) );
+	}, array_values( $by ) ) );
+	$nats  = array_unique( array_map( function ( $a ) {
+		return (string) $a[5];
+	}, array_values( $by ) ) );
+	if ( 1 === count( $shown ) && 1 === count( $nats ) && isset( $A[ reset( $shown ) ] ) && ! isset( dirs_sp_area_ambig()[ reset( $shown ) ] ) ) {
+		$a = $A[ reset( $shown ) ];
 		$GLOBALS['dirs_area_fuzzy'] = array( $norm, $a[8] ?? $a[0] );
 		return $a;
 	}
@@ -1397,7 +1416,11 @@ function dirs_sp_intent( $q ) {
 	if ( ! $place && ! $nm && ! $f && ( '' !== $kws || $nign ) && ! $amb_p ) {
 		return null; // only filler dropped, or words we have no field for: plain text search
 	}
-	if ( $place && ! $f && ! $nm && '' === $kws && ! $nfill && 'country' !== $place['type'] ) { // a nation name is always the nation ("England", not "Forestry England")
+	// A nation name is always the nation ("England", not "Forestry England"). 0.1.1 (golf): a county or council area typed on
+	// its own is always that area too, because clubs are often named after their county ("Royal County Down", "County
+	// Armagh GC", "The Berkshire"): bare "Down" / "Armagh" must open the county, as on the carp site (1.5.59), and the
+	// club still appears in it. Towns keep the carp rule below (a club named after the town wins: "Cardiff" -> keyword).
+	if ( $place && ! $f && ! $nm && '' === $kws && ! $nfill && ! in_array( $place['type'], array( 'country', 'county' ), true ) ) {
 		// 1.5.55 NATIONS: a place on its own ("Fife", "Wales", "Kent", "Belfast") runs the place search (country / county
 		// filter, or within 25 miles of a town), with the area card on top, unless the words are a venue, club or lake name.
 		$pad = ' ' . $n . ' ';

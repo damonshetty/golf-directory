@@ -7,8 +7,12 @@ CSV columns (header row required):
   query            what a visitor types (empty = no keyword)
   near             optional "near" text (postcode or town) as the separate near box would send it
   expect           exact count expected, or a range "3-10", ">=1", "<=5", or "0" for a no-results page
-  expect_text      optional text that must appear on the page (e.g. a listing name, "Did you mean")
+  expect_text      optional text that must appear on the page (e.g. a listing name, "Did you mean"); several with " && "
+  reject_text      optional text that must NOT appear in the results area (e.g. an English listing for "Down"); " && "
+  expect_title     optional text the <title> must contain (e.g. "in County Down")
+  url              optional path + query to fetch instead of a /search/ query (filter pages: /places/?access=payplay)
   notes            free text, ignored
+Optional columns may be left out of the CSV entirely.
 Exit code 1 when any row fails, so it can gate a change. Reads the count from <p id="ds-count"> (the theme's
 results line), so it measures exactly what a visitor sees.
 """
@@ -70,22 +74,43 @@ def main():
         q = (r.get('query') or '').strip()
         p = {'geodir_search': 1, 'stype': 'gd_place', 's': q, 'snear': (r.get('near') or '').strip(), 'sgeo_lat': '', 'sgeo_lon': ''}
         url = a.base.rstrip('/') + '/search/?' + urllib.parse.urlencode(p)
+        if (r.get('url') or '').strip():
+            url = a.base.rstrip('/') + '/' + r['url'].strip().lstrip('/')
+            q = q or r['url'].strip()
         st, b, secs = fetch(url)
         n, txt = page_count(b)
         nores = 'ds-nores' in b
         if n is None and nores:
             n = 0
         good = st == 200 and ok(r.get('expect'), n)
-        et = (r.get('expect_text') or '').strip()
-        if et and et.lower() not in html.unescape(re.sub(r'<[^>]+>', ' ', b)).lower():
-            good = False
+        plain = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', b))).lower()
+        why = []
+        for et in [x.strip() for x in (r.get('expect_text') or '').split('&&') if x.strip()]:
+            if et.lower() not in plain:
+                good = False; why.append('missing: ' + et)
+        # reject_text is checked in the results list only (not the search box, suggestions or "Popular" blocks)
+        res = re.search(r'<ol[^>]*class="[^"]*ds-list[^"]*"[^>]*>(.*?)</ol>', b, re.S) or re.search(r'id="ds-results"(.*?)(?:ds-nores|</main>)', b, re.S)
+        rplain = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', res.group(1)))).lower() if res else ''
+        for rt in [x.strip() for x in (r.get('reject_text') or '').split('&&') if x.strip()]:
+            if rt.lower() in rplain:
+                good = False; why.append('unexpected: ' + rt)
+        tm = re.search(r'<title>(.*?)</title>', b, re.S)
+        title = html.unescape(tm.group(1)).strip() if tm else ''
+        tt = (r.get('expect_title') or '').strip()
+        if tt and tt.lower() not in title.lower():
+            good = False; why.append('title: ' + title[:60])
         php_err = bool(re.search(r'(Warning|Notice|Fatal error|Deprecated)</b>:|on line <b>\d', b))
         good = good and not php_err
         fails += 0 if good else 1
+        if not ok(r.get('expect'), n):
+            why.append('count')
+        if php_err:
+            why.append('PHP notice/warning')
         row = dict(query=q, near=r.get('near', ''), expect=r.get('expect', ''), got=n, count_line=txt, no_results=nores,
-                   status=st, secs=round(secs, 2), php_error=php_err, result='PASS' if good else 'FAIL')
+                   status=st, secs=round(secs, 3), php_error=php_err, title=title, result='PASS' if good else 'FAIL',
+                   why='; '.join(why), notes=r.get('notes', ''))
         rows.append(row)
-        print(f"{row['result']:4} {q!r:32} expect {row['expect']:>6} got {str(n):>5}  {secs:5.2f}s  {txt[:70]}")
+        print(f"{row['result']:4} {q!r:34} expect {row['expect']:>6} got {str(n):>5}  {secs:5.2f}s  {title[:60]}" + (f"  <-- {row['why']}" if not good else ''))
     if a.out and rows:
         w = csv.DictWriter(open(a.out, 'w', newline=''), fieldnames=list(rows[0]))
         w.writeheader(); w.writerows(rows)

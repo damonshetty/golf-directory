@@ -1,0 +1,83 @@
+query,near,expect,expect_text,reject_text,expect_title,url,notes
+Nothern Ireland,,7,,Leeds && Cardiff,in Northern Ireland,,carp fuzzy: country typo -> NI (no England leak)
+Northen Ireland,,7,,Leeds,in Northern Ireland,,carp fuzzy
+Nortern Ireland,,7,,Leeds,in Northern Ireland,,carp fuzzy
+Northern Irland,,7,,Leeds,in Northern Ireland,,carp fuzzy
+Nothren Ireland,,7,,Leeds,in Northern Ireland,,carp fuzzy
+Ireland,,7,,Leeds,in Northern Ireland,,carp: bare Ireland -> Northern Ireland
+NI,,7,,,in Northern Ireland,,carp
+N Ireland,,7,,,in Northern Ireland,,carp
+Northern Ireland,,7,,,in Northern Ireland,,carp
+Scottland,,3,,Leeds,in Scotland,,carp fuzzy
+Scotalnd,,3,,,in Scotland,,carp fuzzy
+Scotand,,3,,,in Scotland,,typo named by Damon
+Scotland,,3,,,in Scotland,,carp
+Walse,,4,,Leeds,in Wales,,carp fuzzy
+Waels,,4,,,in Wales,,carp fuzzy
+Wales,,4,,Leeds,in Wales,,carp
+Cymru,,4,,,in Wales,,Welsh name for Wales
+Engand,,5,,Cardiff,in England,,carp fuzzy
+Engalnd,,5,,,in England,,carp fuzzy
+England,,5,,Belfast,in England,,carp
+UK,,19,,,All golf courses,,carp: UK = everything
+Fermanaugh,,1,Enniskillen Lakeside,,in County Fermanagh,,carp fuzzy county
+Antrimm,,1,Belfast Parkland,,in County Antrim,,carp fuzzy county
+Co. Fermanagh,,1,,,in County Fermanagh,,carp
+County Fermanagh,,1,,,in County Fermanagh,,carp
+Fermanagh,,1,,,in County Fermanagh,,carp bare county
+County Down,,2,Royal County Down Test Links && Carnalea,Downham,in County Down,,carp
+Co Antrim,,1,,,in County Antrim,,carp
+Tyrone,,1,Omagh Test Golf Club,,in County Tyrone,,carp bare county
+Down,,2,Royal County Down Test Links && Carnalea,Downham,in County Down,,carp 1.5.59: bare Down -> County Down (also beats a club named Royal County Down)
+Antrim,,1,Belfast Parkland,,in County Antrim,,carp 1.5.59: bare Antrim -> County Antrim
+County Londonderry,,1,Foyle Golf Centre,,County Derry / Londonderry,,carp 1.5.56
+County Derry,,1,Foyle Golf Centre,,County Derry / Londonderry,,carp 1.5.56
+Derry,,1,Foyle Golf Centre,,near Derry,,carp: Derry = the city (25-mile search)
+Londonderry,,1,Foyle Golf Centre,,near Derry,,carp: Londonderry = the city
+Derry/Londonderry,,1,Foyle Golf Centre,,,,carp
+Gwyned,,2,Harlech Links && Menai Pay and Play,,in Gwynedd,,carp fuzzy county
+Gwynedd,,2,,,in Gwynedd,,carp
+Isle of Anglesey,,1,Rhosneigr,,Isle of Anglesey,,carp
+Ynys Môn,,1,Rhosneigr,,Isle of Anglesey,,carp Welsh alias
+Ynys Mon,,1,Rhosneigr,,Isle of Anglesey,,carp Welsh alias without accent
+Anglesey,,1,Rhosneigr,,Isle of Anglesey,,carp
+Highlands,,1,Nairn Dunbar,,in Highland,,carp alias
+Highland,,1,,,in Highland,,carp
+Fife,,1,St Andrews Test Links,,in Fife,,carp
+Caerdydd,,1,Cardiff Parkland,,Cardiff,,carp Welsh name
+Cardiff,,1,Cardiff Parkland,,Cardiff,,carp
+Abertawe,,0,,,Swansea,,carp Welsh name (no TEST course within 25 miles of Swansea)
+Enniskilen,,>=1,Enniskillen Lakeside && Showing results for Enniskillen,,Enniskillen,,carp fuzzy town
+Enniskillen,,>=1,Enniskillen Lakeside,,Enniskillen,,carp
+Bangorr,,0,"Bangor, Gwynedd, Wales && Bangor, County Down, Northern Ireland",,,,carp: close spelling of an ambiguous town -> both Bangor cards
+Bangor,,0,"Bangor, Gwynedd, Wales && Bangor, County Down, Northern Ireland",,,,carp 1.5.59: two Bangors -> area cards only
+Belfast,,>=1,Belfast Parkland,,Belfast,,carp
+Edinburgh,,1,Braid Hills,,Edinburgh,,carp
+Inverness,,1,Nairn Dunbar,,near Inverness,,carp gazetteer place (25 miles)
+Dundee,,1,St Andrews Test Links,,near Dundee,,carp gazetteer place (25 miles)
+Omagh,,>=1,Omagh Test Golf Club,,Omagh,,carp
+Newry,,0,,,,,carp found Newry from its own Newry venue (a town row from listings). Newry is not in the shared NI gazetteer and no TEST course is there; golf gets it as soon as a Newry course exists
+Harlech,,>=1,Harlech Links,,Harlech,,carp batch2
+Denbighshire,,0,,,Denbighshire,,carp batch2 (county with no TEST course)
+links Scotland,,2,St Andrews Test Links && Nairn Dunbar,Braid Hills,Links courses in Scotland,,carp 'trout Scotland'
+links Wales,,2,Harlech Links && Rhosneigr,Cardiff Parkland,Links courses in Wales,,carp 'carp Wales'
+pay and play Fife,,0,Clear filters,,in Fife,,carp 'carp Fife' (0 with a way out)
+links bangor,,0,"Bangor, Gwynedd, Wales && Bangor, County Down, Northern Ireland",,,,carp 'carp bangor'
+golf near me,,19,Tap Near me,,All golf courses,,carp 'fishing near me': prompt + everything
+CF10,,>=1,Cardiff Parkland,,near CF10,,carp postcode district
+LL57,,>=1,Menai Pay and Play,,near LL57,,carp
+EH1,,1,Braid Hills,,near EH1,,carp
+KY16,,1,St Andrews Test Links,,near KY16,,carp
+IV12,,1,Nairn Dunbar,,near IV12,,carp
+BT1,,7,Distances from Northern Ireland postcodes,Leeds,in Northern Ireland,,carp had BT distances (LPS data); golf: no licence yet -> NI list
+BT74,,7,Distances from Northern Ireland postcodes,,in Northern Ireland,,as BT1
+BT74 7,,7,,,in Northern Ireland,,as BT1 (sector)
+BT48,,7,,,in Northern Ireland,,as BT1
+Kent,,1,Sevenoaks Heath,,in Kent,,carp
+Sevenoks,,1,Sevenoaks Heath && Showing results for Sevenoaks,,near Sevenoaks,,carp 'Witny' (town typo)
+Leeds,,2,Aireborough && Kirkstall,,near Leeds,,carp 'Witney' (town on its own = 25-mile search)
+Leds,,0,Did you mean && Leeds,,,,4-letter typo: no guess; no-results offers Leeds (same rule as carp)
+Kirkstal,,1,Kirkstall Pay and Play,,,,carp 'pansill' (name typo)
+Aireborugh,,1,Aireborough Parkland,,,,carp 'lineer' (name typo)
+Wharfemead,,1,Aireborough Parkland && Has a course called,,,,carp lake-name search (sub-unit)
+xqzzyy,,0,Nothing found,,,,carp no-results

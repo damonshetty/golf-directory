@@ -227,7 +227,9 @@ function dirs_listing_intro( $c ) {
 	}
 	$out = array( $first );
 	if ( ! empty( $GLOBALS['dirs_geo_fail'] ) ) {
-		array_unshift( $out, sprintf( 'We couldn’t find “%s”, showing all ' . esc_html( dirs_n( 'many' ) ) . '.', esc_html( $GLOBALS['dirs_geo_fail'] ) ) );
+		array_unshift( $out, ! empty( $GLOBALS['dirs_geo_fail_ni'] )
+			? sprintf( 'Distances from Northern Ireland postcodes such as “%s” aren’t available yet, so these are all the ' . esc_html( dirs_n( 'many' ) ) . ' in Northern Ireland.', esc_html( $GLOBALS['dirs_geo_fail'] ) )
+			: sprintf( 'We couldn’t find “%s”, showing all ' . esc_html( dirs_n( 'many' ) ) . '.', esc_html( $GLOBALS['dirs_geo_fail'] ) ) );
 	}
 	if ( null !== $c['st']['min'] ) {
 		$out[] = sprintf( 'The lowest price we have is %s, at %s.', esc_html( dirs_money( $c['st']['min'] ) ), esc_html( dirs_count_noun( $c['st']['min_n'] ) ) );
@@ -650,7 +652,11 @@ function dirs_render_listings() {
 			<button type="button" class="ds-nearbtn" data-ds-near data-ds-keep="<?php echo esc_attr( $keep ); ?>"><?php echo dirs_icon( 'pin' ); // phpcs:ignore ?>Near me</button>
 		</div>
 		<?php if ( ! empty( $GLOBALS['dirs_geo_fail'] ) ) : ?>
+		<?php if ( ! empty( $GLOBALS['dirs_geo_fail_ni'] ) ) : ?>
+		<p class="ds-msg" role="status" aria-live="polite">Distances from Northern Ireland postcodes aren’t available yet, so here are all the <?php echo esc_html( dirs_n( 'many' ) ); ?> in Northern Ireland. Type a town (for example “Enniskillen”) to see the nearest first.</p>
+		<?php else : ?>
 		<p class="ds-msg" role="status" aria-live="polite">We couldn’t find “<?php echo esc_html( $GLOBALS['dirs_geo_fail'] ); ?>”, showing all <?php echo esc_html( dirs_n( 'many' ) ); ?>. Check the postcode or try a nearby town.</p>
+		<?php endif; ?>
 		<?php else : ?>
 		<p class="ds-msg" role="status" aria-live="polite" hidden></p>
 		<?php endif; ?>

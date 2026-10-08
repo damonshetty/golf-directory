@@ -858,3 +858,43 @@ add_action( 'template_redirect', function () {
 		}
 	}
 }, 0 );
+
+/**
+ * 0.1.1: one spelling per county, as on the carp site (its 1.5.56 renamed the LM region "County Londonderry" to
+ * "County Derry / Londonderry"; search aliases point at that name). When a listing is saved, a region or county typed
+ * as a known alias ("County Londonderry", "Co. Armagh", "Down", "Anglesey", "Highlands") is stored under its canonical
+ * name, so Location Manager never creates a second county page and search aliases always find it. Runs before Location
+ * Manager (priority 10) builds the location rows. Country-level aliases are ignored; only exact (case-insensitive) matches.
+ */
+function dirs_canonical_region( $name, $country ) {
+	$k = strtolower( trim( preg_replace( '/\s+/', ' ', (string) $name ) ) );
+	if ( '' === $k || ! function_exists( 'dirs_sp_area_aliases' ) ) {
+		return (string) $name;
+	}
+	$al = dirs_sp_area_aliases();
+	if ( 'Northern Ireland' === $country ) {
+		foreach ( array( 'Londonderry', 'Derry', 'County Derry/Londonderry', 'Co. Derry/Londonderry', 'Co Derry/Londonderry', 'Derry/Londonderry' ) as $x ) {
+			$al[ $x ] = array( 'County Derry / Londonderry', 'Northern Ireland' );
+		}
+	}
+	foreach ( $al as $from => $to ) {
+		if ( strtolower( $from ) === $k && $to[1] === $country && $to[0] !== $to[1] ) {
+			return (string) $to[0];
+		}
+	}
+	return (string) $name;
+}
+add_filter( 'geodir_save_post_data', function ( $postarr, $gd_post = array(), $post = null, $update = false ) {
+	$country = (string) ( $postarr['country'] ?? ( is_array( $gd_post ) ? ( $gd_post['country'] ?? '' ) : '' ) );
+	foreach ( array( 'region', 'county' ) as $k ) {
+		if ( isset( $postarr[ $k ] ) && '' !== (string) $postarr[ $k ] ) {
+			$postarr[ $k ] = dirs_canonical_region( $postarr[ $k ], $country );
+		}
+	}
+	return $postarr;
+}, 5, 4 );
+// Same URL as the carp site: the county page keeps the slug county-londonderry under its display name
+// "County Derry / Londonderry" (the /location/ alias redirects above point at that slug).
+add_filter( 'geodir_location_slug_check', function ( $slug ) {
+	return 'county-derry-londonderry' === $slug ? 'county-londonderry' : $slug;
+} );
