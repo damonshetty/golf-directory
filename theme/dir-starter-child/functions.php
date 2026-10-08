@@ -13,7 +13,17 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'DIRS_VER', '0.3.3' );
+define( 'DIRS_VER', '0.3.4' );
+/**
+ * 0.3.4 SECURITY: flags for every JSON printed inside a <script> (JSON-LD, map data). JSON_HEX_TAG stops "</script>"
+ * in visitor text from closing the block; HEX_AMP/APOS/QUOT keep & ' " out of the markup too. Always use these (or
+ * dirs_json_script()) for inline JSON; visitor search text reaches the breadcrumb and ItemList names.
+ */
+define( 'DIRS_JSON_SCRIPT', JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+/** JSON for inside a <script> element (see DIRS_JSON_SCRIPT). */
+function dirs_json_script( $data ) {
+	return (string) wp_json_encode( $data, DIRS_JSON_SCRIPT );
+}
 define( 'DIRS_DIR', get_stylesheet_directory() );
 define( 'DIRS_URI', get_stylesheet_directory_uri() );
 
@@ -39,6 +49,7 @@ require_once DIRS_DIR . '/inc/reports.php';
 require_once DIRS_DIR . '/inc/search.php';
 require_once DIRS_DIR . '/inc/club-search.php';
 require_once DIRS_DIR . '/inc/search-plus.php'; // sub-unit names, postcodes, typos, intent
+require_once DIRS_DIR . '/inc/near.php'; // 0.3.4 typed places in the location box: our towns first (OSM centres), choice cards, close spellings
 require_once DIRS_DIR . '/inc/venue-tools.php'; // last checked, save, compare, share, directions
 require_once DIRS_DIR . '/inc/privacy.php';
 require_once DIRS_DIR . '/inc/favicon.php';

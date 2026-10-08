@@ -94,6 +94,7 @@ return array(
 		'last_checked'  => 'last_checked',        // YYYY-MM-DD of the last OFFICIAL-source check (never the edit date)
 		'prices_checked'=> 'prices_checked',      // YYYY-MM-DD the green fees were read on the club's own price list
 		'price_season'  => 'price_season',        // the club's own label for the price period ("2026 summer rates")
+		'fee_covers'    => 'green_fee_from_covers', // 0.3.4: what green_fee_from buys ("weekday, 18 holes"); empty = the club does not say
 		'pin_source'    => 'pin_source',          // directions link only when this is one of 'venue.pin_confirmed'
 		'research'      => 'research_notes',      // admin only, never printed
 	),
@@ -154,7 +155,9 @@ return array(
 				// visitor green fee, shown as "from £X" with price_season and prices_checked. Members-only fees never go here.
 				// Weekday / weekend / 9-hole / twilight / junior figures are no longer researched (they go in price_notes);
 				// the columns stay so older rows, the twilight filter and the tests keep working.
-				'green_fee_from'     => 'Visitor green fee, from',
+				// 0.3.4: label of the "from" fee in the venue fee table; cards and descriptions show what it covers
+				// (fields.fee_covers, "weekday, 18 holes") instead of repeating this label.
+				'green_fee_from'     => 'Cheapest visitor green fee',
 				'green_fee_weekday'  => '18 holes, weekday',
 				'green_fee_weekend'  => '18 holes, weekend',
 				'green_fee_9'        => '9 holes',
@@ -618,16 +621,37 @@ return array(
 		'enabled'       => true,
 		'min_questions' => 2,
 	),
-	// Guide pages /guides/{slug}/ (inc/guides.php): live only with at least 'min' verified qualifying listings; otherwise
-	// 404, not linked, not in the sitemap. Decision 8 Oct 2026: no guide content until real data is imported. Examples:
-	//   'links-courses-scotland' => array( 'title' => 'Links courses in Scotland', 'args' => array( 'type' => 'links', 'nation' => 'scotland' ), 'sort' => 'price' ),
-	//   'cheapest-twilight-golf-kent' => array( 'title' => 'Cheapest twilight golf in Kent', 'args' => array( 'county' => 'Kent' ), 'sort' => 'fact', 'fact' => 'green_fee_twilight' ),
-	//   'golf-courses-with-driving-ranges-near-leeds' => array( 'title' => 'Golf courses with a driving range near Leeds', 'args' => array( 'kind' => array( 'golf' ), 'fac' => array( 'driving_range' ) ), 'near' => array( 53.7997, -1.5492, 15, 'Leeds' ) ),
-	// "Best" only with a stated, factual basis (cheapest published price, open to visitors...), never an opinion ranking.
+	// Guide pages /guides/ and /guides/{slug}/ (inc/guides.php; rules from the carp write-up, /workspace/handover/guides.md).
+	// A guide is a fixed rule on verified fields, using the same SQL as the /places/ filters; never AI-written prose.
+	// Published only with at least 'min' qualifying listings (dated official-source check, open, not members / guests
+	// only, a published price; 404 and left out of the index, sitemap and llms.txt otherwise). Never "best" in a title
+	// (titles with it are refused). Every card shows the price and the month it was checked; every page has a short
+	// factual intro and a "How this list is made" box with the rules and the order.
+	// 'items': one-off guides, slug => array( title, args (filters), sort az|price|fact|dist, fact, near, claim, limit, min ).
+	// 'templates': one guide per county / nation / big city (key => definition; {area} is replaced). 0.3.4.
+	// 'live' => false keeps every TEMPLATE guide unpublished until real checked data is imported (decision 8 Oct 2026):
+	// switch to true then. Tests preview them with the option dirs_guides_preview (scripts/qa/guides-test.php).
 	'guides'  => array(
-		'path'  => 'guides',
-		'min'   => 5,
-		'items' => array(),
+		'path'           => 'guides',
+		'min'            => 5,
+		'live'           => false,
+		'items'          => array(),
+		'exclude_access' => array( 'members_only', 'members_guests', 'guests_only' ), // never in a guide
+		'near_miles'     => 25,  // city guides: straight line from the town centre (OSM place node) to exact pins only
+		'near_limit'     => 15,  // ... and the nearest 15
+		// Big cities for the "near" guides. Centres come from inc/near.php (OpenStreetMap place nodes).
+		'cities'         => array( 'London', 'Birmingham', 'Manchester', 'Leeds', 'Liverpool', 'Sheffield', 'Bristol', 'Newcastle upon Tyne', 'Nottingham', 'Leicester', 'Southampton', 'Brighton', 'Glasgow', 'Edinburgh', 'Aberdeen', 'Cardiff', 'Swansea', 'Belfast' ),
+		'templates'      => array(
+			'visitors' => array( 'per' => 'county', 'slug' => 'golf-courses-that-welcome-visitors-{area}', 'title' => 'Golf courses that welcome visitors in {area}', 'args' => array( 'kind' => array( 'golf' ), 'access' => 'welcome' ), 'sort' => 'price' ),
+			'payplay'  => array( 'per' => 'county', 'slug' => 'pay-and-play-golf-{area}', 'title' => 'Pay and play golf in {area}', 'args' => array( 'kind' => array( 'golf' ), 'access' => 'payplay' ), 'sort' => 'price' ),
+			'twilight' => array( 'per' => 'county', 'slug' => 'twilight-green-fees-{area}', 'title' => 'Twilight green fees in {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'fact', 'fact' => 'green_fee_twilight' ),
+			'under30'  => array( 'per' => 'county', 'slug' => 'green-fees-under-30-{area}', 'title' => 'Green fees under £30 in {area}', 'args' => array( 'kind' => array( 'golf' ), 'fee' => 'u30' ), 'sort' => 'price' ),
+			// links: the links course type AND the club's own words say "links" (name or the description from its site)
+			'links'    => array( 'per' => 'nation', 'slug' => 'links-golf-courses-{area}', 'title' => 'Links golf courses in {area}', 'args' => array( 'type' => 'links' ), 'sort' => 'price', 'claim' => 'links' ),
+			'golfnear' => array( 'per' => 'city', 'slug' => 'golf-courses-near-{area}', 'title' => 'Golf courses near {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'dist' ),
+			'rangenear'=> array( 'per' => 'city', 'slug' => 'driving-ranges-near-{area}', 'title' => 'Driving ranges near {area}', 'args' => array( 'kind' => array( 'range' ) ), 'sort' => 'dist' ),
+			'crazynear'=> array( 'per' => 'city', 'slug' => 'crazy-golf-near-{area}', 'title' => 'Crazy golf near {area}', 'args' => array( 'kind' => array( 'crazy' ) ), 'sort' => 'dist' ),
+		),
 	),
 
 	/* ---------------------------------------------------------------- groups */
@@ -674,7 +698,7 @@ return array(
 	'credits' => array(
 		'map'      => 'Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL)',
 		'postcode' => 'Contains OS data © Crown copyright and database right; contains Royal Mail data © Royal Mail copyright and database right; source: Office for National Statistics licensed under the Open Government Licence v3.0',
-		'places'   => 'Place names © OpenStreetMap contributors (ODbL); Northern Ireland place names contain public sector information licensed under the Open Government Licence v3.0 (© Crown copyright, OSNI)',
+		'places'   => 'Place names and town centres © OpenStreetMap contributors (ODbL); Northern Ireland place names contain public sector information licensed under the Open Government Licence v3.0 (© Crown copyright, OSNI)',
 		'weather'  => 'Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0)',
 	),
 	'legal'   => array(

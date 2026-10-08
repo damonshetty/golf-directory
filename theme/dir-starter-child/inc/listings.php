@@ -241,6 +241,9 @@ function dirs_listing_intro( $c ) {
 	}
 	if ( '' !== $c['kw'] ) {
 		$first = sprintf( 'We found %s matching “%s”%s.', esc_html( dirs_count_noun( $n ) ), esc_html( $c['kw'] ), $L['base'] !== $L['intro_phrase'] ? ' (' . esc_html( $L['intro_phrase'] ) . ')' : '' );
+	} elseif ( ! empty( $GLOBALS['dirs_list_mixed'] ) && 0 === strpos( $L['intro_phrase'], $L['base'] ) ) {
+		// 0.3.4: a mixed list counts places to play ("We list 32 places to play within 25 miles of Leeds"), not "32 golf".
+		$first = sprintf( 'We list %s%s.', esc_html( dirs_count_noun( $n ) ), esc_html( substr( $L['intro_phrase'], strlen( $L['base'] ) ) ) );
 	} else {
 		$first = sprintf( 'We list %s %s.', number_format_i18n( $n ), esc_html( 1 === $n ? preg_replace( '/' . preg_quote( dirs_n( 'many' ), '/' ) . '\b/', dirs_n( 'one' ), $L['intro_phrase'], 1 ) : $L['intro_phrase'] ) );
 	}
@@ -454,7 +457,7 @@ add_action( 'wp', function () {
 			}
 			$list[] = $it;
 		}
-		echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $list ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "</script>\n";
+		echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $list ), DIRS_JSON_SCRIPT ) . "</script>\n";
 		// ItemList: the venues on this page, in the order shown (positions match the card numbers).
 		$off   = ( $c['paged'] - 1 ) * $c['per_page'];
 		$items = array();
@@ -462,7 +465,7 @@ add_action( 'wp', function () {
 			$items[] = array( '@type' => 'ListItem', 'position' => $off + $i + 1, 'url' => get_permalink( $pid ), 'name' => html_entity_decode( get_the_title( $pid ), ENT_QUOTES ) );
 		}
 		if ( $items ) {
-			echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => wp_strip_all_tags( $c['labels']['h1'] ), 'numberOfItems' => $c['total'], 'itemListElement' => $items ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
+			echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => wp_strip_all_tags( $c['labels']['h1'] ), 'numberOfItems' => $c['total'], 'itemListElement' => $items ), DIRS_JSON_SCRIPT ) . "</script>\n";
 		}
 	}, 3 );
 	add_action( 'wp_enqueue_scripts', function () {
@@ -618,6 +621,9 @@ function dirs_render_listings() {
 
 	// Search box (keeps the typed keyword or place).
 	$sval = '' !== $c['kw'] ? $c['kw'] : $c['near'];
+	if ( '' === (string) $sval && ! empty( $GLOBALS['dirs_near_ambig']['q'] ) ) {
+		$sval = $GLOBALS['dirs_near_ambig']['q']; // 0.3.4: keep "Bangor" in the box while the visitor picks one
+	}
 	if ( ! empty( $GLOBALS['dirs_intent']['orig'] ) ) {
 		$sval = $GLOBALS['dirs_intent']['orig']; // the words as typed
 	}
@@ -740,7 +746,9 @@ function dirs_render_listings() {
 			</form>
 			<button type="button" class="ds-nearbtn" data-ds-near data-ds-keep="<?php echo esc_attr( $keep ); ?>"><?php echo dirs_icon( 'pin' ); // phpcs:ignore ?>Near me</button>
 		</div>
-		<?php if ( ! empty( $GLOBALS['dirs_geo_fail'] ) ) : ?>
+		<?php if ( ! empty( $GLOBALS['dirs_near_ambig'] ) && function_exists( 'dirs_near_ambig_msg' ) ) : ?>
+		<p class="ds-msg" role="status" aria-live="polite"><?php echo esc_html( dirs_near_ambig_msg() ); ?></p>
+		<?php elseif ( ! empty( $GLOBALS['dirs_geo_fail'] ) ) : ?>
 		<?php if ( ! empty( $GLOBALS['dirs_geo_fail_ni'] ) ) : ?>
 		<p class="ds-msg" role="status" aria-live="polite">Distances from Northern Ireland postcodes aren’t available yet, so here are all the <?php echo esc_html( dirs_n( 'many' ) ); ?> in Northern Ireland. Type a town (for example “Enniskillen”) to see the nearest first.</p>
 		<?php else : ?>
@@ -758,8 +766,9 @@ function dirs_render_listings() {
 		<div class="ds-lay">
 			<div class="ds-listcol">
 				<?php echo ( $c['search'] && '' !== $c['kw'] && 1 === $c['paged'] && function_exists( 'dirs_club_search_html' ) ) ? dirs_club_search_html( $c['kw'] ) : ''; // group hubs first (escaped inside) // phpcs:ignore ?>
+				<?php echo ( 1 === $c['paged'] && function_exists( 'dirs_near_cards' ) ) ? dirs_near_cards() : ''; // 0.3.4 choice cards for a typed place that is more than one place (escaped inside) // phpcs:ignore ?>
 				<?php
-				if ( $c['search'] && 1 === $c['paged'] ) { // town / county / place cards (escaped inside)
+				if ( $c['search'] && 1 === $c['paged'] && empty( $GLOBALS['dirs_near_ambig'] ) ) { // town / county / place cards (escaped inside)
 					$ix = $GLOBALS['dirs_intent'] ?? array();
 					$ca = dirs_filter_args( (array) ( $ix['f'] ?? array() ) );
 					echo '' !== $c['kw'] ? dirs_sp_area_cards( $c['kw'], $ca ) : ( ! empty( $ix['card'] ) ? dirs_sp_area_cards( $ix['card'] ) : '' ); // phpcs:ignore
@@ -782,7 +791,7 @@ function dirs_render_listings() {
 			</aside>
 		</div>
 	</div>
-	<script type="application/json" id="ds-mapdata"><?php echo wp_json_encode( $mapdata ); ?></script>
+	<script type="application/json" id="ds-mapdata"><?php echo dirs_json_script( $mapdata ); ?></script>
 </div>
 	<?php
 	return ob_get_clean();

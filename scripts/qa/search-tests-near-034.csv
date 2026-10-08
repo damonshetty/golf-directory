@@ -1,0 +1,54 @@
+query,near,expect,expect_text,reject_text,expect_title,expect_first,url,notes
+,Bangor NI,3,,,near Bangor,,,"NI: nation hint picks Bangor, Co Down"
+,"Bangor, Co Down",3,,,near Bangor,,,NI: county hint (short form)
+,Bangor Wales,2,Menai Pay and Play,,near Bangor,,,"GB: nation hint picks Bangor, Gwynedd"
+,Newcastle Co Down,1,Royal County Down Test Links,,near Newcastle,,,NI: county hint
+,Moira NI,4,,,near Moira,,,"NI: Moira, Co Down (not Leicestershire)"
+,Holywood NI,3,,,near Holywood,,,"NI: Holywood, Co Down (not Dumfries and Galloway)"
+,Enniskillen,2,Enniskillen Lakeside,,near Enniskillen,,,NI town from our table
+,Enniskilen,2,"Closest match to “Enniskilen” && Enniskillen, County Fermanagh, Northern Ireland",,near Enniskillen,,,NI close spelling with note
+,Omagh,2,,,near Omagh,,,NI town
+,Portrush,1,Royal Portrush,,near Portrush,,,NI town
+,Derry,1,Foyle Golf Centre,,near Derry,,,NI city
+,Londonderry,1,Foyle Golf Centre,,near Derry,,,NI city other name
+,Belfast,3,,,near Belfast,,,NI city
+,Fermanagh,,,,County Fermanagh,,,typed county opens the county page
+,County Down,,,,County Down,,,typed county opens the county page
+,Armagh,,,,County Armagh,,,Armagh is the county here (carp rule)
+,BT74,9,aren’t available yet,within 25 miles,Northern Ireland,,,"NI postcode: nation list, no distances (no licence)"
+,BT34 5AA,9,aren’t available yet,within 25 miles,Northern Ireland,,,NI full postcode: no fake distances
+,Northern Ireland,9,,,Northern Ireland,,,nation
+,Brighton,0,,,near Brighton,,,GB town not in listings: real OSM centre
+,Birmingham,0,,,near Birmingham,,,GB city
+,Manchester,0,,,near Manchester,,,GB city
+,Leeds,6,,,near Leeds,,,GB city
+,Bristol,1,,,near Bristol,,,GB city (Cardiff venues within 25 miles)
+,Cardiff,2,,,near Cardiff,,,Welsh city
+,Edinburgh,1,Braid Hills,,near Edinburgh,,,Scottish city
+,Glasgow,2,,,near Glasgow,,,Scottish city
+,Newport Wales,2,,,near Newport,,,nation hint
+,"Newport, Isle of Wight",0,,,near Newport,,,county hint
+,"Richmond, North Yorkshire",0,,,near Richmond,,,county hint
+,Kent,,,,Kent,,,typed county opens the county page
+,Wales,5,,,in Wales,,,nation
+,Scotland,5,,,in Scotland,,,nation
+,LS1,6,,,near LS1,,,GB postcode district
+,CF10 1AA,2,,,near CF10 1AA,,,GB full postcode
+,Birmingam,0,"Closest match to “Birmingam” && Birmingham, West Midlands",,near Birmingham,,,close spelling with note
+,Edinbrugh,1,Closest match to “Edinbrugh”,,near Edinburgh,,,close spelling of a city whose council area is City of Edinburgh
+,Glasgo,2,Closest match to “Glasgo”,,near Glasgow,,,"close spelling: the city, not Glasgow City council"
+,Harrogat,6,Closest match to “Harrogat”,,near Harrogate,,,close spelling
+,Bangorr,32,"Closest match to “Bangorr” && Bangor, County Down, Northern Ireland && Bangor, Gwynedd, Wales",,,,,"close spelling of an ambiguous name: choice cards, no guess"
+,Bangor,32,"There is more than one “Bangor” && Bangor, County Down, Northern Ireland && Bangor, Gwynedd, Wales",near Bangor,,,,ambiguous: choice cards
+,Newport,32,"There is more than one “Newport” && Newport, Wales && Newport, Isle of Wight, England && Newport, Shropshire, England",near Newport,,,,ambiguous: choice cards
+,Newcastle,32,"Newcastle upon Tyne, Tyne and Wear, England && Newcastle, County Down, Northern Ireland",near Newcastle,,,,ambiguous: choice cards (cities first)
+,Moira,32,"Moira, County Down, Northern Ireland && Moira, Leicestershire, England",,,,,ambiguous
+,Richmond,32,"Richmond, Greater London, England && Richmond, North Yorkshire, England",,,,,"ambiguous, same nation"
+,Holywood,32,"Holywood, County Down, Northern Ireland && Holywood, Dumfries and Galloway, Scotland",,,,,ambiguous
+,Ashford,32,"Ashford, Kent, England && Ashford, Surrey, England",,,,,"ambiguous, same nation"
+Bangor NI,,3,,,near Bangor,,,hinted place typed in the search box
+Newport Wales,,2,,,near Newport,,,hinted place typed in the search box
+Holywood,,0,"Holywood, County Down, Northern Ireland && Holywood, Dumfries and Galloway, Scotland",,,,,ambiguous place in the search box: cards only
+Richmond,,0,"Richmond, Greater London, England && Richmond, North Yorkshire, England",,,,,ambiguous place in the search box: cards only
+links,Bangor Wales,1,Rhosneigr Links,,Links courses near Bangor,,,filter + hinted place
+pay and play,Leeds,2,,,near Leeds,,,filter + city

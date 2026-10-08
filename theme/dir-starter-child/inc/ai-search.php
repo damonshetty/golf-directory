@@ -378,6 +378,10 @@ function dirs_llms_txt() {
 	foreach ( dirs_countries() as $slug => $cn ) {
 		$lines[] = '- [Golf in ' . $cn . '](' . dirs_country_url( $cn ) . '): by county or council area';
 	}
+	// 0.3.4: one line for the guides, only when at least one guide is live (5+ verified listings)
+	if ( function_exists( 'dirs_guides_live_list' ) && dirs_guides_live_list() ) {
+		$lines[] = '- [Guides](' . dirs_guide_url() . '): lists made from checked facts (' . count( dirs_guides_live_list() ) . ' now), each with its rules and order stated';
+	}
 	$lines[] = '';
 	$lines[] = '## Using this content';
 	$lines[] = '- Please link to the listing page you quote and give its "Checked on" date: green fees and visitor times change.';

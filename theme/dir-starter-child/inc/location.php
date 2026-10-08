@@ -366,7 +366,7 @@ add_action( 'wp', function () {
 			'@context'        => 'https://schema.org',
 			'@type'           => 'BreadcrumbList',
 			'itemListElement' => $crumbs,
-		), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "</script>\n";
+		), DIRS_JSON_SCRIPT ) . "</script>\n";
 
 		$place = array(
 			'@context' => 'https://schema.org',
@@ -380,7 +380,7 @@ add_action( 'wp', function () {
 				'addressCountry'  => 'GB',
 			) ),
 		);
-		echo '<script type="application/ld+json">' . wp_json_encode( $place, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
+		echo '<script type="application/ld+json">' . wp_json_encode( $place, DIRS_JSON_SCRIPT ) . "</script>\n";
 
 		if ( 'country' === $loc['type'] ) {
 			$items = array();
@@ -394,13 +394,13 @@ add_action( 'wp', function () {
 					'name'            => ucfirst( dirs_area_word( $loc['country'] ) ) . ' in ' . $loc['country'],
 					'numberOfItems'   => count( $items ),
 					'itemListElement' => $items,
-				), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
+				), DIRS_JSON_SCRIPT ) . "</script>\n";
 			}
 			return;
 		}
 		$faq = dirs_location_faq_jsonld( $loc, $ids ); // 0.3.2: same text as the visible questions and answers
 		if ( $faq ) {
-			echo '<script type="application/ld+json">' . wp_json_encode( $faq, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
+			echo '<script type="application/ld+json">' . wp_json_encode( $faq, DIRS_JSON_SCRIPT ) . "</script>\n";
 		}
 		$per  = 10;
 		$pg   = max( 1, (int) ( $_GET['pg'] ?? 1 ) );
@@ -422,7 +422,7 @@ add_action( 'wp', function () {
 				'name'            => dirs_n( 'Many' ) . ' in ' . $loc['label'],
 				'numberOfItems'   => $total,
 				'itemListElement' => $items,
-			), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
+			), DIRS_JSON_SCRIPT ) . "</script>\n";
 		}
 	}, 3 );
 
@@ -594,7 +594,7 @@ function dirs_render_location() {
 		<?php echo $cat_html; // phpcs:ignore ?>
 		<?php echo dirs_location_faq_html( $loc, $ids ); // 0.3.2: factual Q&As (none on thin pages) // phpcs:ignore ?>
 	</div>
-	<script type="application/json" id="ds-mapdata"><?php echo wp_json_encode( $mapdata ); ?></script>
+	<script type="application/json" id="ds-mapdata"><?php echo dirs_json_script( $mapdata ); ?></script>
 </div>
 	<?php
 	return ob_get_clean();
@@ -667,7 +667,7 @@ function dirs_render_location_country( $loc ) {
 
 		<?php echo $cat_html; // phpcs:ignore ?>
 	</div>
-	<script type="application/json" id="ds-mapdata"><?php echo wp_json_encode( $mapdata ); ?></script>
+	<script type="application/json" id="ds-mapdata"><?php echo dirs_json_script( $mapdata ); ?></script>
 </div>
 	<?php
 	return ob_get_clean();

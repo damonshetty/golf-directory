@@ -95,10 +95,14 @@ add_filter( 'wp_sitemaps_posts_pre_url_list', function ( $list, $post_type, $pag
 			);
 		}
 	}
-	// 0.3.2: guide pages that are live (enough verified qualifying listings, inc/guides.php). None ship.
-	if ( function_exists( 'dirs_guides_live_slugs' ) ) {
-		foreach ( dirs_guides_live_slugs() as $slug ) {
-			$list[] = array( 'loc' => dirs_guide_url( $slug ), 'lastmod' => gmdate( 'c' ) );
+	// 0.3.2 / 0.3.4: the guide index and every live guide (enough verified qualifying listings, inc/guides.php), with
+	// lastmod = the latest venue check in that guide. None are live until real checked data is imported.
+	if ( function_exists( 'dirs_guides_live_list' ) && dirs_guides_live_list() ) {
+		$gl     = dirs_guides_live_list();
+		$latest = max( array_map( function ( $x ) { return (string) $x[1]; }, $gl ) );
+		$list[] = array( 'loc' => dirs_guide_url(), 'lastmod' => '' !== $latest ? $latest : gmdate( 'Y-m-d' ) );
+		foreach ( $gl as $slug => $x ) {
+			$list[] = array( 'loc' => dirs_guide_url( $slug ), 'lastmod' => '' !== $x[1] ? $x[1] : gmdate( 'Y-m-d' ) );
 		}
 	}
 	return $list;

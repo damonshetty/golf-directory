@@ -175,6 +175,15 @@
   "sort_order": 14
  },
  {
+  "htmlvar_name": "green_fee_from_covers",
+  "frontend_title": "What the green fee from covers",
+  "field_type": "text",
+  "data_type": "VARCHAR",
+  "field_icon": "fas fa-info-circle",
+  "frontend_desc": "What the \"from\" green fee buys, in the club's own terms, short and lower case (\"weekday, 18 holes\", \"9 holes\", \"winter, 18 holes\"). Leave empty when the club does not say.",
+  "sort_order": 14
+ },
+ {
   "htmlvar_name": "course_fees",
   "frontend_title": "Green fees by course",
   "field_type": "textarea",

@@ -1,49 +1,148 @@
 <?php
 /**
- * 0.3.2 guide pages ("best of" lists) at /guides/{slug}/, built ONLY from verified listings (Damon's visitor-growth plan,
- * 8 Oct 2026). No guide content ships: config 'guides.items' is empty until real data is imported.
+ * Guide pages: /guides/ (index) and /guides/{slug}/. 0.3.2, rebuilt in 0.3.4 to the carp rules
+ * (/workspace/handover/guides.md, theme 1.5.68).
  *
- * A guide (config guides.items, slug => definition; plus option dirs_guides_extra for tests / previews):
- *   title  H1 and <title> ("Links courses in Scotland")
- *   args   the site's own filters (?type=links&nation=scotland as array( 'type' => 'links', 'nation' => 'scotland' ))
- *   near   optional array( lat, lon, miles, 'Leeds' ): only listings within that distance ("near Leeds")
- *   sort   'az' (default) | 'price' (cheapest headline green fee / kind price) | 'fact' (cheapest value of 'fact')
- *   fact   optional price field shown on each card and used by sort 'fact' ('green_fee_twilight'), with its date
- *   intro  optional extra sentence (plain text, facts only)
- *   min    optional override of guides.min
- * A listing qualifies only when it matches the filters, is open, has a recorded official-source check (last_checked +
- * source_type) and, for a 'fact' guide, has that price with the date it was read (prices_checked).
- * Fewer than 'min' qualifying listings => the guide does not exist (404, not linked, not in the sitemap).
+ * A guide is a fixed rule on verified listing fields. Its rows come from the same SQL as the /places/ filters
+ * (dirs_filter_sql()), so a guide never says anything the filters would not. No AI-written prose: the intro and the
+ * "How this list is made" box are generated from the rule itself.
+ *
+ * Definitions (config guides.items, the option dirs_guides_extra for tests, and config guides.templates expanded per
+ * county / nation / big city when guides.live is true or the option dirs_guides_preview is set):
+ *   title  H1 and <title>. Never "best" (a title containing it is refused).
+ *   args   the site's own filters (array( 'kind' => array( 'golf' ), 'access' => 'payplay', 'county' => 'Kent' ))
+ *   near   array( lat, lon, miles, 'Leeds' ): straight-line distance from that point to EXACT pins only
+ *          (pin_source in config venue.pin_confirmed); nearest first; 'limit' (default guides.near_limit)
+ *   sort   'az' | 'price' (cheapest published price first) | 'fact' (cheapest value of 'fact') | 'dist' (near guides)
+ *   fact   price field shown on every card and used by sort 'fact' ('green_fee_twilight'); needs its read date
+ *   claim  a word the venue must use itself (in its name or in the description from its site): 'links'
+ *   intro  optional extra factual sentence; min optional override of guides.min
+ * A listing qualifies only when it matches the filters, is open (dirs_open_sql()), is not members / guests only
+ * (guides.exclude_access), has a recorded official-source check (last_checked + source_type) and a published price.
+ * Fewer than 'min' (5) qualifying listings => the guide does not exist (404, not in the index, sitemap or llms.txt).
  */
 defined( 'ABSPATH' ) || exit;
 
 function dirs_guides_path() {
 	return trim( (string) dirs_cfg( 'guides.path', 'guides' ), '/' );
 }
-/** slug => definition (config + option dirs_guides_extra). */
+function dirs_guide_url( $slug = '' ) {
+	return home_url( user_trailingslashit( dirs_guides_path() . ( '' !== $slug ? '/' . $slug : '' ) ) );
+}
+/** Template guides are published only when Damon switches them on (guides.live), or in a test preview. */
+function dirs_guides_on() {
+	return (bool) dirs_cfg( 'guides.live', false ) || (bool) get_option( 'dirs_guides_preview' );
+}
+/** Never "best" (no ratings, no opinion ranking). */
+function dirs_guide_title_ok( $t ) {
+	return '' !== trim( (string) $t ) && ! preg_match( '/\bbest\b/i', (string) $t );
+}
+
+/** Areas a template can be made for: county => list of array( name, country ); nation; city => array( name, lat, lon ). */
+function dirs_guide_areas( $per ) {
+	static $c = array();
+	if ( isset( $c[ $per ] ) ) {
+		return $c[ $per ];
+	}
+	global $wpdb;
+	$out = array();
+	if ( 'county' === $per ) {
+		$col = dirs_col( 'county' ) ? 'county' : 'region';
+		$min = max( 1, (int) dirs_cfg( 'guides.min', 5 ) );
+		// only areas with at least 'min' listings of any kind can ever qualify: no point trying the rest
+		$rows = (array) $wpdb->get_results( "SELECT {$col} AS a, country AS n, COUNT(*) AS c FROM " . dirs_table() . " WHERE post_status = 'publish' AND {$col} <> '' GROUP BY {$col}, country HAVING c >= {$min} ORDER BY {$col}", ARRAY_A ); // phpcs:ignore
+		foreach ( $rows as $r ) {
+			$out[] = array( 'name' => (string) $r['a'], 'args' => array( 'county' => (string) $r['a'] ), 'crumb' => (string) $r['n'] );
+		}
+	} elseif ( 'nation' === $per ) {
+		foreach ( dirs_countries() as $slug => $name ) {
+			$out[] = array( 'name' => $name, 'args' => array( 'nation' => $slug ), 'crumb' => '' );
+		}
+	} elseif ( 'city' === $per && function_exists( 'dirs_near_resolve' ) ) {
+		foreach ( (array) dirs_cfg( 'guides.cities', array() ) as $city ) {
+			$r = dirs_near_resolve( (string) $city );
+			if ( $r && 'point' === $r['type'] && '' === (string) ( $r['fix'] ?? '' ) ) {
+				$out[] = array( 'name' => (string) $city, 'near' => array( (float) $r['lat'], (float) $r['lon'], (float) dirs_cfg( 'guides.near_miles', 25 ), (string) $city ), 'crumb' => (string) ( $r['nation'] ?? '' ) );
+			}
+		}
+	}
+	return $c[ $per ] = $out;
+}
+/** slug => definition: config items + test extras + (when switched on) the templates for every area. */
 function dirs_guides_all() {
+	static $all = null;
+	if ( null !== $all ) {
+		return $all;
+	}
 	$g = (array) dirs_cfg( 'guides.items', array() );
 	$x = get_option( 'dirs_guides_extra', array() );
-	return is_array( $x ) ? array_merge( $g, $x ) : $g;
+	$g = is_array( $x ) ? array_merge( $g, $x ) : $g;
+	if ( dirs_guides_on() ) {
+		foreach ( (array) dirs_cfg( 'guides.templates', array() ) as $tk => $t ) {
+			foreach ( dirs_guide_areas( (string) ( $t['per'] ?? '' ) ) as $a ) {
+				$slug = sanitize_title( str_replace( '{area}', $a['name'], (string) $t['slug'] ) );
+				if ( '' === $slug || isset( $g[ $slug ] ) ) {
+					continue;
+				}
+				$d          = $t;
+				$d['tpl']   = $tk;
+				$d['area']  = $a['name'];
+				$d['title'] = str_replace( '{area}', $a['name'], (string) $t['title'] );
+				$d['args']  = array_merge( (array) ( $t['args'] ?? array() ), (array) ( $a['args'] ?? array() ) );
+				if ( ! empty( $a['near'] ) ) {
+					$d['near']  = $a['near'];
+					$d['limit'] = (int) dirs_cfg( 'guides.near_limit', 15 );
+				}
+				$g[ $slug ] = $d;
+			}
+		}
+	}
+	$all = array();
+	foreach ( $g as $slug => $d ) {
+		if ( is_array( $d ) && preg_match( '/^[a-z0-9-]+$/', (string) $slug ) && dirs_guide_title_ok( $d['title'] ?? '' ) ) {
+			$all[ (string) $slug ] = $d;
+		}
+	}
+	return $all;
 }
-function dirs_guide_url( $slug ) {
-	return home_url( user_trailingslashit( dirs_guides_path() . '/' . $slug ) );
+
+/** The kinds a guide is about (its 'kind' filter), for its prices. */
+function dirs_guide_kinds( $def ) {
+	$k = $def['args']['kind'] ?? array();
+	return array_values( array_filter( is_array( $k ) ? $k : explode( ',', (string) $k ) ) );
+}
+/** The near point of a guide, or null. */
+function dirs_guide_near( $def ) {
+	return isset( $def['near'] ) && is_array( $def['near'] ) && count( $def['near'] ) >= 3 ? $def['near'] : null;
 }
 
 /** Qualifying rows for a guide (sorted, limited), each with 'mi' when the guide is "near" a place. */
 function dirs_guide_rows( $def ) {
 	global $wpdb;
-	$t    = 'd';
-	$f    = dirs_parse_filters( (array) ( $def['args'] ?? array() ) );
-	$lc   = dirs_field( 'last_checked' );
-	$st   = dirs_col( 'source_type' ) ? 'source_type' : '';
+	$t  = 'd';
+	$f  = dirs_parse_filters( (array) ( $def['args'] ?? array() ) );
+	$lc = dirs_field( 'last_checked' );
+	$st = dirs_col( 'source_type' ) ? 'source_type' : '';
 	if ( ! dirs_col( $lc ) || '' === $st ) {
 		return array();
 	}
-	$where = " AND {$t}.{$lc} REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}' AND {$t}.{$st} IN ('official_site','official_pdf','official_body','owner')";
+	$where  = " AND {$t}.{$lc} REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}' AND {$t}.{$st} IN ('official_site','official_pdf','official_body','owner')";
 	$where .= dirs_filter_sql( $f, $t ) . dirs_open_sql( $t );
-	$fact = (string) ( $def['fact'] ?? '' );
-	$max  = (float) dirs_cfg( 'prices.max_sane', 100000 );
+	// never members / guests only, whatever the filters say
+	$acc = dirs_field( 'access' );
+	$ex  = array_map( 'esc_sql', (array) dirs_cfg( 'guides.exclude_access', array() ) );
+	if ( $ex && dirs_col( $acc ) ) {
+		$where .= " AND ( {$t}.{$acc} IS NULL OR {$t}.{$acc} NOT IN ('" . implode( "','", $ex ) . "') )";
+	}
+	// every card shows a price: a published price of the guide's kind (golf: the headline green fee)
+	$pk     = dirs_guide_kinds( $def ) ? dirs_guide_kinds( $def ) : array_keys( dirs_kinds() );
+	$ng     = array_values( array_diff( $pk, array( 'golf' ) ) );
+	$p1     = in_array( 'golf', $pk, true ) ? dirs_price_min_sql( $t, array( 'golf' ) ) : '999999';
+	$p2     = $ng ? dirs_price_min_sql( $t, $ng ) : '999999';
+	$pmin   = '999999' === $p2 ? $p1 : ( '999999' === $p1 ? $p2 : "LEAST({$p1}, {$p2})" );
+	$where .= " AND {$pmin} < 999999";
+	$fact   = (string) ( $def['fact'] ?? '' );
+	$max    = (float) dirs_cfg( 'prices.max_sane', 100000 );
 	if ( '' !== $fact ) {
 		if ( ! dirs_col( $fact ) ) {
 			return array();
@@ -52,19 +151,27 @@ function dirs_guide_rows( $def ) {
 		$where .= " AND {$t}.{$fact} REGEXP '^[0-9]+([.][0-9]+)?$' AND {$t}.{$fact} > 0 AND {$t}.{$fact} <= {$max}";
 		$where .= dirs_col( $pc ) ? " AND {$t}.{$pc} REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'" : ' AND 0';
 	}
-	$sel  = "{$t}.*, p.post_title, p.post_content, p.post_modified";
-	$near = isset( $def['near'] ) && is_array( $def['near'] ) && count( $def['near'] ) >= 3 ? $def['near'] : null;
-	if ( $near ) {
-		$sel   .= $wpdb->prepare( ", ( 3958.8 * 2 * ASIN( SQRT( POWER( SIN( RADIANS( {$t}.latitude - %f ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( {$t}.latitude ) ) * POWER( SIN( RADIANS( {$t}.longitude - %f ) / 2 ), 2 ) ) ) ) AS mi", (float) $near[0], (float) $near[0], (float) $near[1] );
-		$where .= " AND {$t}.latitude <> ''";
+	$claim = (string) ( $def['claim'] ?? '' );
+	if ( '' !== $claim ) {
+		$re     = '\\b' . preg_quote( strtolower( $claim ), '' ) . '\\b';
+		$where .= $wpdb->prepare( ' AND ( p.post_title REGEXP %s OR p.post_content REGEXP %s )', $re, $re );
 	}
-	$sort = (string) ( $def['sort'] ?? 'az' );
+	$sel  = "{$t}.*, p.post_title, p.post_content, p.post_modified";
+	$near = dirs_guide_near( $def );
+	if ( $near ) {
+		$sel .= $wpdb->prepare( ", ( 3958.8 * 2 * ASIN( SQRT( POWER( SIN( RADIANS( {$t}.latitude - %f ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( {$t}.latitude ) ) * POWER( SIN( RADIANS( {$t}.longitude - %f ) / 2 ), 2 ) ) ) ) AS mi", (float) $near[0], (float) $near[0], (float) $near[1] );
+		// exact pins only: an approximate (postcode / OpenStreetMap) pin could be miles out
+		$ps   = dirs_field( 'pin_source' );
+		$ok   = array_map( 'esc_sql', (array) dirs_cfg( 'venue.pin_confirmed', array() ) );
+		$where .= ( $ok && dirs_col( $ps ) ) ? " AND {$t}.latitude <> '' AND {$t}.{$ps} IN ('" . implode( "','", $ok ) . "')" : ' AND 0';
+	}
+	$sort = (string) ( $def['sort'] ?? ( $near ? 'dist' : 'az' ) );
 	if ( 'fact' === $sort && '' !== $fact ) {
 		$order = "{$t}.{$fact} + 0 ASC, p.post_title ASC";
 	} elseif ( 'price' === $sort ) {
-		$kinds = isset( $f['kind'] ) ? (array) $f['kind'] : array();
-		$min   = dirs_price_min_sql( $t, $kinds );
-		$order = "({$min} >= 999999) ASC, {$min} ASC, p.post_title ASC"; // priced first, then the rest A-Z
+		$order = "{$pmin} ASC, p.post_title ASC";
+	} elseif ( 'dist' === $sort && $near ) {
+		$order = 'mi ASC, p.post_title ASC';
 	} else {
 		$order = 'p.post_title ASC';
 	}
@@ -73,7 +180,7 @@ function dirs_guide_rows( $def ) {
 	if ( $near ) {
 		$rows = array_values( array_filter( $rows, function ( $r ) use ( $near ) { return (float) $r['mi'] <= (float) $near[2]; } ) );
 	}
-	return array_slice( $rows, 0, max( 1, (int) ( $def['limit'] ?? 20 ) ) );
+	return array_slice( $rows, 0, max( 1, (int) ( $def['limit'] ?? ( $near ? dirs_cfg( 'guides.near_limit', 15 ) : 50 ) ) ) );
 }
 
 /** Live guide (enough verified qualifying listings) => array( def, rows ), else null. Cached per request. */
@@ -82,9 +189,9 @@ function dirs_guide_live( $slug ) {
 	if ( array_key_exists( $slug, $c ) ) {
 		return $c[ $slug ];
 	}
-	$all = dirs_guides_all();
+	$all        = dirs_guides_all();
 	$c[ $slug ] = null;
-	if ( ! isset( $all[ $slug ] ) || empty( $all[ $slug ]['title'] ) ) {
+	if ( ! isset( $all[ $slug ] ) ) {
 		return null;
 	}
 	$def  = $all[ $slug ];
@@ -92,36 +199,145 @@ function dirs_guide_live( $slug ) {
 	if ( count( $rows ) < max( 1, (int) ( $def['min'] ?? dirs_cfg( 'guides.min', 5 ) ) ) ) {
 		return null;
 	}
-	$c[ $slug ] = array( $def, $rows );
-	return $c[ $slug ];
+	return $c[ $slug ] = array( $def, $rows );
 }
-/** Slugs of guides that are live now (sitemap). */
+/**
+ * slug => array( title, lastmod Y-m-d, count, tpl ) of the guides that are live now (index, sitemap, llms.txt).
+ * Cached in a transient keyed to the theme version and the listings (cleared by dirs_flush_cache()).
+ */
+function dirs_guides_live_list() {
+	static $l = null;
+	if ( null !== $l ) {
+		return $l;
+	}
+	global $wpdb;
+	$sig = md5( DIRS_VER . '|' . (int) dirs_guides_on() . '|' . wp_json_encode( array( dirs_cfg( 'guides', array() ), get_option( 'dirs_guides_extra', array() ) ) ) . '|' . $wpdb->get_var( "SELECT CONCAT(COUNT(*), MAX(post_modified_gmt)) FROM {$wpdb->posts} WHERE post_type = 'gd_place' AND post_status = 'publish'" ) );
+	$tr  = get_transient( 'dirs_guides_v1' );
+	if ( is_array( $tr ) && ( $tr['sig'] ?? '' ) === $sig ) {
+		return $l = $tr['list'];
+	}
+	$l = array();
+	foreach ( array_keys( dirs_guides_all() ) as $slug ) {
+		$g = dirs_guide_live( $slug );
+		if ( $g ) {
+			$last = '';
+			foreach ( $g[1] as $r ) {
+				$d    = substr( (string) dirs_v( $r, 'last_checked' ), 0, 10 );
+				$last = $d > $last ? $d : $last;
+			}
+			$l[ $slug ] = array( (string) $g[0]['title'], $last, count( $g[1] ), (string) ( $g[0]['tpl'] ?? '' ) );
+		}
+	}
+	set_transient( 'dirs_guides_v1', array( 'sig' => $sig, 'list' => $l ), 12 * HOUR_IN_SECONDS );
+	return $l;
+}
+/** Slugs of guides that are live now. */
 function dirs_guides_live_slugs() {
-	return array_values( array_filter( array_keys( dirs_guides_all() ), 'dirs_guide_live' ) );
+	return array_keys( dirs_guides_live_list() );
 }
+add_action( 'save_post_gd_place', function () {
+	delete_transient( 'dirs_guides_v1' );
+} );
 
-/** "Listed in order of the cheapest twilight green fee." etc. */
+/** "Listed from the cheapest twilight green fee up." etc. (the order rule, stated on every guide). */
 function dirs_guide_basis( $def ) {
 	$fact = (string) ( $def['fact'] ?? '' );
-	$sort = (string) ( $def['sort'] ?? 'az' );
+	$sort = (string) ( $def['sort'] ?? ( dirs_guide_near( $def ) ? 'dist' : 'az' ) );
 	if ( 'fact' === $sort && '' !== $fact ) {
 		$lab = strtolower( dirs_price_label( $fact ) ?: str_replace( '_', ' ', $fact ) );
-		return 'Listed from the cheapest ' . $lab . ( preg_match( '/fee|price/', $lab ) ? '' : ' green fee' ) . ' up.';
+		return 'Listed from the cheapest ' . $lab . ( preg_match( '/fee|price/', $lab ) ? '' : ' green fee' ) . ' up, then A to Z.';
 	}
 	if ( 'price' === $sort ) {
-		return 'Listed from the cheapest published price up; listings without a published price come last.';
+		return 'Listed from the cheapest published price up, then A to Z.';
+	}
+	if ( 'dist' === $sort && dirs_guide_near( $def ) ) {
+		return 'Listed nearest first, by straight-line distance from ' . dirs_guide_near( $def )[3] . ' town centre.';
 	}
 	return 'Listed A to Z.';
 }
+/** Short factual intro: how many, where, when last checked. */
 function dirs_guide_intro( $def, $rows ) {
 	$latest = '';
 	foreach ( $rows as $r ) {
-		$d = substr( (string) dirs_v( $r, 'last_checked' ), 0, 10 );
+		$d      = substr( (string) dirs_v( $r, 'last_checked' ), 0, 10 );
 		$latest = $d > $latest ? $d : $latest;
 	}
-	$n = count( $rows );
-	$s = $n . ' ' . ( 1 === $n ? 'listing that matches' : 'listings that match' ) . ', each checked on the venue’s own website' . ( $latest ? ' (most recently on ' . wp_date( 'j F Y', strtotime( $latest . ' 12:00:00' ) ) . ')' : '' ) . '. ' . dirs_guide_basis( $def );
+	$n    = count( $rows );
+	$near = dirs_guide_near( $def );
+	$s    = $n . ' ' . ( 1 === $n ? 'listing matches' : 'listings match' ) . ' the rules below' . ( $near ? ' (the nearest ' . $n . ' within ' . (int) $near[2] . ' miles)' : '' )
+		. ', each checked on the venue’s own website' . ( $latest ? ' (most recently on ' . wp_date( 'j F Y', strtotime( $latest . ' 12:00:00' ) ) . ')' : '' ) . '.';
 	return trim( ( ! empty( $def['intro'] ) ? wp_strip_all_tags( (string) $def['intro'] ) . ' ' : '' ) . $s );
+}
+/** The "How this list is made" rules, generated from the definition (plain text lines). */
+function dirs_guide_rules( $def ) {
+	$f     = dirs_parse_filters( (array) ( $def['args'] ?? array() ) );
+	$near  = dirs_guide_near( $def );
+	$kinds = dirs_guide_kinds( $def );
+	$noun  = 1 === count( $kinds ) ? (string) ( dirs_kind( $kinds[0] )['plural'] ?? dirs_n( 'many' ) ) : dirs_mixed_nouns()[1];
+	$quals = array();
+	foreach ( $f as $k => $v ) {
+		if ( in_array( $k, array( 'kind', 'type', 'county', 'town', 'nation' ), true ) ) {
+			continue;
+		}
+		foreach ( (array) $v as $x ) {
+			$q = dirs_filter_qual( $k, 'yes' === $x ? null : $x );
+			if ( '' !== $q ) {
+				$quals[] = $q;
+			}
+		}
+	}
+	if ( isset( $f['type'] ) ) { // "links courses" (the course type says what they are)
+		$tp   = array_map( function ( $x ) { return (string) ( dirs_cfg( 'types' )[ $x ][2] ?? $x ); }, (array) $f['type'] );
+		$noun = dirs_and_list( $tp );
+		unset( $f['type'] );
+	}
+	$where = isset( $f['county'] ) ? ' in ' . $f['county'] : ( isset( $f['town'] ) ? ' in ' . $f['town'] : ( isset( $f['nation'] ) ? ' in ' . dirs_countries()[ $f['nation'] ] : '' ) );
+	if ( $near ) {
+		$where = ' within ' . (int) $near[2] . ' miles of ' . $near[3] . ' town centre in a straight line (the nearest ' . (int) ( $def['limit'] ?? dirs_cfg( 'guides.near_limit', 15 ) ) . ' are shown)';
+	}
+	$out   = array();
+	$out[] = 'Includes ' . $noun . ( $quals ? ' ' . dirs_and_list( $quals ) : '' ) . $where . ', using the same rules as the filters on our listings page.';
+	if ( ! empty( $def['claim'] ) ) {
+		$out[] = 'Only venues that call themselves “' . $def['claim'] . '” in their own name or in the description from their own website.';
+	}
+	if ( $near ) {
+		$out[] = 'Only listings whose map pin comes from the venue itself or an official source; approximate pins are left out.';
+	}
+	$out[] = 'Only listings whose details we have checked on the venue’s own website or price list, with the date of that check.';
+	if ( ! empty( $def['fact'] ) ) {
+		$out[] = 'Only listings with a ' . strtolower( dirs_price_label( (string) $def['fact'] ) ?: (string) $def['fact'] ) . ' price and the date it was read.';
+	} else {
+		$out[] = 'Only listings with a published price.';
+	}
+	$out[] = 'Closed venues and venues that are members or guests only are left out.';
+	$out[] = dirs_guide_basis( $def );
+	$mn    = (int) ( $def['min'] ?? dirs_cfg( 'guides.min', 5 ) );
+	$out[] = 'A guide is only published when at least ' . $mn . ' ' . ( 1 === $mn ? 'listing qualifies' : 'listings qualify' ) . '. Nothing here is paid for, and there are no ratings.';
+	return $out;
+}
+/** The filter or search page with the same rule (link from the box). */
+function dirs_guide_same_url( $def ) {
+	$near = dirs_guide_near( $def );
+	$args = dirs_filter_args( dirs_parse_filters( (array) ( $def['args'] ?? array() ) ) );
+	if ( $near && function_exists( 'dirs_search_url' ) ) {
+		return add_query_arg( array_map( 'rawurlencode', array_merge( array( 'geodir_search' => 1, 'stype' => 'gd_place', 's' => '', 'snear' => $near[3] ), $args ) ), dirs_search_url() );
+	}
+	return dirs_places_url( $args );
+}
+/** The guide's extra card line: the guide's own price fact ("Twilight: £30 (read 8 Oct 2026)") and "Details checked Oct 2026". */
+function dirs_guide_card_line( $def, $r ) {
+	$fact = (string) ( $def['fact'] ?? '' );
+	$bits = array();
+	if ( '' !== $fact ) {
+		$pd     = dirs_v( $r, 'prices_checked' );
+		$bits[] = '<b>' . esc_html( dirs_price_label( $fact ) ?: $fact ) . ':</b> ' . esc_html( (string) dirs_money( $r[ $fact ] ) ) . ' <small>(' . esc_html( implode( ', ', array_filter( array( dirs_v( $r, 'price_season' ), 'read ' . wp_date( 'j M Y', strtotime( $pd . ' 12:00:00' ) ) ) ) ) ) . ')</small>';
+	}
+	// the card's own price line (dirs_price_rows) is always there: a guide only takes listings with a published price
+	$ck = dirs_month_label( substr( dirs_v( $r, 'last_checked' ), 0, 10 ) );
+	if ( '' !== $ck ) {
+		$bits[] = esc_html( 'Details checked ' . $ck );
+	}
+	return $bits ? '<p class="ds-gfact">' . implode( ' <span aria-hidden="true">·</span> ', $bits ) . '</p>' : '';
 }
 
 add_filter( 'query_vars', function ( $v ) {
@@ -129,72 +345,25 @@ add_filter( 'query_vars', function ( $v ) {
 	return $v;
 } );
 add_action( 'parse_request', function ( $wp ) {
-	if ( preg_match( '#^' . preg_quote( dirs_guides_path(), '#' ) . '/([a-z0-9-]+)/?$#', (string) $wp->request, $m ) ) {
-		$wp->query_vars = array( 'dirs_guide' => $m[1] );
+	if ( preg_match( '#^' . preg_quote( dirs_guides_path(), '#' ) . '(?:/([a-z0-9-]+))?/?$#', (string) $wp->request, $m ) ) {
+		$wp->query_vars = array( 'dirs_guide' => '' !== ( $m[1] ?? '' ) ? $m[1] : '_index' );
 	}
 }, 5 );
 
-add_action( 'template_redirect', function () {
-	$slug = (string) get_query_var( 'dirs_guide' );
-	if ( '' === $slug ) {
-		return;
-	}
-	$g = dirs_guide_live( $slug );
-	if ( ! $g ) {
-		global $wp_query;
-		$wp_query->set_404();
-		status_header( 404 );
-		nocache_headers();
-		include get_query_template( '404' );
-		exit;
-	}
-	list( $def, $rows ) = $g;
-	$title = (string) $def['title'];
-	$intro = dirs_guide_intro( $def, $rows );
-	$url   = dirs_guide_url( $slug );
+/** Print a full page (header, main, footer) with the given head extras. */
+function dirs_guide_page( $title, $desc, $url, $ld, $html ) {
 	add_filter( 'pre_get_document_title', function () use ( $title ) { return $title . ' | ' . dirs_site_name(); }, 2000 );
 	remove_action( 'wp_head', 'blockstrap_default_meta_description' );
 	remove_action( 'wp_head', 'rel_canonical' );
-	add_action( 'wp_head', function () use ( $title, $intro, $url, $rows ) {
-		printf( '<meta name="description" content="%s">' . "\n", esc_attr( wp_html_excerpt( $intro, 230, '…' ) ) );
+	add_action( 'wp_head', function () use ( $title, $desc, $url, $ld ) {
+		printf( '<meta name="description" content="%s">' . "\n", esc_attr( wp_html_excerpt( $desc, 230, '…' ) ) );
 		printf( '<link rel="canonical" href="%s">' . "\n", esc_url( $url ) );
-		$items = array();
-		foreach ( $rows as $i => $r ) {
-			$items[] = array( '@type' => 'ListItem', 'position' => $i + 1, 'url' => get_permalink( $r['post_id'] ), 'name' => html_entity_decode( (string) $r['post_title'], ENT_QUOTES ) );
-		}
-		$ld = array( '@context' => 'https://schema.org', '@graph' => array(
-			array( '@type' => 'ItemList', 'name' => $title, 'url' => $url, 'numberOfItems' => count( $items ), 'itemListElement' => $items ),
-			array( '@type' => 'BreadcrumbList', 'itemListElement' => array(
-				array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ),
-				array( '@type' => 'ListItem', 'position' => 2, 'name' => $title ),
-			) ),
-		) );
-		echo '<script type="application/ld+json">' . wp_json_encode( $ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
+		printf( '<meta property="og:title" content="%s">' . "\n" . '<meta property="og:description" content="%s">' . "\n" . '<meta property="og:url" content="%s">' . "\n" . '<meta property="og:type" content="website">' . "\n", esc_attr( $title ), esc_attr( wp_html_excerpt( $desc, 230, '…' ) ), esc_url( $url ) );
+		echo '<script type="application/ld+json">' . dirs_json_script( $ld ) . "</script>\n"; // phpcs:ignore -- hex-escaped JSON
 	}, 3 );
 	add_action( 'wp_enqueue_scripts', function () {
 		dirs_enqueue_js( 'dirs-listings', 'assets/js/listings.js', array( 'dirs' ) );
 	}, 30 );
-
-	$near = isset( $def['near'] ) && is_array( $def['near'] ) && count( $def['near'] ) >= 3 ? $def['near'] : null;
-	$ctx  = array( 'f' => dirs_parse_filters( (array) ( $def['args'] ?? array() ) ), 'loc' => (bool) $near, 'lat' => $near ? (float) $near[0] : null, 'lon' => $near ? (float) $near[1] : null, 'dist' => $near ? (float) $near[2] : 0 );
-	$fact = (string) ( $def['fact'] ?? '' );
-	$li   = '';
-	foreach ( $rows as $i => $r ) {
-		$card = dirs_result_card( $r, $i + 1, $ctx );
-		if ( '' !== $fact ) {
-			$fx   = '<p class="ds-gfact"><b>' . esc_html( dirs_price_label( $fact ) ?: $fact ) . ':</b> ' . esc_html( (string) dirs_money( $r[ $fact ] ) ) . ' <small>(' . esc_html( implode( ', ', array_filter( array( dirs_v( $r, 'price_season' ), 'checked ' . wp_date( 'j M Y', strtotime( dirs_v( $r, 'prices_checked' ) . ' 12:00:00' ) ) ) ) ) ) . ')</small></p>';
-			$card = preg_replace( '#</li>$#', $fx . '</li>', $card );
-		}
-		$li .= $card;
-	}
-	$html  = '<div class="ds ds-list-page ds-guide"><div class="ds-wrap">';
-	$html .= '<nav class="ds-crumb" aria-label="Breadcrumb"><a href="' . esc_url( home_url( '/' ) ) . '">Home</a> <span aria-hidden="true">›</span> <span aria-current="page">' . esc_html( $title ) . '</span></nav>';
-	$html .= '<div class="ds-ttl"><h1>' . esc_html( $title ) . '</h1></div><p class="ds-intro">' . esc_html( $intro ) . '</p>';
-	$html .= '<p class="ds-count" id="ds-count"><b>' . esc_html( count( $rows ) ) . '</b> in this guide</p>';
-	$html .= '<ol class="ds-list">' . $li . '</ol>';
-	$html .= '<p class="ds-meta">' . esc_html( 'How this guide is made: only listings whose details we have checked on the venue’s own website are included, and only facts the venue publishes. Nothing here is paid for. Prices change, so check with the venue before you travel.' ) . '</p>';
-	$html .= '</div></div>';
-
 	status_header( 200 );
 	nocache_headers();
 	$out  = do_blocks( '<!-- wp:template-part {"slug":"header","tagName":"header","className":"site-header ds-site-header"} /-->' );
@@ -206,8 +375,82 @@ add_action( 'template_redirect', function () {
 	wp_head();
 	echo '</head><body class="' . esc_attr( implode( ' ', get_body_class( 'ds-listing-body ds-guide-page' ) ) ) . '">';
 	wp_body_open();
-	echo $out; // phpcs:ignore
+	echo $out; // phpcs:ignore -- escaped when built
 	wp_footer();
 	echo '</body></html>';
 	exit;
+}
+
+add_action( 'template_redirect', function () {
+	$slug = (string) get_query_var( 'dirs_guide' );
+	if ( '' === $slug ) {
+		return;
+	}
+	$crumb_home = '<a href="' . esc_url( home_url( '/' ) ) . '">Home</a> <span aria-hidden="true">›</span> ';
+	$g          = '_index' === $slug ? null : dirs_guide_live( $slug );
+	$live       = '_index' === $slug ? dirs_guides_live_list() : array();
+	if ( ( '_index' === $slug && ! $live ) || ( '_index' !== $slug && ! $g ) ) {
+		global $wp_query;
+		$wp_query->set_404();
+		status_header( 404 );
+		nocache_headers();
+		include get_query_template( '404' );
+		exit;
+	}
+	if ( '_index' === $slug ) {
+		$title = 'Guides: lists made from checked facts';
+		$url   = dirs_guide_url();
+		$desc  = count( $live ) . ' lists of ' . dirs_n( 'many' ) . ', each made from facts checked on the venues’ own websites, with the rules and the order stated on every list.';
+		$li    = '';
+		$items = array();
+		foreach ( $live as $s => $x ) {
+			$li     .= '<li><a href="' . esc_url( dirs_guide_url( $s ) ) . '">' . esc_html( $x[0] ) . '</a> <span>' . esc_html( $x[2] . ' listed' . ( $x[1] ? ', checked ' . dirs_month_label( $x[1] ) : '' ) ) . '</span></li>';
+			$items[] = array( '@type' => 'ListItem', 'position' => count( $items ) + 1, 'url' => dirs_guide_url( $s ), 'name' => $x[0] );
+		}
+		$ld   = array( '@context' => 'https://schema.org', '@graph' => array(
+			array( '@type' => 'ItemList', 'name' => $title, 'url' => $url, 'numberOfItems' => count( $items ), 'itemListElement' => $items ),
+			array( '@type' => 'BreadcrumbList', 'itemListElement' => array(
+				array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ),
+				array( '@type' => 'ListItem', 'position' => 2, 'name' => 'Guides' ),
+			) ),
+		) );
+		$html = '<div class="ds ds-list-page ds-guide ds-guides"><div class="ds-wrap"><nav class="ds-crumb" aria-label="Breadcrumb">' . $crumb_home . '<span aria-current="page">Guides</span></nav>'
+			. '<div class="ds-ttl"><h1>' . esc_html( $title ) . '</h1></div><p class="ds-intro">' . esc_html( $desc ) . '</p><ul class="ds-guidelist">' . $li . '</ul></div></div>';
+		dirs_guide_page( $title, $desc, $url, $ld, $html );
+	}
+	list( $def, $rows ) = $g;
+	$title = (string) $def['title'];
+	$intro = dirs_guide_intro( $def, $rows );
+	$url   = dirs_guide_url( $slug );
+	$items = array();
+	foreach ( $rows as $i => $r ) {
+		$items[] = array( '@type' => 'ListItem', 'position' => $i + 1, 'url' => get_permalink( $r['post_id'] ), 'name' => html_entity_decode( (string) $r['post_title'], ENT_QUOTES ) );
+	}
+	$ld = array( '@context' => 'https://schema.org', '@graph' => array(
+		array( '@type' => 'ItemList', 'name' => $title, 'url' => $url, 'numberOfItems' => count( $items ), 'itemListElement' => $items ),
+		array( '@type' => 'BreadcrumbList', 'itemListElement' => array(
+			array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ),
+			array( '@type' => 'ListItem', 'position' => 2, 'name' => 'Guides', 'item' => dirs_guide_url() ),
+			array( '@type' => 'ListItem', 'position' => 3, 'name' => $title ),
+		) ),
+	) );
+	$near = dirs_guide_near( $def );
+	$ctx  = array( 'f' => dirs_parse_filters( (array) ( $def['args'] ?? array() ) ), 'loc' => (bool) $near, 'lat' => $near ? (float) $near[0] : null, 'lon' => $near ? (float) $near[1] : null, 'dist' => $near ? (float) $near[2] : 0 );
+	$li   = '';
+	foreach ( $rows as $i => $r ) {
+		$li .= preg_replace( '#</li>$#', dirs_guide_card_line( $def, $r ) . '</li>', dirs_result_card( $r, $i + 1, $ctx ) );
+	}
+	$rules = '';
+	foreach ( dirs_guide_rules( $def ) as $x ) {
+		$rules .= '<li>' . esc_html( $x ) . '</li>';
+	}
+	$html  = '<div class="ds ds-list-page ds-guide"><div class="ds-wrap">';
+	$html .= '<nav class="ds-crumb" aria-label="Breadcrumb">' . $crumb_home . '<a href="' . esc_url( dirs_guide_url() ) . '">Guides</a> <span aria-hidden="true">›</span> <span aria-current="page">' . esc_html( $title ) . '</span></nav>';
+	$html .= '<div class="ds-ttl"><h1>' . esc_html( $title ) . '</h1></div><p class="ds-intro">' . esc_html( $intro ) . '</p>';
+	$html .= '<p class="ds-count" id="ds-count"><b>' . esc_html( count( $rows ) ) . '</b> in this guide</p>';
+	$html .= '<ol class="ds-list">' . $li . '</ol>';
+	$html .= '<section class="ds-guidehow" aria-labelledby="ds-gh"><h2 id="ds-gh">How this list is made</h2><ul>' . $rules . '</ul>'
+		. '<p>Prices change, so check with the venue before you travel. <a href="' . esc_url( dirs_guide_same_url( $def ) ) . '">See the same search with all filters</a>.</p></section>';
+	$html .= '</div></div>';
+	dirs_guide_page( $title, $intro, $url, $ld, $html );
 }, 5 );

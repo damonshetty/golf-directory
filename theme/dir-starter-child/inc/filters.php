@@ -347,13 +347,52 @@ add_action( 'parse_request', function ( $wp ) {
 		}
 		$near = trim( sanitize_text_field( wp_unslash( $_REQUEST['snear'] ?? '' ) ) );
 		if ( '' !== $near && ( empty( $_REQUEST['sgeo_lat'] ) || empty( $_REQUEST['sgeo_lon'] ) ) ) {
-			$g = dirs_geocode( $near );
-			if ( $g ) {
+			// 0.3.4 NEAR (inc/near.php): our own towns first (all four nations, OSM town centres), then postcodes.io exact
+			// names, then close spellings with a note. Names that are more than one place get choice cards, never a guess.
+			// Postcodes and names nobody has go to dirs_geocode() exactly as before.
+			$r    = function_exists( 'dirs_near_resolve' ) ? dirs_near_resolve( $near ) : null;
+			$g    = null;
+			$dist = '25';
+			if ( $r && 'point' === $r['type'] ) {
+				$g    = array( $r['lat'], $r['lon'], $r['label'] );
+				$dist = (string) ( (int) $r['dist'] ?: 25 );
+				if ( '' !== (string) ( $r['fix'] ?? '' ) && dirs_fz_norm( $r['fix'] ) !== dirs_fz_norm( $r['label'] ) ) {
+					$GLOBALS['dirs_near_fix'] = array( 'from' => $near, 'to' => $r['label'], 'where' => (string) ( $r['where'] ?? '' ) );
+				}
+			} elseif ( $r && in_array( $r['type'], array( 'county', 'nation' ), true ) ) {
+				// A county or nation typed on its own ("Kent", "Fermanagh", "Wales"): that area, not a same-named hamlet.
+				// A plain location search opens the area's page when there is one; with other filters, the area filter.
+				$plain = ! array_diff( array_keys( $_GET ), array( 'geodir_search', 'stype', 's', 'snear', 'sgeo_lat', 'sgeo_lon', 'dist', 'sort_by', 'design' ) ); // phpcs:ignore
+				if ( $plain && '' === trim( (string) ( $_REQUEST['s'] ?? '' ) ) && '' !== (string) $r['url'] && empty( $GLOBALS['dirs_intent'] ) ) {
+					wp_safe_redirect( home_url( $r['url'] ), 302 );
+					exit;
+				}
+				$fk = 'county' === $r['type'] ? 'county' : 'nation';
+				if ( empty( $_GET[ $fk ] ) ) {
+					$_REQUEST[ $fk ] = $_GET[ $fk ] = 'county' === $r['type'] ? $r['label'] : dirs_country_slug( $r['label'] );
+				}
+				if ( '' !== (string) ( $r['fix'] ?? '' ) ) {
+					$GLOBALS['dirs_near_fix'] = array( 'from' => $near, 'to' => $r['label'], 'where' => '' );
+				}
+				unset( $_REQUEST['snear'], $_GET['snear'] );
+				$wp->query_vars['snear'] = '';
+				$near = '';
+			} elseif ( $r && 'ambig' === $r['type'] ) {
+				$GLOBALS['dirs_near_ambig'] = array( 'q' => $near, 'opts' => $r['opts'], 'fix' => (string) ( $r['fix'] ?? '' ) );
+				unset( $_REQUEST['snear'], $_GET['snear'] ); // all listings, with a card for each place of that name
+				$wp->query_vars['snear'] = '';
+				$near = '';
+			} else {
+				$g = dirs_geocode( $near );
+			}
+			if ( '' === $near ) {
+				// handled above (area filter or choice cards)
+			} elseif ( $g ) {
 				$_REQUEST['sgeo_lat'] = $_GET['sgeo_lat'] = (string) round( $g[0], 5 );
 				$_REQUEST['sgeo_lon'] = $_GET['sgeo_lon'] = (string) round( $g[1], 5 );
 				$_REQUEST['snear']    = $_GET['snear'] = $g[2];
 				if ( empty( $_REQUEST['dist'] ) ) {
-					$_REQUEST['dist'] = $_GET['dist'] = '25';
+					$_REQUEST['dist'] = $_GET['dist'] = $dist;
 				}
 				// GeoDirectory reads these through get_query_var() too, and WP has already parsed the query vars.
 				foreach ( array( 'sgeo_lat', 'sgeo_lon', 'snear', 'dist' ) as $qv ) {

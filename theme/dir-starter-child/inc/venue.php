@@ -251,7 +251,13 @@ function dirs_venue_description() {
 	}
 	$mp = dirs_from_price( $r, array() );
 	if ( $mp ) {
-		$s .= ' ' . $mp[1] . ' ' . dirs_money( $mp[0] ) . ( '' !== $mp[2] ? ' (' . $mp[2] . ')' : '' ) . '.';
+		// 0.3.4: "Green fee from £95 (weekday, 18 holes, Summer 2026)": what it covers and the club's season label.
+		$pn = array( $mp[2] );
+		if ( $mp[1] === (string) dirs_cfg( 'prices.from_label', '' ) && ! $ci ) {
+			$pn[] = trim( (string) preg_replace( '/\s*\([^)]*\)/', '', dirs_v( $r, 'price_season' ) ) );
+		}
+		$pn = implode( ', ', array_filter( $pn, 'strlen' ) );
+		$s .= ' ' . $mp[1] . ' ' . dirs_money( $mp[0] ) . ( '' !== $pn ? ' (' . $pn . ')' : '' ) . '.';
 	}
 	$go = dirs_is_golf( $r ) ? array() : (array) dirs_cfg( 'venue.golf_only', array() );
 	foreach ( (array) dirs_cfg( 'venue.strip', array() ) as $f => $fmt ) {
@@ -441,7 +447,7 @@ add_action( 'wp', function () {
 	add_action( 'wp_head', function () {
 		$r = dirs_venue_row();
 		printf( '<meta name="description" content="%s">' . "\n", esc_attr( dirs_venue_description() ) );
-		echo '<script type="application/ld+json">' . wp_json_encode( dirs_venue_jsonld_graph( $r ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
+		echo '<script type="application/ld+json">' . wp_json_encode( dirs_venue_jsonld_graph( $r ), DIRS_JSON_SCRIPT ) . "</script>\n";
 	}, 3 );
 	add_action( 'wp_enqueue_scripts', function () {
 		dirs_enqueue_js( 'dirs-venue', 'assets/js/venue.js', array( 'dirs' ) );
@@ -771,7 +777,7 @@ function dirs_render_venue() {
 			. '<div class="ds-vmap" data-ds-vmap role="region" aria-label="' . esc_attr( 'Map of ' . $name . ' and nearby ' . dirs_n( 'many' ) ) . '"><p class="ds-map-ph">Map loads here.</p></div>'
 			. '<div class="ds-mleg"><span><i class="m1"></i>' . esc_html( $name ) . '</span>' . ( $mnear ? '<span><i class="m2"></i>' . esc_html( 'Nearby ' . dirs_n( 'many' ) . ' (numbered as below)' ) . '</span>' : '' ) . '</div>'
 			. '<p class="ds-meta">' . esc_html( $pinnote ) . '</p>' . $pinlink . ( $dir ? '<a class="ds-btn" href="' . esc_url( $dir ) . '" rel="noopener" target="_blank">' . dirs_icon( 'pin' ) . 'Directions<span class="ds-sr"> (Google Maps, opens in a new tab)</span></a>' : '' )
-			. '<script type="application/json" id="ds-vmapdata">' . wp_json_encode( array( 'main' => array( (float) $r['latitude'], (float) $r['longitude'], $name ), 'near' => $mnear ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG ) . '</script></section>';
+			. '<script type="application/json" id="ds-vmapdata">' . wp_json_encode( array( 'main' => array( (float) $r['latitude'], (float) $r['longitude'], $name ), 'near' => $mnear ), DIRS_JSON_SCRIPT ) . '</script></section>';
 	}
 
 	/* reviews (GeoDirectory's own reviews + form, printed once) */

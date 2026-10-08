@@ -222,3 +222,41 @@ Decided 8 Oct, Damon may object (plan: "Filters and AI search readiness", "Visit
   and also checks ratings, no Open-Meteo while weather is off (`--weather-live` skips that), and the Met Office link form.
 - Tests: `scripts/qa/search-tests-fix-033.csv` (5; run with TEST courses + venues). TEST venues fixture now gives Aireborough
   ratings and two-line hours. All pass on the golf_qa copy: 233 + 49 + 26 + 5, ai-search-check 2537 checks.
+
+## 0.3.4 (8 Oct 2026): near place search, XSS hardening, guide templates, fee wording
+- **Near search** (`inc/near.php`, ported from carp's fix, `/workspace/launch/near-ni-20261008/RESULTS.md`): a typed place
+  is looked up in our own tables first (all four nations: county / council area / nation names, `uk-places-nations.php`,
+  `ni-places-osni.php`, Location Manager towns and the new `inc/data/uk-towns-osm.php`: 16,915 OSM cities, towns and
+  villages), then postcodes.io exact names (GB), then close spellings with a "Closest match to “X”" note. Nation and
+  county hints work ("Bangor NI", "Newport Wales", "Richmond, North Yorkshire", "Moira Co Down"). A name that is more than
+  one place (Bangor, Newport, Newcastle, Moira, Richmond, Holywood, Ashford…) is never guessed: choice cards with county
+  and nation (near box: all listings below until one is picked; search box: cards only). Distances use the OSM town
+  centre, not the first listing's pin. A typed county or nation opens its area page (302) on a plain search; with other
+  filters it becomes the area filter. "Edinbrugh" / "Glasgo" go to the city, not the "City of …" council area.
+  NI postcodes: unchanged rule (no LPS licence): Northern Ireland A–Z, the "not available yet" message, no distances.
+  Data, licences and rebuild steps: `DATA-LICENCES.md`; credit line `credits.places` now says "Place names and town centres".
+- **Security:** every JSON printed inside a `<script>` (JSON-LD, map data) now uses `DIRS_JSON_SCRIPT` /
+  `dirs_json_script()` (JSON_HEX_TAG|AMP|APOS|QUOT). Found: the search BreadcrumbList JSON-LD had no HEX flags at all and
+  the ItemList "Results for …" name carried raw visitor apostrophes (a latent `</script>` break-out guarded only by
+  sanitize_text_field); map data (`ds-mapdata`, which includes the query) had no flags. No live injection found: HTML and
+  attributes were already escaped. New `scripts/qa/xss-check.py` (14 payloads × 26 routes + 9 plain pages, default and
+  `--design aplus`; also fails on any raw `< > & '` inside inline JSON).
+- **Guides** (`inc/guides.php`, carp rules from `/workspace/handover/guides.md`): `/guides/` index, breadcrumb Home ›
+  Guides › guide, short factual intro, "How this list is made" box generated from the rule (filters, verification,
+  exclusions, order, minimum), "Details checked {month}" plus the card price on every card, members / guests only and
+  closed venues always out, a published price required, 5+ listings or 404, "best" refused in titles, ItemList +
+  BreadcrumbList + Open Graph, sitemap with lastmod = latest check, one llms.txt line when any guide is live, transient
+  `dirs_guides_v1`. Templates (`guides.templates`): visitors welcome / pay and play / twilight / under £30 per county,
+  links per nation (the club must say "links" itself: name or description), golf courses / driving ranges / crazy golf
+  near 18 big cities (25 miles straight line to exact pins only, nearest 15). `guides.live` is **false**: none publish
+  until real checked data is imported (tests use the option `dirs_guides_preview`).
+- **Fees:** new field `green_fee_from_covers` (`setup/fields-golf.json`, applied with make-fields.php; config
+  `fields.fee_covers`); an import CSV takes it as a column of that name. Cards, venue strip and meta descriptions now say
+  "Green fee from £90 (weekday, 18 holes)" or "Green fee from £35 (Summer 2026)" instead of "(Visitor green fee, from)";
+  the fee table row is "Cheapest visitor green fee (weekday, 18 holes)".
+- Default look keeps Sign in / Register / Add a course (Damon to decide).
+- **Tests:** older sets 233, kinds 49, ai-032 26, fix-033 5, new `search-tests-near-034.csv` 53 (run with courses +
+  venues), ai-search-check 2322; guides: `guides-test.php` then `search-tests-guides-034.csv` 13, `guides-check.php` 26,
+  ai-search-check `--guide …` 2433; xss-check 373 requests × 2 designs, 0 problems; browser check: payloads in both boxes
+  fire no dialog. `search-test.py` takes an optional `expect_status` column. golf-012 "Holywood" now expects both choice
+  cards (was: left out). Version 0.3.4 (style.css + DIRS_VER, repo and deployed).

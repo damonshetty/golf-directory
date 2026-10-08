@@ -15,6 +15,7 @@ CSV columns (header row required):
   url              optional path + query to fetch instead of a /search/ query (filter pages: /places/?access=payplay)
   expect_page      optional raw-HTML / JSON text that must appear anywhere in the response (class names, JSON); " && "
   reject_page      optional raw-HTML text that must NOT appear anywhere in the response (e.g. "commentform"); " && "
+  expect_status    optional HTTP status (default 200), e.g. 404 for a guide that must not exist
   notes            free text, ignored
 Optional columns may be left out of the CSV entirely.
 Exit code 1 when any row fails, so it can gate a change. Reads the count from <p id="ds-count"> (the theme's
@@ -86,7 +87,7 @@ def main():
         nores = 'ds-nores' in b
         if n is None and nores:
             n = 0
-        good = st == 200 and ok(r.get('expect'), n)
+        good = st == int((r.get('expect_status') or '200').strip()) and ok(r.get('expect'), n)  # 0.3.4: expect_status (404 guides)
         plain = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', b))).lower()
         why = []
         for et in [x.strip() for x in (r.get('expect_text') or '').split('&&') if x.strip()]:

@@ -10,9 +10,10 @@ these credits. Keep them when you change the design.
 | Northern Ireland (BT) postcodes | **not shipped**; optional `inc/data/ni-postcode-centroids.php` (git-ignored) | Land & Property Services (LPS) Intellectual Property – **not OGL**. Commercial use needs an LPS licence | As the LPS licence says |
 | Wales / Scotland / NI place names, aliases and centres | `theme/dir-starter-child/inc/data/uk-places-nations.php` | © OpenStreetMap contributors, ODbL 1.0 | "© OpenStreetMap contributors" with a link to https://www.openstreetmap.org/copyright |
 | Northern Ireland towns and villages (place search) | `theme/dir-starter-child/inc/data/ni-places-osni.php` | Open Government Licence v3.0 (OSNI Open Data – Gazetteer Place Names and county boundaries, via OpenDataNI) | "Contains public sector information licensed under the Open Government Licence v3.0" (© Crown copyright, OSNI) – in `credits.places` |
+| UK cities, towns and villages with their centres (0.3.4 "near" search, city guides) | `theme/dir-starter-child/inc/data/uk-towns-osm.php` (16,915 places: OSM `place=city/town/village` nodes, Overpass export 8 Oct 2026) | © OpenStreetMap contributors, ODbL 1.0. The file is a derived database: if it (or a table made from it) is published or handed on, it stays under the ODbL. It is kept separate from the listings table; listings never take OSM pins | "© OpenStreetMap contributors" linked to https://www.openstreetmap.org/copyright – in `credits.places` |
 | Map tiles and the map itself | runtime (Leaflet + OSM tiles) | ODbL data; tiles under the OSM Tile Usage Policy | Leaflet adds the attribution; keep it visible |
 | Weather box | runtime (Open-Meteo API, cached 3 h on the server) | CC BY 4.0; **free tier is non-commercial only** | "Weather data by Open-Meteo.com" (shown in the box and footer) |
-| Place-name geocoding fallback | runtime (postcodes.io, only for a typed place name in a no-JS search or shared link; cached 30 days). Postcodes never go there: they use the local table | OGL (GB) | Covered by the OGL credit |
+| Place-name geocoding fallback | runtime (postcodes.io `/places`, exact place names only, GB only; used for a typed place name our own tables do not have; cached 30 days in the option `dirs_geocode_cache`). Postcodes never go there: they use the local table | OGL (GB; OS Open Names) | Covered by the OGL credit |
 | Leaflet 1.9 and Leaflet.markercluster | `theme/dir-starter-child/assets/vendor/` | BSD-2-Clause / MIT (licence files alongside) | none needed on the page |
 | Fonts (Baloo 2, Nunito) | `theme/dir-starter-child/assets/fonts/` | SIL Open Font License 1.1 (Google Fonts) | none needed on the page |
 | Theme code | `theme/dir-starter-child/` | GPLv2 or later (child of BlockStrap, for GeoDirectory) | – |
@@ -58,7 +59,36 @@ Needs python3 with pyproj and shapely. Names already in `uk-places-nations.php` 
 A hand-made list (principal areas, preserved counties, council areas, NI districts, main towns, Welsh/Gaelic aliases).
 To refresh a centre, look the place up on OpenStreetMap Nominatim (https://nominatim.openstreetmap.org/, max 1 request
 per second, with a real User-Agent; follow the Nominatim usage policy) and edit the row. Keep the ODbL credit.
-England places come from the listings themselves (Location Manager), so they need no file.
+England places used to come only from the listings (Location Manager); since 0.3.4 every UK city, town and village is in
+`uk-towns-osm.php` (below), so "Brighton" or "Birmingham" resolves with no listing there.
+
+### UK towns and town centres (`uk-towns-osm.php`, 0.3.4)
+Used by the "near" place search (`inc/near.php`) and the city guides. Rebuild about once a year, or when a place is
+reported missing:
+1. `bash scripts/data/overpass-uk-places.sh /tmp/osm` (six Overpass queries, one at a time, with retries across three
+   public Overpass servers; be kind to them: run rarely, never in a loop).
+2. `python3 scripts/data/build-uk-towns.py --eng /tmp/osm/eng.tsv /tmp/osm/engmiss.tsv /tmp/osm/gm.tsv --wls /tmp/osm/wls.tsv --sct /tmp/osm/sct.tsv --nir /tmp/osm/nir.tsv -o /tmp/osm/towns.json`
+   (drops suburbs and duplicate nodes; Welsh and Gaelic names become aliases; county names are tidied, e.g.
+   "Sir Gaerfyrddin" → Carmarthenshire, "County Londonderry" → "County Derry / Londonderry").
+3. `sudo -u www-data wp --path=$WP_PATH eval-file scripts/data/build-uk-towns.php /tmp/osm/towns.json theme/dir-starter-child/inc/data/uk-towns-osm.php "Overpass export <date>"`
+   (search keys are made with the theme's own normaliser), then deploy; the search index rebuilds by itself (the file's
+   date is part of its version).
+
+### How a typed place is found (0.3.4 "near" search, `inc/near.php`)
+1. Our own tables first, all four nations: county / council area / nation names (they open that area's page),
+   `uk-places-nations.php`, `ni-places-osni.php`, the Location Manager towns and `uk-towns-osm.php`. A nation or county
+   hint narrows it ("Bangor NI", "Newport Wales", "Richmond, North Yorkshire", "Moira Co Down").
+2. Then postcodes.io for an exact place name we do not have (GB only).
+3. Close spellings last, with a "Closest match to …" note ("Enniskilen" → Enniskillen).
+4. A name that is more than one place (Bangor, Newport, Newcastle, Moira, Richmond, Holywood, Ashford…) is never
+   guessed: the page shows a card for each, with its county and nation.
+5. Distances are measured from the OSM town centre (the `place` node), never from the first listing's pin.
+
+### Northern Ireland postcodes (the rule)
+Code-Point Open and the ONSPD-based table are GB only; distances from a BT postcode need the LPS licence, which has
+**not** been bought. So a BT postcode search is never located and never shows a distance: it lists Northern Ireland
+A–Z with the message "Distances from Northern Ireland postcodes aren’t available yet…" and asks for a town name, which
+does work (the town tables above).
 
 ## Rules for listing data (all directories)
 - Facts on listings come **only from official sources**: the venue's own website / PDF / official social page, the

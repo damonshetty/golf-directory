@@ -25,12 +25,13 @@ function dirs_design_fee_cover( $r, $note ) {
 		'18 holes, weekend' => 'weekend, 18 holes',
 		'9 holes'           => '9 holes',
 	);
-	$golf  = in_array( $note, array_merge( array_keys( $map ), array( 'Visitor green fee, from', '' ) ), true );
+	$flab  = function_exists( 'dirs_price_label' ) ? dirs_price_label( 'green_fee_from' ) : '';
+	$golf  = in_array( $note, array_merge( array_keys( $map ), array( 'Visitor green fee, from', $flab, '' ) ), true );
 	$cover = $map[ $note ] ?? '';
-	if ( 'Visitor green fee, from' === $note || '' === $note ) {
-		// The researched figure is "the cheapest current-season public visitor green fee": it does not record the day or
-		// holes. An optional column green_fee_from_covers ("weekday, 18 holes") is used when a site adds it.
-		$cover = function_exists( 'dirs_col' ) && dirs_col( 'green_fee_from_covers' ) ? trim( (string) ( $r['green_fee_from_covers'] ?? '' ) ) : '';
+	if ( 'Visitor green fee, from' === $note || $flab === $note || '' === $note ) {
+		// The researched figure is "the cheapest current-season public visitor green fee". 0.3.4: the field
+		// green_fee_from_covers ("weekday, 18 holes", fields.fee_covers) says what it buys when the club says so.
+		$cover = function_exists( 'dirs_fee_covers' ) ? dirs_fee_covers( $r ) : '';
 	} elseif ( ! $golf ) {
 		$cover = $note; // activity prices already say what they buy ("60 balls", "adult, 18 holes")
 	}

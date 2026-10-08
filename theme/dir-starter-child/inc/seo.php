@@ -80,7 +80,7 @@ add_action( 'wp_head', function () {
 			'query-input' => 'required name=search_term_string',
 		),
 	);
-	echo '<script type="application/ld+json">' . wp_json_encode( $ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "</script>\n";
+	echo '<script type="application/ld+json">' . wp_json_encode( $ld, DIRS_JSON_SCRIPT ) . "</script>\n";
 }, 5 );
 
 /* BlockStrap prints the (empty) site tagline as a meta description; on the homepage ours replaces it. */

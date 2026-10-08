@@ -1,8 +1,10 @@
 <?php
 /**
- * 0.3.2: TEST guide definitions for the guide-page template (inc/guides.php), stored in the option dirs_guides_extra so
- * nothing ships in the theme. Run AFTER search-test-courses.php + search-test-venues.php; check with
- * scripts/qa/ai-search-check.py --guide ... --guide-missing ... ; remove with "... guides-test.php delete".
+ * 0.3.2 / 0.3.4: TEST guide definitions for the guide pages (inc/guides.php), stored in the option dirs_guides_extra so
+ * nothing ships in the theme, plus the option dirs_guides_preview so the template guides (config guides.templates) are
+ * built for a test run while config guides.live stays false. Run AFTER search-test-courses.php + search-test-venues.php;
+ * check with scripts/qa/search-test.py scripts/qa/search-tests-guides-034.csv and ai-search-check.py --guide ...;
+ * remove both options with "... guides-test.php delete".
  *   sudo -u www-data wp --path=$WP_PATH eval-file scripts/qa/guides-test.php [delete]
  */
 if ( 'production' === wp_get_environment_type() ) {
@@ -11,19 +13,31 @@ if ( 'production' === wp_get_environment_type() ) {
 }
 if ( in_array( 'delete', $args, true ) ) {
 	delete_option( 'dirs_guides_extra' );
-	echo "Deleted TEST guides.\n";
+	delete_option( 'dirs_guides_preview' );
+	delete_transient( 'dirs_guides_v1' );
+	echo "Deleted TEST guides and the template preview.\n";
 	return;
 }
 update_option( 'dirs_guides_extra', array(
-	// live: every TEST links course is verified (last_checked + official source)
-	'test-links-courses'        => array( 'title' => 'Links courses (TEST guide)', 'args' => array( 'type' => 'links' ), 'min' => 3 ),
-	// live: driving ranges within 15 miles of Leeds city centre, cheapest first
-	'test-ranges-near-leeds'    => array( 'title' => 'Driving ranges near Leeds (TEST guide)', 'args' => array( 'kind' => array( 'range' ) ), 'near' => array( 53.7997, -1.5492, 15, 'Leeds' ), 'sort' => 'price', 'min' => 2 ),
+	// live: every TEST links course is verified and priced (last_checked + official source + green fee)
+	'test-links-courses'        => array( 'title' => 'Links courses (TEST guide)', 'args' => array( 'type' => 'links' ), 'sort' => 'price', 'min' => 3 ),
+	// not live: the Leeds TEST venues only have approximate pins, and near guides use exact pins only
+	'test-ranges-near-leeds'    => array( 'title' => 'Driving ranges near Leeds (TEST guide)', 'args' => array( 'kind' => array( 'range' ) ), 'near' => array( 53.7997, -1.5492, 25, 'Leeds' ), 'min' => 1 ),
+	// live: Harlech Links has an exact pin (os_access_point); Old Harlech next door has none, so it is left out
+	'test-golf-near-harlech'    => array( 'title' => 'Golf courses near Harlech (TEST guide)', 'args' => array( 'kind' => array( 'golf' ) ), 'near' => array( 52.8580, -4.1080, 25, 'Harlech' ), 'min' => 1 ),
 	// live: twilight fees in Leeds with the date they were read (Aireborough, dated by search-test-venues.php)
-	'test-twilight-leeds'       => array( 'title' => 'Cheapest twilight golf in Leeds (TEST guide)', 'args' => array( 'town' => 'Leeds' ), 'sort' => 'fact', 'fact' => 'green_fee_twilight', 'min' => 1 ),
+	'test-twilight-leeds'       => array( 'title' => 'Twilight green fees in Leeds (TEST guide)', 'args' => array( 'town' => 'Leeds' ), 'sort' => 'fact', 'fact' => 'green_fee_twilight', 'min' => 1 ),
 	// not live: only 1 dated twilight fee in the TEST data (Harlech's has no "prices checked" date, so it never counts)
-	'test-twilight-golf'        => array( 'title' => 'Cheapest twilight golf (TEST guide)', 'args' => array(), 'sort' => 'fact', 'fact' => 'green_fee_twilight', 'min' => 2 ),
+	'test-twilight-golf'        => array( 'title' => 'Twilight green fees (TEST guide)', 'args' => array(), 'sort' => 'fact', 'fact' => 'green_fee_twilight', 'min' => 2 ),
 	// not live: fewer qualifying listings than the minimum
 	'test-links-courses-wales'  => array( 'title' => 'Links courses in Wales (TEST guide)', 'args' => array( 'type' => 'links', 'nation' => 'wales' ), 'min' => 5 ),
+	// live: Leeds golf; the members-only TEST club (Alwoodley Members) is never in a guide
+	'test-golf-leeds'           => array( 'title' => 'Golf in Leeds (TEST guide)', 'args' => array( 'town' => 'Leeds' ), 'sort' => 'price', 'min' => 1 ),
+	// refused: "best" in a title
+	'test-best-links'           => array( 'title' => 'Best links courses (TEST guide)', 'args' => array( 'type' => 'links' ), 'min' => 1 ),
+	// live: the links rule (the course calls itself links), Wales, min 1
+	'test-links-claim-wales'    => array( 'title' => 'Links golf courses in Wales (TEST guide)', 'args' => array( 'type' => 'links', 'nation' => 'wales' ), 'claim' => 'links', 'sort' => 'price', 'min' => 1 ),
 ), false );
-echo "Saved 5 TEST guides.\n";
+update_option( 'dirs_guides_preview', 1, false );
+delete_transient( 'dirs_guides_v1' );
+echo "Saved 9 TEST guides; template guides previewed.\n";

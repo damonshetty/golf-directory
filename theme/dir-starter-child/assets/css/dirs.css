@@ -1355,3 +1355,13 @@ a.ds-chip.k:hover,a.ds-chip.k:focus-visible{border-color:var(--ds-line);text-dec
 /* 0.3.3: Met Office link while live weather is off; opening hours lines */
 .ds-wx-link a{font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .ds-wx-link p{margin:0!important}
+/* 0.3.4 guides: "How this list is made" box, guide index; near-search choice cards heading */
+.ds-guidehow{margin:22px 0 0;padding:16px 18px;border:2.5px solid var(--ds-line);border-radius:16px;background:#fff}
+.ds-guidehow h2{font-size:20px!important;margin:0 0 8px!important}
+.ds-guidehow ul{margin:0 0 10px;padding-left:20px}
+.ds-guidehow li{margin:4px 0;line-height:1.45}
+.ds-guidehow p{margin:0;font-size:15px}
+.ds-guidelist{list-style:none;margin:16px 0 0;padding:0}
+.ds-guidelist li{padding:12px 0;border-bottom:1px solid #e3dccb}
+.ds-guidelist a{font-weight:800}
+.ds-guidelist span{display:block;color:var(--ds-muted);font-size:14px}

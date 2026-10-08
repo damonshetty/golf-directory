@@ -332,12 +332,12 @@ add_action( 'wp', function () {
 			$items[] = array( '@type' => 'ListItem', 'position' => ++$pos, 'url' => get_permalink( $vid ), 'name' => $vt );
 		}
 		$hub = home_url( user_trailingslashit( dirs_club_path() . '/' . $slug ) );
-		echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => dirs_n( 'Many' ) . ' run by ' . $name, 'url' => $hub, 'numberOfItems' => $n, 'itemListElement' => $items ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
+		echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => dirs_n( 'Many' ) . ' run by ' . $name, 'url' => $hub, 'numberOfItems' => $n, 'itemListElement' => $items ), DIRS_JSON_SCRIPT ) . "</script>\n";
 		echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => array(
 			array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ),
 			array( '@type' => 'ListItem', 'position' => 2, 'name' => dirs_n( 'Many' ), 'item' => dirs_places_url() ),
 			array( '@type' => 'ListItem', 'position' => 3, 'name' => $name ),
-		) ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
+		) ), DIRS_JSON_SCRIPT ) . "</script>\n";
 	}, 3 );
 	add_action( 'wp_enqueue_scripts', function () {
 		dirs_enqueue_js( 'dirs-listings', 'assets/js/listings.js', array( 'dirs' ) );
@@ -462,7 +462,7 @@ function dirs_render_club_hub( $gi, $slug ) {
 			<?php endif; ?>
 		</div>
 	</div>
-	<script type="application/json" id="ds-mapdata"><?php echo wp_json_encode( $mapdata ); ?></script>
+	<script type="application/json" id="ds-mapdata"><?php echo dirs_json_script( $mapdata ); ?></script>
 </div>
 	<?php
 	return ob_get_clean();

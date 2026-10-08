@@ -82,7 +82,7 @@ function dirs_is_closed( $r ) {
 }
 
 function dirs_flush_cache() {
-	foreach ( array( 'dirs_home_data_v1', 'dirs_map_points_v1', 'dirs_home_data_v2', 'dirs_home_data_v3', 'dirs_map_points_v2', 'dirs_club_groups_v1', 'dirs_club_sidx_v1', 'dirs_sidx_sig', 'dirs_cols', 'dirs_sp_popular', 'dirs_closed_ids' ) as $k ) {
+	foreach ( array( 'dirs_home_data_v1', 'dirs_map_points_v1', 'dirs_home_data_v2', 'dirs_home_data_v3', 'dirs_map_points_v2', 'dirs_club_groups_v1', 'dirs_club_sidx_v1', 'dirs_sidx_sig', 'dirs_cols', 'dirs_sp_popular', 'dirs_closed_ids', 'dirs_guides_v1' ) as $k ) {
 		delete_transient( $k );
 	}
 }
@@ -495,10 +495,17 @@ function dirs_min_price( $r ) {
 	foreach ( (array) dirs_cfg( 'prices.headline', array() ) as $k ) {
 		$v = str_replace( array( ',', dirs_cfg( 'site.currency', '£' ) ), '', (string) ( $r[ $k ] ?? '' ) );
 		if ( null !== dirs_money( $v ) && ( null === $best || (float) $v < $best[0] ) ) {
-			$best = array( (float) $v, dirs_price_label( $k ) );
+			// 0.3.4: the "from" fee is described by what it covers ("weekday, 18 holes"), never by its own label again
+			// ("Green fee from £95 (Visitor green fee, from)").
+			$best = array( (float) $v, 'green_fee_from' === $k ? dirs_fee_covers( $r ) : dirs_price_label( $k ) );
 		}
 	}
 	return $best;
+}
+/** 0.3.4: what the "from" green fee buys, as the club says it ("weekday, 18 holes"), or ''. Short plain text only. */
+function dirs_fee_covers( $r ) {
+	$c = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( dirs_v( $r, 'fee_covers' ) ) ) );
+	return mb_strlen( $c ) > 60 ? '' : $c;
 }
 function dirs_price_label( $k ) {
 	foreach ( (array) dirs_cfg( 'prices.groups', array() ) as $rows ) {
@@ -556,7 +563,8 @@ function dirs_venue_prices( $r ) {
 		foreach ( $rows as $k => $label ) {
 			$m = dirs_money( $r[ $k ] ?? '' );
 			if ( $m ) {
-				$out[ $g ][] = array( $label, $m );
+				$cv          = 'green_fee_from' === $k ? dirs_fee_covers( $r ) : '';
+				$out[ $g ][] = array( $label . ( '' !== $cv ? ' (' . $cv . ')' : '' ), $m );
 			}
 		}
 	}

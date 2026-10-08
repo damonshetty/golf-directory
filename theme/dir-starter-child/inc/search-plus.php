@@ -293,6 +293,29 @@ function dirs_uk_places() {
 		if ( is_file( $ni ) ) {
 			$d = array_merge( $d, (array) include $ni );
 		}
+		// 0.3.4: UK cities and towns from OpenStreetMap place nodes (inc/data/uk-towns-osm.php, ODbL), all four nations, so
+		// "Brighton" or "Birmingham" is a place with a real centre (suggestions, close spellings, "golf near …"). Villages
+		// in that file are used only by the location box (inc/near.php), never as suggestions. A name already in the files
+		// above (same nation, within 10 miles) keeps that row.
+		if ( function_exists( 'dirs_near_towns' ) ) {
+			$have = array();
+			foreach ( $d as $g ) {
+				$have[ implode( ' ', dirs_fz_tokens( $g[0], true ) ) . '|' . $g[3] ][] = array( (float) $g[4], (float) $g[5] );
+			}
+			foreach ( dirs_near_towns()['p'] as $p ) {
+				if ( $p[1] < 3 ) {
+					continue;
+				}
+				$k = implode( ' ', dirs_fz_tokens( $p[0], true ) ) . '|' . $p[3];
+				foreach ( $have[ $k ] ?? array() as $ll ) {
+					if ( dirs_near_mi( $ll[0], $ll[1], $p[4], $p[5] ) < 10 ) {
+						continue 2;
+					}
+				}
+				$have[ $k ][] = array( $p[4], $p[5] );
+				$d[]          = array( $p[0], 'town', $p[2], $p[3], $p[4], $p[5], array(), 25 );
+			}
+		}
 	}
 	return $d;
 }
@@ -830,6 +853,10 @@ function dirs_sp_lake_note( $pid, $c ) {
 function dirs_sp_fix_note( $c ) {
 	if ( 1 !== (int) ( $c['paged'] ?? 1 ) ) {
 		return '';
+	}
+	if ( ! empty( $GLOBALS['dirs_near_fix'] ) ) { // 0.3.4: a close spelling typed in the location box ("Enniskilen")
+		$nf = $GLOBALS['dirs_near_fix'];
+		return '<p class="ds-fixq ds-nearfix">Closest match to “' . esc_html( $nf['from'] ) . '”: showing ' . esc_html( dirs_n( 'many' ) ) . ' near <b>' . esc_html( $nf['to'] . ( '' !== (string) $nf['where'] ? ', ' . $nf['where'] : '' ) ) . '</b>.</p>';
 	}
 	$ix = $GLOBALS['dirs_intent'] ?? null;
 	if ( ! empty( $ix['place_fix'] ) ) {
@@ -1469,6 +1496,11 @@ function dirs_sp_intent( $q ) {
 	if ( $place && 'town' === $place['type'] ) {
 		global $wpdb;
 		$ll = $wpdb->get_row( $wpdb->prepare( "SELECT latitude, longitude FROM {$wpdb->prefix}geodir_post_locations WHERE city = %s AND region = %s AND country = %s AND latitude <> '' LIMIT 1", $place['area'][8] ?? $place['area'][0], $place['area'][1], $place['area'][5] ), ARRAY_N );
+		// 0.3.4: the real town centre (OpenStreetMap place node) when we have one, not the first listing's pin.
+		$oc = function_exists( 'dirs_near_osm_centre' ) ? dirs_near_osm_centre( $place['area'][8] ?? $place['area'][0], (string) $place['area'][5], (string) $place['area'][1], $ll ? (float) $ll[0] : null, $ll ? (float) $ll[1] : null ) : null;
+		if ( $oc ) {
+			$ll = array( $oc[0], $oc[1] );
+		}
 		if ( ! $ll ) {
 			$place = array( 'type' => 'county', 'label' => $place['area'][1], 'area' => null, 'clubs' => $place['clubs'] ?? array() ); // no town centre: use its county
 		} else {
@@ -1506,6 +1538,43 @@ function dirs_sp_apply_intent( $wp ) {
 		return;
 	}
 	$located = ! empty( $_REQUEST['snear'] ) || ! empty( $_REQUEST['sgeo_lat'] );
+	// 0.3.4: a place with its nation or county typed in the search box ("Bangor NI", "Newport Wales", "Richmond, North
+	// Yorkshire") is placed like the location box when the bare name is more than one place or is in Northern Ireland.
+	$sq = trim( (string) wp_unslash( $_REQUEST['s'] ) );
+	// 0.3.4: a bare place name that is more than one place ("Holywood", "Richmond", "Newport") typed in the search box:
+	// choice cards with county and nation, no listings until one is picked (as the two Bangors). Not when the words are in
+	// a listing name ("Holywood Golf Club" is found by name).
+	if ( ! $located && function_exists( 'dirs_near_resolve' ) && '' !== $sq && mb_strlen( $sq ) <= 60 && ! dirs_pc_parse( $sq ) ) {
+		$sn = dirs_near_norm( $sq );
+		$in = false;
+		$sf = trim( dirs_fz_norm( $sq ) );
+		foreach ( dirs_sp_vdata()['rn'] as $rn ) {
+			if ( '' !== $sf && false !== strpos( $rn, ' ' . $sf . ' ' ) ) {
+				$in = true;
+				break;
+			}
+		}
+		$nr = ( ! $in && '' !== $sn && dirs_near_lookup( $sn )['places'] ) ? dirs_near_resolve( $sq ) : null;
+		if ( $nr && 'ambig' === $nr['type'] && '' === (string) $nr['fix'] && empty( $nr['hinted'] ) ) {
+			$GLOBALS['dirs_near_ambig'] = array( 'q' => $sq, 'opts' => $nr['opts'], 'fix' => '', 'only' => true );
+			$GLOBALS['dirs_intent']     = array( 'orig' => $sq, 'kw' => '', 'f' => array(), 'place' => null, 'nm' => false, 'only_fill' => false, 'card' => '', 'place_fix' => null, 'ambig_only' => true );
+			$_GET['s']           = $_REQUEST['s'] = '';
+			$wp->query_vars['s'] = '';
+			return;
+		}
+	}
+	if ( ! $located && function_exists( 'dirs_near_resolve' ) && '' !== $sq && mb_strlen( $sq ) <= 60 && ! dirs_pc_parse( $sq ) && ! isset( dirs_near_rows()[ dirs_near_norm( $sq ) ] ) ) {
+		$sp = dirs_near_split( $sq );
+		if ( $sp[1] && '' !== dirs_near_norm( $sp[0] ) && dirs_near_lookup( dirs_near_norm( $sp[0] ), $sp[1] )['places'] ) { // exact names only here
+			$nr = dirs_near_resolve( $sq );
+			if ( $nr && ! empty( $nr['hinted'] ) && in_array( $nr['type'], array( 'point', 'ambig' ), true ) && ( ! empty( $nr['multi'] ) || 'Northern Ireland' === ( $nr['nation'] ?? '' ) ) ) {
+				$_GET['snear'] = $_REQUEST['snear'] = $sq;
+				$_GET['s']     = $_REQUEST['s'] = '';
+				$wp->query_vars['s'] = '';
+				return; // parse_request places it (inc/filters.php)
+			}
+		}
+	}
 	$x       = dirs_sp_intent( wp_unslash( (string) $_REQUEST['s'] ) );
 	if ( ! $x ) {
 		return;
