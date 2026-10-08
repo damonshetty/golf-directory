@@ -1,0 +1,13 @@
+query,near,expect,expect_text,notes
+,,>=1,,bare search lists everything
+links,,>=1,,type word becomes the Links filter
+parkland golf,,>=1,,type + filler
+cheap golf,,>=0,,price intent (fee=u30)
+driving range,,>=0,,facility intent
+golf near me,,>=0,,near-me intent (no location given: prompt shows)
+LS1,,>=0,,postcode district (GB table)
+LS1 6,,>=0,,postcode sector
+BT1,,>=0,,NI postcode: no local table unless the owner has an LPS licence (lists A–Z without distance)
+Kent,,>=0,,county name
+Ynys Mon,,>=0,,Welsh alias for Isle of Anglesey
+xqzzyy,,0,,nonsense gives the no-results page

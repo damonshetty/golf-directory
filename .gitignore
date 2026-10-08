@@ -1,0 +1,17 @@
+# local settings and secrets: never commit
+scripts/dirs.env
+secrets-*
+*.sql
+*.sql.gz
+wp-config.php
+
+# Northern Ireland postcode table: only with an LPS licence (see DATA-LICENCES.md); keep it out of shared copies
+theme/dir-starter-child/inc/data/ni-postcode-centroids.php
+
+# QA output
+qa-out/
+*.log
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store

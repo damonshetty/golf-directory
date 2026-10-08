@@ -1,0 +1,314 @@
+<?php
+/**
+ * Listing tools
+ * - "Info last checked: Sept 2026": only from the last_checked field (a recorded official-source check). Never post_modified.
+ * - Directions: only for a confirmed pin (config venue.pin_confirmed); Google Maps dir link with lat,lng, swapped to
+ *   maps.apple.com on Apple devices by dirs.js. No API key.
+ * - Save (heart), Compare (up to 3) and Share buttons on venue pages and cards. Saved and compare lists live only in the
+ *   visitor's browser (localStorage "dirs-saved", "dirs-compare"): no cookie, no account, nothing sent to the server.
+ * - /saved/ lists saved venues from the cached search index (no extra request when the index is already cached).
+ * - /compare/?v=1,2,3 shows a side-by-side table (the page reads the browser's compare list and adds ?v= itself).
+ */
+defined( 'ABSPATH' ) || exit;
+
+/* ---------------- Last checked ---------------- */
+/**
+ * post ID => Y-m-d of the last RECORDED official-source check (config fields.last_checked). Never the post's edit date:
+ * set this field only when someone has read the listing's own website (see the fact-check skill in the README).
+ */
+function dirs_checked_map() {
+	static $m = null;
+	if ( null === $m ) {
+		global $wpdb;
+		$m  = array();
+		$lc = dirs_field( 'last_checked' );
+		if ( dirs_col( $lc ) ) {
+			foreach ( (array) $wpdb->get_results( 'SELECT post_id, ' . $lc . ' AS d FROM ' . dirs_table() . " WHERE {$lc} REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}'", ARRAY_A ) as $r ) { // phpcs:ignore
+				$m[ (int) $r['post_id'] ] = substr( $r['d'], 0, 10 );
+			}
+		}
+	}
+	return $m;
+}
+/** Recorded official-source check date (Y-m-d) for a listing, or ''. */
+function dirs_checked_date( $id ) {
+	return (string) ( dirs_checked_map()[ (int) $id ] ?? '' );
+}
+/** "Sept 2026" style month (UK short forms). */
+function dirs_month_label( $ymd ) {
+	if ( ! preg_match( '/^(\d{4})-(\d\d)-\d\d$/', (string) $ymd, $m ) ) {
+		return '';
+	}
+	$n = array( 1 => 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'July', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec' );
+	return ( $n[ (int) $m[2] ] ?? '' ) ? $n[ (int) $m[2] ] . ' ' . $m[1] : '';
+}
+function dirs_checked_label( $id ) {
+	return dirs_month_label( dirs_checked_date( $id ) );
+}
+
+/* ---------------- Directions ---------------- */
+/** Directions only to a pin whose source is in config venue.pin_confirmed (official map, official postcode, owner ...). */
+function dirs_pin_confirmed( $r ) {
+	return is_numeric( $r['latitude'] ?? '' ) && is_numeric( $r['longitude'] ?? '' ) && (float) $r['latitude'] && in_array( dirs_v( $r, 'pin_source' ), (array) dirs_cfg( 'venue.pin_confirmed', array() ), true );
+}
+/** Label for a stored select value from the GeoDirectory field's own options ("not_required" -> "Not required"). */
+function dirs_field_option_label( $field, $value ) {
+	static $opts = array();
+	if ( '' === (string) $value ) {
+		return '';
+	}
+	if ( ! isset( $opts[ $field ] ) ) {
+		global $wpdb;
+		$opts[ $field ] = array();
+		$ov = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT option_values FROM ' . $wpdb->prefix . "geodir_custom_fields WHERE post_type = 'gd_place' AND htmlvar_name = %s LIMIT 1", $field ) );
+		foreach ( preg_split( '/\r?\n/', $ov ) as $line ) { // GeoDirectory stores one "value : Label" per line
+			$kv = array_map( 'trim', explode( ' : ', trim( $line ), 2 ) );
+			if ( 2 === count( $kv ) ) {
+				$opts[ $field ][ $kv[0] ] = $kv[1];
+			}
+		}
+	}
+	if ( isset( $opts[ $field ][ $value ] ) ) {
+		return (string) $opts[ $field ][ $value ];
+	}
+	// multiselect fields store "a,b": label each part when every part is a known option
+	$parts = array_filter( array_map( 'trim', explode( ',', (string) $value ) ), 'strlen' );
+	if ( count( $parts ) > 1 && ! array_diff( $parts, array_keys( $opts[ $field ] ) ) ) {
+		return implode( ', ', array_map( function ( $p ) use ( $opts, $field ) { return $opts[ $field ][ $p ]; }, $parts ) );
+	}
+	return '';
+}
+
+/* ---------------- Icons (same outline style as icons.php) ---------------- */
+function dirs_tool_icon( $k ) {
+	$s = '<svg aria-hidden="true" focusable="false" class="fi" viewBox="0 0 48 48" fill="none" stroke="#3a2a12" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">';
+	$i = array(
+		'heart'   => '<path class="hf" d="M24 41 C12 32 5 25 5 16.5 A9.5 9.5 0 0 1 24 12 A9.5 9.5 0 0 1 43 16.5 C43 25 36 32 24 41Z" fill="#fff"/><path d="M12 15 q2 -3 5 -3" stroke="#ffd0d8" stroke-width="2.4"/>',
+		'compare' => '<rect class="cf" x="5" y="9" width="16" height="30" rx="4" fill="#fff"/><rect class="cf" x="27" y="9" width="16" height="30" rx="4" fill="#fff"/><path class="ck" d="M9 24 l4 4 l6 -8" stroke-width="3"/><path d="M31 18 H39 M31 24 H39 M31 30 H36"/>',
+		'share'   => '<path d="M14 20 H10 V42 H38 V20 H34" fill="#bfe3f0"/><path d="M24 6 V30 M15 15 L24 6 L33 15" stroke-width="3"/>',
+		'flag'    => '<path d="M12 44 V5" stroke-width="3.2"/><path d="M12 7 H38 L32 15 L38 23 H12 Z" fill="#ffb74a"/>',
+		'copy'    => '<rect x="15" y="15" width="25" height="27" rx="4" fill="#fff"/><path d="M33 15 V8 A2 2 0 0 0 31 6 H10 A2 2 0 0 0 8 8 V33 A2 2 0 0 0 10 35 H15"/>',
+		'mail'    => '<rect x="5" y="11" width="38" height="27" rx="4" fill="#fff4cc"/><path d="M6 13 L24 27 L42 13"/>',
+		'chat'    => '<path d="M24 6 A18 18 0 0 0 8.5 33 L6 42 L15.5 39.5 A18 18 0 1 0 24 6Z" fill="#9be08f"/><path d="M17 17 c0 8 6 14 14 14 l2 -4 l-5 -2 l-2 2 c-3 -1 -5 -3 -6 -6 l2 -2 l-2 -5 Z" fill="#fff" stroke-width="2"/>',
+	);
+	return $s . ( $i[ $k ] ?? '' ) . '</svg>';
+}
+
+/* ---------------- Buttons ---------------- */
+/** Save + Compare toggles for a card (the card itself is one big link; these sit above it). */
+function dirs_card_tools( $id, $name ) {
+	$id = (int) $id;
+	$n  = esc_attr( html_entity_decode( $name, ENT_QUOTES ) );
+	return '<span class="ds-ctools">'
+		. '<button type="button" class="ds-tbtn ds-save" data-ds-save="' . $id . '" data-name="' . $n . '" aria-pressed="false">' . dirs_tool_icon( 'heart' ) . '<span class="ds-tl">Save</span><span class="ds-sr"> ' . $n . '</span></button>'
+		. '<button type="button" class="ds-tbtn ds-cmp" data-ds-cmp="' . $id . '" data-name="' . $n . '" aria-pressed="false">' . dirs_tool_icon( 'compare' ) . '<span class="ds-tl">Compare</span><span class="ds-sr"> ' . $n . '</span></button>'
+		. '</span>';
+}
+/** Share links that work without JavaScript (WhatsApp, email, copy). On phones dirs.js opens the phone's own share sheet instead. */
+function dirs_share_box( $url, $title, $idp ) {
+	$t = html_entity_decode( $title, ENT_QUOTES );
+	return '<details class="ds-share" data-ds-share data-url="' . esc_attr( $url ) . '" data-title="' . esc_attr( $t ) . '">'
+		. '<summary class="ds-tbtn">' . dirs_tool_icon( 'share' ) . '<span class="ds-tl">Share</span></summary>'
+		. '<div class="ds-sharepop" id="' . esc_attr( $idp ) . ( '"><p class="ds-sharet">Share this ' . dirs_n( 'one' ) . '</p><ul>' )
+		. '<li><a href="' . esc_url( 'https://wa.me/?text=' . rawurlencode( $t . ' ' . $url ) ) . '" rel="noopener nofollow" target="_blank">' . dirs_tool_icon( 'chat' ) . 'WhatsApp<span class="ds-sr"> (opens in a new tab)</span></a></li>'
+		. '<li><a href="' . esc_attr( 'mailto:?subject=' . rawurlencode( $t ) . '&body=' . rawurlencode( $t . "\n" . $url ) ) . '">' . dirs_tool_icon( 'mail' ) . 'Email</a></li>'
+		. '<li><button type="button" data-ds-copy="' . esc_attr( $url ) . '">' . dirs_tool_icon( 'copy' ) . 'Copy link</button></li>'
+		. '</ul><p class="ds-sharemsg" role="status"></p></div></details>';
+}
+/** Venue page row: Save · Compare · Share · Report a change. */
+function dirs_venue_tools( $r ) {
+	$id   = (int) $r['post_id'];
+	$name = html_entity_decode( $r['title'] ?? $r['post_title'] ?? '', ENT_QUOTES );
+	$n    = esc_attr( $name );
+	return '<div class="ds-vtools">'
+		. '<button type="button" class="ds-tbtn ds-save" data-ds-save="' . $id . '" data-name="' . $n . '" aria-pressed="false">' . dirs_tool_icon( 'heart' ) . '<span class="ds-tl">Save</span></button>'
+		. '<button type="button" class="ds-tbtn ds-cmp" data-ds-cmp="' . $id . '" data-name="' . $n . '" aria-pressed="false">' . dirs_tool_icon( 'compare' ) . '<span class="ds-tl">Compare</span></button>'
+		. dirs_share_box( get_permalink( $id ), $name, 'ds-sharepop-' . $id )
+		. '<a class="ds-tbtn ds-rep" href="' . esc_url( dirs_report_url( $id ) ) . '">' . dirs_tool_icon( 'flag' ) . '<span class="ds-tl">Report a change</span></a>'
+		. '</div>';
+}
+
+/* ---------------- Pages: /saved/ and /compare/ ---------------- */
+function dirs_is_tool_page() {
+	return is_page( array( 'saved', 'compare' ) );
+}
+add_action( 'init', function () {
+	register_block_type( 'dirs/saved', array( 'render_callback' => 'dirs_render_saved', 'supports' => array( 'html' => false ) ) );
+	register_block_type( 'dirs/compare', array( 'render_callback' => 'dirs_render_compare', 'supports' => array( 'html' => false ) ) );
+} );
+add_filter( 'wp_robots', function ( $r ) {
+	if ( dirs_is_tool_page() ) {
+		$r['noindex'] = true;
+		$r['follow']  = true;
+	}
+	return $r;
+} );
+add_filter( 'body_class', function ( $cl ) {
+	if ( dirs_is_tool_page() ) {
+		$cl[] = 'ds-tool-body';
+	}
+	return $cl;
+} );
+
+function dirs_render_saved() {
+	$h  = ( '<p class="ds-lead">' . dirs_n( 'Many' ) . ' you save with the heart button. They are kept only in this browser on this device: no account, nothing sent to us.</p>' );
+	$h .= ( '<div class="ds-saved" data-ds-saved><p class="ds-savedmsg" role="status">Loading your saved ' . dirs_n( 'many' ) . '…</p><ul class="ds-savedl"></ul></div>' );
+	$h .= ( '<noscript><p class="ds-note-box">Saved ' . dirs_n( 'many' ) . ' need JavaScript, because the list is kept in your browser.</p></noscript>' );
+	$h .= '<p class="ds-aalt"><a href="' . esc_url( dirs_places_url() ) . ( '">Find ' . dirs_n( 'many' ) . '</a></p>' );
+	return dirs_tool_shell( ( 'My saved ' . dirs_n( 'many' ) ), $h, 'heart', 'is-saved' );
+}
+function dirs_tool_shell( $title, $inner, $icon, $cls ) {
+	return '<div class="ds ds-tool ' . esc_attr( $cls ) . '"><div class="ds-wrap"><div class="ds-ttl"><span class="ds-ttl-ic" aria-hidden="true">' . dirs_tool_icon( $icon ) . '</span><h1>' . esc_html( $title ) . '</h1></div>' . $inner . '</div></div>';
+}
+
+/** Ids from ?v=1,2,3 (published venues only, max 3, order kept). */
+function dirs_compare_ids() {
+	$raw = isset( $_GET['v'] ) ? (string) wp_unslash( $_GET['v'] ) : '';
+	$ids = array();
+	foreach ( preg_split( '/[^0-9]+/', $raw ) as $x ) {
+		$x = (int) $x;
+		if ( $x && ! in_array( $x, $ids, true ) && 'gd_place' === get_post_type( $x ) && 'publish' === get_post_status( $x ) ) {
+			$ids[] = $x;
+		}
+		if ( count( $ids ) >= 3 ) {
+			break;
+		}
+	}
+	return $ids;
+}
+/** Short, consistent venue label for the phone compare view: "Sankey Brook (Newton-le-Willows AA)" -> "Sankey Brook". */
+function dirs_short_venue( $name ) {
+	$s = trim( preg_replace( '/\s*\([^)]*\)\s*$/u', '', (string) $name ) );
+	$s = '' !== $s ? $s : (string) $name;
+	if ( mb_strlen( $s ) > 22 ) {
+		$cut = mb_substr( $s, 0, 21 );
+		$sp  = mb_strrpos( $cut, ' ' );
+		$s   = rtrim( ( $sp > 8 ? mb_substr( $cut, 0, $sp ) : $cut ), ' ,:;&–-' ) . '…';
+	}
+	return $s;
+}
+function dirs_yn_cell( $v ) {
+	$v = strtolower( trim( (string) $v ) );
+	return 'yes' === $v ? 'Yes' : ( 'no' === $v ? 'No' : '' );
+}
+function dirs_render_compare() {
+	$ids = dirs_compare_ids();
+	$nl  = '<span class="ds-nl">Not listed</span>';
+	if ( ! $ids ) {
+		$h = ( '<p class="ds-lead">Tick <b>Compare</b> on up to 3 ' . dirs_n( 'many' ) . ', then come back here to see them side by side.</p>' )
+			. ( '<div data-ds-compare-empty><p class="ds-note-box" role="status">No ' . dirs_n( 'many' ) . ' to compare yet.</p></div>' )
+			. '<p class="ds-aalt"><a class="ds-btn green" href="' . esc_url( dirs_places_url() ) . ( '">Find ' . dirs_n( 'many' ) . '</a></p>' );
+		return dirs_tool_shell( ( 'Compare ' . dirs_n( 'many' ) ), $h, 'compare', 'is-compare' );
+	}
+	$from = null;
+	if ( isset( $_GET['from'] ) && preg_match( '/^(-?\d{1,2}\.\d{1,4}),(-?\d{1,3}\.\d{1,4})$/', (string) wp_unslash( $_GET['from'] ), $m ) ) {
+		$from = array( (float) $m[1], (float) $m[2] );
+	}
+	// Rows from directory-config.php 'compare': label => field, or @price / @status / @book / @onsite.
+	$rows = array();
+	foreach ( (array) dirs_cfg( 'compare', array() ) as $lab => $src ) {
+		$rows[ 'c' . md5( $lab ) ] = array( $lab, $src );
+	}
+	if ( $from ) {
+		$rows = array( 'dist' => array( 'Distance', '@dist' ) ) + $rows;
+	}
+	$rows['chk'] = array( 'Info last checked', '@checked' );
+	$cols = array();
+	foreach ( $ids as $id ) {
+		$r = dirs_venue_row( $id );
+		if ( ! $r ) {
+			continue;
+		}
+		$ci    = dirs_closure_info( $r );
+		$cfull = $ci && 'full' === $ci['scope'];
+		$c     = array();
+		foreach ( $rows as $k => $x ) {
+			$src = $x[1];
+			switch ( $src ) {
+				case '@price':
+					$mp  = dirs_min_price( $r );
+					$val = $mp ? esc_html( dirs_money( $mp[0] ) ) . ( '' !== $mp[1] ? ' <small>(' . esc_html( $mp[1] ) . ')</small>' : '' ) : '';
+					break;
+				case '@status':
+					$val = $cfull ? 'Closed at present' : esc_html( dirs_book( $r ) );
+					break;
+				case '@book':
+					$val = dirs_booking_url( $r ) ? 'Yes' : '';
+					break;
+				case '@onsite':
+					$yes = array();
+					foreach ( (array) dirs_cfg( 'venue.onsite', array() ) as $f => $lab ) {
+						if ( 'yes' === strtolower( trim( (string) ( $r[ $f ] ?? '' ) ) ) ) {
+							$yes[] = $lab;
+						}
+					}
+					$val = esc_html( implode( ', ', $yes ) );
+					break;
+				case '@dist':
+					$val = is_numeric( $r['latitude'] ) ? esc_html( dirs_miles_away( dirs_haversine( $from[0], $from[1], (float) $r['latitude'], (float) $r['longitude'] ) ) ) : '';
+					break;
+				case '@checked':
+					$val = esc_html( dirs_checked_label( $id ) );
+					break;
+				default:
+					$raw = trim( (string) ( $r[ $src ] ?? '' ) );
+					$yn  = dirs_yn_cell( $raw );
+					$opt = dirs_field_option_label( $src, $raw );
+					$val = esc_html( '' !== $yn ? $yn : ( '' !== $opt ? $opt : dirs_note_text( $raw ) ) );
+			}
+			$c[ $k ] = $val;
+		}
+		$cols[] = array( 'r' => $r, 'c' => $c, 'id' => $id );
+	}
+	foreach ( $rows as $k => $x ) {
+		$rows[ $k ] = $x[0];
+	}
+	$n    = count( $cols );
+	$head = '<tr><th scope="col" class="ds-ctl"><span class="ds-sr">Detail</span></th>';
+	foreach ( $cols as $x ) {
+		$r     = $x['r'];
+		$name  = html_entity_decode( $r['title'], ENT_QUOTES );
+		$place = implode( ', ', array_filter( array( $r['city'] ?? '', $r['county'] ?? ( $r['region'] ?? '' ) ) ) );
+		$head .= '<th scope="col"><a class="ds-cvn" href="' . esc_url( get_permalink( $x['id'] ) ) . '">' . esc_html( $name ) . '</a>' . ( $place ? '<span class="ds-cvl">' . esc_html( $place ) . '</span>' : '' )
+			. '<button type="button" class="ds-cvx" data-ds-cmp-rm="' . (int) $x['id'] . '">Remove<span class="ds-sr"> ' . esc_html( $name ) . ' from the comparison</span></button></th>';
+	}
+	$head .= '</tr>';
+	$body = '';
+	foreach ( $rows as $k => $lab ) {
+		$body .= '<tr><th scope="row">' . esc_html( $lab ) . '</th>';
+		foreach ( $cols as $x ) {
+			$v     = (string) ( $x['c'][ $k ] ?? '' );
+			$body .= '<td>' . ( '' !== trim( wp_strip_all_tags( $v ) ) ? $v : $nl ) . '</td>';
+		}
+		$body .= '</tr>';
+	}
+	// 1.5.52: phones (under 600px) get the same facts stacked by fact, one line per venue, numbered 1-3 to match the venue list
+	// and the sticky key, so nothing is cut off and no sideways swipe is needed. The table stays for wider screens.
+	$vl  = '';
+	$key = '';
+	foreach ( $cols as $i => $x ) {
+		$r     = $x['r'];
+		$num   = $i + 1;
+		$name  = html_entity_decode( $r['title'], ENT_QUOTES );
+		$place = implode( ', ', array_filter( array( $r['city'] ?? '', $r['county'] ?? ( $r['region'] ?? '' ) ) ) );
+		$vl   .= '<li class="ds-cmv"><span class="ds-cmb b' . $num . '" aria-hidden="true">' . $num . '</span><div class="ds-cmvt"><a class="ds-cvn" href="' . esc_url( get_permalink( $x['id'] ) ) . ( '"><span class="ds-sr">' . dirs_n( 'One' ) . ' ' ) . $num . ': </span>' . esc_html( $name ) . '</a>' . ( $place ? '<span class="ds-cvl">' . esc_html( $place ) . '</span>' : '' ) . '</div>'
+			. '<button type="button" class="ds-cvx" data-ds-cmp-rm="' . (int) $x['id'] . '">Remove<span class="ds-sr"> ' . esc_html( $name ) . '</span></button></li>';
+		$key  .= '<li><span class="ds-cmb b' . $num . '">' . $num . '</span>' . esc_html( dirs_short_venue( $name ) ) . '</li>';
+	}
+	$facts = '';
+	foreach ( $rows as $k => $lab ) {
+		$facts .= '<section class="ds-cmf"><h2>' . esc_html( $lab ) . '</h2><ul>';
+		foreach ( $cols as $i => $x ) {
+			$v      = (string) ( $x['c'][ $k ] ?? '' );
+			$facts .= '<li><span class="ds-cmb b' . ( $i + 1 ) . '" aria-hidden="true">' . ( $i + 1 ) . '</span><span class="ds-cmt"><span class="ds-cmn">' . esc_html( dirs_short_venue( html_entity_decode( $x['r']['title'], ENT_QUOTES ) ) ) . '</span><span class="ds-cmval">' . ( '' !== trim( wp_strip_all_tags( $v ) ) ? $v : $nl ) . '</span></span></li>';
+		}
+		$facts .= '</ul></section>';
+	}
+	$h  = ( '<p class="ds-lead">From each ' . dirs_n( 'one' ) . '\'s own website, as listed on our ' . dirs_n( 'one' ) . ' pages. “Not listed” means we don\'t have it yet, so check with the ' . dirs_n( 'one' ) . '.</p>' );
+	$h .= $n > 1 ? '' : ( '<p class="ds-note-box">Add one or two more ' . dirs_n( 'many' ) . ' to compare them side by side.</p>' );
+	$h .= ( '<div class="ds-cmstack"><ol class="ds-cmvl" aria-label="' . dirs_n( 'Many' ) . ' being compared">' ) . $vl . '</ol>'
+		. ( $n > 1 ? '<div class="ds-cmkey" aria-hidden="true"><ul>' . $key . '</ul></div>' : '' ) . $facts . '</div>';
+	$h .= ( '<div class="ds-ctwrap" role="region" aria-label="' . dirs_n( 'One' ) . ' comparison table" tabindex="0"><table class="ds-ctbl n' ) . $n . '"><caption class="ds-sr">Comparing ' . $n . ( ' ' . dirs_n( 'one' ) ) . ( 1 === $n ? '' : 's' ) . '</caption><thead>' . $head . '</thead><tbody>' . $body . '</tbody></table></div>';
+	$h .= '<p class="ds-abtns"><a class="ds-btn" href="' . esc_url( dirs_places_url() ) . ( '">Add another ' . dirs_n( 'one' ) . '</a><button type="button" class="ds-btn" data-ds-cmp-clear>Clear comparison</button></p>' );
+	return dirs_tool_shell( ( 'Compare ' . dirs_n( 'many' ) ), $h, 'compare', 'is-compare' );
+}

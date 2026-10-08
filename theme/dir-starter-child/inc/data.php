@@ -1,0 +1,412 @@
+<?php
+/**
+ * Data helpers: tables, cached homepage data, map points, URLs, places, prices and types.
+ * Everything directory-specific comes from directory-config.php (dirs_cfg()).
+ *
+ * Homepage counts use the same SQL as the listing filters (dirs_filter_sql()), so a tile that says "12" opens a page
+ * with 12 results. Cached 12 hours; cleared whenever a listing is saved or deleted (dirs_flush_cache()).
+ */
+defined( 'ABSPATH' ) || exit;
+
+function dirs_table() {
+	global $wpdb;
+	return $wpdb->prefix . 'geodir_gd_place_detail';
+}
+
+function dirs_join() {
+	global $wpdb;
+	return dirs_table() . " d JOIN {$wpdb->posts} p ON p.ID = d.post_id AND p.post_type = 'gd_place' AND p.post_status = 'publish'";
+}
+
+function dirs_flush_cache() {
+	foreach ( array( 'dirs_home_data_v1', 'dirs_map_points_v1', 'dirs_club_groups_v1', 'dirs_club_sidx_v1', 'dirs_sidx_sig', 'dirs_cols', 'dirs_sp_popular' ) as $k ) {
+		delete_transient( $k );
+	}
+}
+add_action( 'save_post_gd_place', 'dirs_flush_cache' );
+add_action( 'deleted_post', 'dirs_flush_cache' );
+add_action( 'geodir_after_custom_field_save', 'dirs_flush_cache' );
+
+/**
+ * The theme groups areas by the 'county' column (a plain text field holding the Location Manager region). When it is
+ * empty on save it is filled from the region, so listings added through the GeoDirectory form need nothing extra.
+ */
+add_action( 'geodir_post_saved', function ( $postarr, $gd_post ) {
+	global $wpdb;
+	$id = is_array( $gd_post ) ? (int) ( $gd_post['ID'] ?? 0 ) : 0;
+	if ( ! $id || ! dirs_col( 'county' ) || ! dirs_col( 'region' ) ) {
+		return;
+	}
+	$wpdb->query( $wpdb->prepare( 'UPDATE ' . dirs_table() . " SET county = region WHERE post_id = %d AND ( county IS NULL OR county = '' )", $id ) ); // phpcs:ignore
+}, 20, 2 );
+
+function dirs_term_id( $slug, $tax = 'gd_placecategory' ) {
+	$t = get_term_by( 'slug', $slug, $tax );
+	return $t ? (int) $t->term_id : 0;
+}
+
+/** Number of published listings for a set of filter args (same parsing and SQL as the listing pages). */
+function dirs_count_args( $args ) {
+	global $wpdb;
+	$f = dirs_parse_filters( (array) $args );
+	return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . dirs_join() . ' WHERE 1=1' . dirs_filter_sql( $f, 'd' ) ); // phpcs:ignore
+}
+
+function dirs_home_data() {
+	$cached = get_transient( 'dirs_home_data_v1' );
+	if ( is_array( $cached ) ) {
+		return $cached;
+	}
+	global $wpdb;
+	$J = dirs_join();
+	$d = array( 'total' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM $J" ) );
+	$d['tiles'] = array();
+	foreach ( (array) dirs_cfg( 'home.tiles', array() ) as $i => $t ) {
+		$d['tiles'][ $i ] = dirs_count_args( $t[2] ?? array() );
+	}
+	$d['stats'] = array();
+	foreach ( (array) dirs_cfg( 'home.stats', array() ) as $i => $s ) {
+		$d['stats'][ $i ] = dirs_count_args( $s[1] ?? array() );
+	}
+	$d['types'] = array();
+	foreach ( dirs_types() as $k => $t ) {
+		$d['types'][ $k ] = dirs_count_args( array( 'type' => $k ) );
+	}
+	$cty = dirs_col( 'county' ) ? 'county' : 'region';
+	$d['counties'] = $wpdb->get_results( "SELECT d.$cty AS name, COUNT(*) AS n FROM $J WHERE d.$cty <> '' GROUP BY d.$cty ORDER BY n DESC, d.$cty ASC LIMIT 12", ARRAY_A ); // phpcs:ignore
+	$d['towns']    = $wpdb->get_results( "SELECT d.city AS name, d.$cty AS county, COUNT(*) AS n FROM $J WHERE d.city <> '' GROUP BY d.city, d.$cty ORDER BY n DESC, d.city ASC LIMIT 12", ARRAY_A ); // phpcs:ignore
+
+	// Recently checked: newest recorded official-source check (last_checked field, never the edit date),
+	// one listing per type, never a fully closed one.
+	$recent = array();
+	$lc     = dirs_field( 'last_checked' );
+	if ( dirs_col( $lc ) ) {
+		$rows = $wpdb->get_results( "SELECT p.ID, p.post_title, p.post_content, p.post_modified, d.* FROM $J WHERE d.$lc REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}' ORDER BY d.$lc DESC, p.post_modified DESC LIMIT 200", ARRAY_A ); // phpcs:ignore
+		$seen = array();
+		foreach ( (array) $rows as $r ) {
+			$tk = dirs_type_key( $r );
+			if ( isset( $seen[ $tk ] ) ) {
+				continue;
+			}
+			$ci = dirs_closure_info( $r );
+			if ( $ci && 'full' === $ci['scope'] ) {
+				continue;
+			}
+			$seen[ $tk ] = 1;
+			$recent[]    = $r;
+			if ( 3 === count( $recent ) ) {
+				break;
+			}
+		}
+	}
+	$d['recent']  = $recent;
+	$d['nations'] = dirs_country_counts();
+	set_transient( 'dirs_home_data_v1', $d, 12 * HOUR_IN_SECONDS );
+	return $d;
+}
+
+/** Map points: [lat, lon, title, url, town, post ID] for every published listing with coordinates. */
+function dirs_map_points() {
+	$cached = get_transient( 'dirs_map_points_v1' );
+	if ( is_array( $cached ) ) {
+		return $cached;
+	}
+	global $wpdb;
+	$J    = dirs_join();
+	$rows = $wpdb->get_results( "SELECT p.ID, p.post_title, d.latitude, d.longitude, d.city FROM $J WHERE d.latitude <> '' AND d.longitude <> ''", ARRAY_A ); // phpcs:ignore
+	$out  = array();
+	foreach ( (array) $rows as $r ) {
+		$out[] = array( round( (float) $r['latitude'], 5 ), round( (float) $r['longitude'], 5 ), html_entity_decode( $r['post_title'], ENT_QUOTES ), get_permalink( $r['ID'] ), (string) $r['city'], (int) $r['ID'] );
+	}
+	set_transient( 'dirs_map_points_v1', $out, 12 * HOUR_IN_SECONDS );
+	return $out;
+}
+
+/** WHERE parts shared by the map-points and count endpoints (term, radius). */
+function dirs_req_where( $req ) {
+	global $wpdb;
+	$where = '';
+	$term  = (int) $req->get_param( 'term' );
+	$lat   = $req->get_param( 'lat' );
+	$lon   = $req->get_param( 'lon' );
+	$dist  = (float) $req->get_param( 'dist' );
+	if ( $term ) {
+		$t = get_term( $term );
+		if ( $t && ! is_wp_error( $t ) && 'gd_placecategory' === $t->taxonomy ) {
+			$where .= $wpdb->prepare( " AND CONCAT(',', d.post_category, ',') LIKE %s", '%,' . $term . ',%' );
+		} elseif ( $t && ! is_wp_error( $t ) && 'gd_place_tags' === $t->taxonomy ) {
+			$where .= $wpdb->prepare( " AND p.ID IN (SELECT object_id FROM {$wpdb->term_relationships} tr JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id WHERE tt.term_id = %d)", $term );
+		}
+	}
+	if ( is_numeric( $lat ) && is_numeric( $lon ) && $dist > 0 ) {
+		$where .= $wpdb->prepare( " AND d.latitude <> '' AND ( 3958.8 * 2 * ASIN( SQRT( POWER( SIN( RADIANS( d.latitude - %f ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( d.latitude ) ) * POWER( SIN( RADIANS( d.longitude - %f ) / 2 ), 2 ) ) ) ) <= %f", (float) $lat, (float) $lat, (float) $lon, $dist );
+	}
+	return $where;
+}
+
+/** Map points for the current listing filters; no parameters = every listing (cached). */
+function dirs_map_points_filtered( $req ) {
+	$f    = dirs_active_filters(); // the REST request carries the same query args as the listing page
+	$idsp = (string) $req->get_param( 'ids' );
+	if ( '' !== $idsp ) { // group hubs: exact IDs
+		$want = array_flip( array_filter( array_map( 'intval', explode( ',', $idsp ) ) ) );
+		return array_values( array_filter( dirs_map_points(), function ( $p ) use ( $want ) { return isset( $want[ (int) $p[5] ] ); } ) );
+	}
+	$extra = dirs_req_where( $req );
+	if ( ! $f && '' === $extra ) {
+		return dirs_map_points();
+	}
+	global $wpdb;
+	$rows = $wpdb->get_results( 'SELECT p.ID, p.post_title, d.latitude, d.longitude, d.city FROM ' . dirs_join() . " WHERE d.latitude <> '' AND d.longitude <> ''" . dirs_filter_sql( $f, 'd' ) . $extra, ARRAY_A ); // phpcs:ignore
+	$out  = array();
+	foreach ( (array) $rows as $r ) {
+		$out[] = array( round( (float) $r['latitude'], 5 ), round( (float) $r['longitude'], 5 ), html_entity_decode( $r['post_title'], ENT_QUOTES ), get_permalink( $r['ID'] ), (string) $r['city'], (int) $r['ID'] );
+	}
+	return $out;
+}
+
+/** "Show N courses" in the filter panel: same rules as the results page, without a keyword. */
+function dirs_filtered_count( $req ) {
+	global $wpdb;
+	return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . dirs_join() . ' WHERE 1=1' . dirs_filter_sql( dirs_active_filters(), 'd' ) . dirs_req_where( $req ) ); // phpcs:ignore
+}
+
+/* ---------- URLs ---------- */
+function dirs_search_url() {
+	return function_exists( 'geodir_search_page_base_url' ) ? geodir_search_page_base_url() : home_url( '/search/' );
+}
+function dirs_places_url( $args = array() ) {
+	$base = function_exists( 'get_post_type_archive_link' ) ? get_post_type_archive_link( 'gd_place' ) : home_url( '/' . dirs_cfg( 'places.places_path', 'places' ) . '/' );
+	if ( ! $args ) {
+		return $base;
+	}
+	return $base . ( false === strpos( $base, '?' ) ? '?' : '&' ) . http_build_query( $args, '', '&', PHP_QUERY_RFC3986 );
+}
+function dirs_term_url( $slug, $tax ) {
+	$t = get_term_by( 'slug', $slug, $tax );
+	if ( ! $t ) {
+		return dirs_places_url();
+	}
+	$l = get_term_link( $t );
+	return is_wp_error( $l ) ? dirs_places_url() : $l;
+}
+
+/* ---------- places (Location Manager countries / regions / cities) ---------- */
+/** "Town, County" on cards; outside the first country the country is added ("Holywood, County Down, Northern Ireland"). */
+function dirs_place_line( $r ) {
+	$c     = trim( (string) ( $r['country'] ?? '' ) );
+	$first = array_values( dirs_countries() )[0] ?? '';
+	return implode( ', ', array_filter( array( $r['city'] ?? '', $r['county'] ?? ( $r['region'] ?? '' ), ( '' !== $c && $first !== $c ) ? $c : '' ) ) );
+}
+/** Country slug => name, in the order shown on the site (config places.countries). */
+function dirs_countries() {
+	$o = array();
+	foreach ( (array) dirs_cfg( 'places.countries', array() ) as $name => $x ) {
+		$o[ $x[0] ] = $name;
+	}
+	return $o;
+}
+function dirs_country_slug( $name ) {
+	$k = array_search( (string) $name, dirs_countries(), true );
+	return false === $k ? sanitize_title( (string) $name ) : $k;
+}
+/** What a country calls its second-level areas ("counties", "council areas"). */
+function dirs_area_word( $country, $plural = true, $n = null ) {
+	if ( null !== $n ) {
+		$plural = 1 !== (int) $n;
+	}
+	$w = (string) ( dirs_cfg( 'places.countries', array() )[ $country ][1] ?? 'areas' );
+	return $plural ? $w : preg_replace( array( '/ies$/', '/s$/' ), array( 'y', '' ), $w );
+}
+/** Published listings per country: name => count, in config order, empty countries left out. */
+function dirs_country_counts() {
+	static $out = null;
+	if ( null !== $out ) {
+		return $out;
+	}
+	global $wpdb;
+	$raw = array();
+	foreach ( (array) $wpdb->get_results( 'SELECT d.country, COUNT(*) AS n FROM ' . dirs_join() . " WHERE d.country <> '' GROUP BY d.country", ARRAY_A ) as $r ) { // phpcs:ignore
+		$raw[ $r['country'] ] = (int) $r['n'];
+	}
+	$out = array();
+	foreach ( dirs_countries() as $name ) {
+		if ( ! empty( $raw[ $name ] ) ) {
+			$out[ $name ] = $raw[ $name ];
+		}
+	}
+	return $out;
+}
+/** Country hub URL (/location/{country}/). */
+function dirs_country_url( $country ) {
+	return home_url( user_trailingslashit( 'location/' . dirs_country_slug( $country ) ) );
+}
+/** County / region page via Location Manager (/location/{country}/{region}/); falls back to the ?county= filter. */
+function dirs_county_url( $county, $country = '' ) {
+	global $wpdb;
+	$county = trim( (string) $county );
+	if ( '' === $county ) {
+		return dirs_places_url();
+	}
+	$first = array_keys( dirs_countries() )[0] ?? '';
+	$row   = '' !== $country
+		? $wpdb->get_row( $wpdb->prepare( 'SELECT country_slug, region_slug FROM ' . $wpdb->prefix . 'geodir_post_locations WHERE region = %s AND country = %s LIMIT 1', $county, $country ) )
+		: $wpdb->get_row( $wpdb->prepare( 'SELECT country_slug, region_slug FROM ' . $wpdb->prefix . 'geodir_post_locations WHERE region = %s ORDER BY country_slug = %s DESC LIMIT 1', $county, $first ) );
+	if ( $row && $row->region_slug ) {
+		return home_url( user_trailingslashit( 'location/' . $row->country_slug . '/' . $row->region_slug ) );
+	}
+	return dirs_places_url( array( 'county' => $county ) );
+}
+/** Town page via Location Manager (/location/{country}/{region}/{city}/). $county keeps same-name towns apart. */
+function dirs_town_url( $town, $county = '' ) {
+	global $wpdb;
+	$town = trim( (string) $town );
+	if ( '' === $town ) {
+		return dirs_places_url();
+	}
+	$first = array_keys( dirs_countries() )[0] ?? '';
+	$row   = '' !== trim( (string) $county )
+		? $wpdb->get_row( $wpdb->prepare( 'SELECT country_slug, region_slug, city_slug FROM ' . $wpdb->prefix . 'geodir_post_locations WHERE region = %s AND city = %s LIMIT 1', $county, $town ) )
+		: $wpdb->get_row( $wpdb->prepare( 'SELECT country_slug, region_slug, city_slug FROM ' . $wpdb->prefix . 'geodir_post_locations WHERE city = %s ORDER BY country_slug = %s DESC LIMIT 1', $town, $first ) );
+	if ( $row && $row->city_slug ) {
+		return home_url( user_trailingslashit( 'location/' . $row->country_slug . '/' . $row->region_slug . '/' . $row->city_slug ) );
+	}
+	$args = array( 'town' => $town );
+	if ( '' !== trim( (string) $county ) ) {
+		$args['county'] = $county;
+	}
+	return dirs_places_url( $args );
+}
+/** Common links: every listing, add a listing, and one per type. */
+function dirs_links() {
+	$l = array(
+		'places' => dirs_places_url(),
+		'add'    => function_exists( 'geodir_add_listing_page_url' ) ? geodir_add_listing_page_url( 'gd_place' ) : home_url( '/add-listing/' ),
+	);
+	foreach ( dirs_types() as $k => $t ) {
+		$l[ 'type_' . $k ] = dirs_places_url( array( 'type' => $k ) );
+	}
+	return $l;
+}
+
+/* ---------- money ---------- */
+function dirs_money( $v ) {
+	if ( null === $v || '' === trim( (string) $v ) ) {
+		return null;
+	}
+	$v = str_replace( array( ',', dirs_cfg( 'site.currency', '£' ), ' ' ), '', (string) $v );
+	if ( ! is_numeric( $v ) || (float) $v <= 0 || (float) $v > (float) dirs_cfg( 'prices.max_sane', 100000 ) ) {
+		return null;
+	}
+	$f = (float) $v;
+	$c = (string) dirs_cfg( 'site.currency', '£' );
+	return floor( $f ) == $f ? $c . (int) $f : $c . number_format( $f, 2 );
+}
+/** Old name kept so ported code reads the same. */
+function dirs_gbp( $v ) {
+	return dirs_money( $v );
+}
+
+/* ---------- types (GeoDirectory categories) ---------- */
+/** URL key => array( label, category slug, plural phrase, icon ). */
+function dirs_types() {
+	return (array) dirs_cfg( 'types', array() );
+}
+/** The listing's type key: its default category if that is a configured type, else the first configured one it has. */
+function dirs_type_key( $r ) {
+	static $by_id = null;
+	if ( null === $by_id ) {
+		$by_id = array();
+		foreach ( dirs_types() as $k => $t ) {
+			$id = dirs_term_id( $t[1] );
+			if ( $id ) {
+				$by_id[ $id ] = $k;
+			}
+		}
+	}
+	$def = (int) ( $r['default_category'] ?? 0 );
+	if ( $def && isset( $by_id[ $def ] ) ) {
+		return $by_id[ $def ];
+	}
+	foreach ( array_filter( array_map( 'intval', explode( ',', (string) ( $r['post_category'] ?? '' ) ) ) ) as $id ) {
+		if ( isset( $by_id[ $id ] ) ) {
+			return $by_id[ $id ];
+		}
+	}
+	return '';
+}
+/** Type label for a listing ("Links"), '' when it has none. */
+function dirs_vtype( $r ) {
+	$k = dirs_type_key( $r );
+	return '' !== $k ? (string) dirs_types()[ $k ][0] : '';
+}
+/** array( icon name, css class ) for a listing card. */
+function dirs_type_icon( $r ) {
+	$k = dirs_type_key( $r );
+	return '' !== $k ? array( (string) ( dirs_types()[ $k ][3] ?? 'pin' ), 'ti-' . $k ) : array( 'pin', 'ti-none' );
+}
+
+/* ---------- access / status wording ---------- */
+/** Short access label ("Visitors welcome") from the status map; '' when unknown. */
+function dirs_book( $r ) {
+	$v = dirs_v( $r, 'access' );
+	return '' !== $v ? (string) ( dirs_cfg( 'status', array() )[ $v ][1] ?? '' ) : '';
+}
+
+/* ---------- prices ---------- */
+/** Headline price columns that exist in the table. */
+function dirs_price_cols() {
+	return array_values( array_filter( (array) dirs_cfg( 'prices.headline', array() ), 'dirs_col' ) );
+}
+/** SQL for the lowest headline price on table alias $t (999999 when none). Shared by the price filters and the sort. */
+function dirs_price_min_sql( $t ) {
+	$m   = array();
+	$max = (float) dirs_cfg( 'prices.max_sane', 100000 );
+	foreach ( dirs_price_cols() as $k ) {
+		$m[] = "IF({$t}.{$k} REGEXP '^[0-9]+([.][0-9]+)?$' AND {$t}.{$k} > 0 AND {$t}.{$k} <= {$max}, {$t}.{$k} + 0, 999999)";
+	}
+	if ( ! $m ) {
+		return '999999';
+	}
+	return 1 === count( $m ) ? $m[0] : 'LEAST(' . implode( ', ', $m ) . ')';
+}
+/** array( value, label ) of the lowest headline price, or null. */
+function dirs_min_price( $r ) {
+	$best = null;
+	foreach ( (array) dirs_cfg( 'prices.headline', array() ) as $k ) {
+		$v = str_replace( array( ',', dirs_cfg( 'site.currency', '£' ) ), '', (string) ( $r[ $k ] ?? '' ) );
+		if ( null !== dirs_money( $v ) && ( null === $best || (float) $v < $best[0] ) ) {
+			$best = array( (float) $v, dirs_price_label( $k ) );
+		}
+	}
+	return $best;
+}
+function dirs_price_label( $k ) {
+	foreach ( (array) dirs_cfg( 'prices.groups', array() ) as $rows ) {
+		if ( isset( $rows[ $k ] ) ) {
+			return (string) $rows[ $k ];
+		}
+	}
+	return '';
+}
+/** Card / compare price rows: array( label, html ). One neutral line when nothing is stored. */
+function dirs_price_rows( $r ) {
+	$m = dirs_min_price( $r );
+	if ( $m ) {
+		return array( array( (string) dirs_cfg( 'prices.from_label', 'From' ), esc_html( dirs_money( $m[0] ) ) . ( '' !== $m[1] ? ' <small>(' . esc_html( $m[1] ) . ')</small>' : '' ) ) );
+	}
+	return array( array( 'Prices', esc_html( (string) dirs_cfg( 'copy.no_price', 'see website' ) ) ) );
+}
+/** Venue page price table: group heading => list of array( label, "£45" ). Empty groups left out. */
+function dirs_venue_prices( $r ) {
+	$out = array();
+	foreach ( (array) dirs_cfg( 'prices.groups', array() ) as $g => $rows ) {
+		foreach ( $rows as $k => $label ) {
+			$m = dirs_money( $r[ $k ] ?? '' );
+			if ( $m ) {
+				$out[ $g ][] = array( $label, $m );
+			}
+		}
+	}
+	return $out;
+}

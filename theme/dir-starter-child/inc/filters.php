@@ -1,0 +1,368 @@
+<?php
+/**
+ * Listing filters, all defined in directory-config.php ('filters'). They narrow GeoDirectory's own archive/search
+ * query (no separate results engine), so page counts, cards, map markers and homepage counts all agree.
+ *
+ * URL forms: toggle ?twilight=yes · select ?holes=18 · checks ?type=links,parkland or ?fac[]=driving_range&fac[]=buggy_hire
+ * Built in: ?town=Leeds (city) · ?county=Kent (county column) · ?nation=wales (country)
+ * Sorts:    ?sort_by=az | post_modified_desc | distance_asc | search_best | price_asc (lowest headline price; none last)
+ *
+ * Rules (config 'rule'): category, equals, in, findinset, like, nonempty, yes, price_band, price_max, booking.
+ * A filter on a column that does not exist matches nothing (" AND 0"), so a missing field never breaks a page.
+ */
+defined( 'ABSPATH' ) || exit;
+
+function dirs_filter_defs() {
+	return (array) dirs_cfg( 'filters', array() );
+}
+/** Option key => label for a filter (types for the 'category' rule). */
+function dirs_filter_options( $k ) {
+	$d = dirs_filter_defs()[ $k ] ?? array();
+	if ( 'category' === ( $d['rule'] ?? '' ) ) {
+		return array_map( function ( $x ) { return (string) $x[0]; }, dirs_types() );
+	}
+	$o = array();
+	foreach ( (array) ( $d['options'] ?? array() ) as $ok => $x ) {
+		$o[ (string) $ok ] = is_array( $x ) ? (string) $x[0] : (string) $x;
+	}
+	return $o;
+}
+/** Heading phrase for one active value ("with 18 holes"). */
+function dirs_filter_qual( $k, $v = null ) {
+	$d = dirs_filter_defs()[ $k ] ?? array();
+	if ( null !== $v && isset( $d['options'][ $v ] ) && is_array( $d['options'][ $v ] ) && ! empty( $d['options'][ $v ][2] ) ) {
+		return (string) $d['options'][ $v ][2];
+	}
+	return (string) ( $d['qual'] ?? '' );
+}
+/** Chip label for one active value. */
+function dirs_filter_chip( $k, $v = null ) {
+	$d = dirs_filter_defs()[ $k ] ?? array();
+	if ( null !== $v && 'yes' !== $v ) {
+		return dirs_filter_options( $k )[ $v ] ?? (string) $v;
+	}
+	return (string) ( $d['chip'] ?? ( $d['label'] ?? $k ) );
+}
+function dirs_sort_options( $located, $keyword ) {
+	$o = array();
+	if ( $located ) {
+		$o['distance_asc'] = 'Distance';
+	}
+	if ( $keyword ) {
+		$o['search_best'] = 'Best match';
+	}
+	$o['az'] = 'Name A–Z';
+	if ( dirs_price_cols() ) {
+		$o['price_asc'] = (string) dirs_cfg( 'prices.sort_label', 'Cheapest first' );
+	}
+	$o['post_modified_desc'] = 'Recently updated';
+	return $o;
+}
+
+/** Filters from an args array (the URL, a home tile, an intent). Unknown keys and values are ignored. */
+function dirs_parse_filters( $src ) {
+	$f = array();
+	foreach ( dirs_filter_defs() as $k => $d ) {
+		if ( ! isset( $src[ $k ] ) || '' === $src[ $k ] || array() === $src[ $k ] ) {
+			continue;
+		}
+		$raw = $src[ $k ];
+		$ui  = $d['ui'] ?? 'toggle';
+		if ( 'toggle' === $ui ) {
+			if ( 'yes' === $raw ) {
+				$f[ $k ] = 'yes';
+			}
+		} elseif ( 'select' === $ui ) {
+			$v = is_string( $raw ) || is_numeric( $raw ) ? sanitize_text_field( wp_unslash( (string) $raw ) ) : '';
+			if ( isset( dirs_filter_options( $k )[ $v ] ) ) {
+				$f[ $k ] = $v;
+			}
+		} else { // checks
+			$list = is_array( $raw ) ? wp_unslash( $raw ) : explode( ',', (string) wp_unslash( $raw ) );
+			$list = array_values( array_unique( array_intersect( array_map( 'sanitize_key', $list ), array_map( 'strval', array_keys( dirs_filter_options( $k ) ) ) ) ) );
+			if ( $list ) {
+				$f[ $k ] = $list;
+			}
+		}
+	}
+	foreach ( array( 'town', 'county' ) as $k ) {
+		if ( ! empty( $src[ $k ] ) && is_string( $src[ $k ] ) ) {
+			$f[ $k ] = sanitize_text_field( wp_unslash( $src[ $k ] ) );
+		}
+	}
+	if ( ! empty( $src['nation'] ) && is_string( $src['nation'] ) && isset( dirs_countries()[ sanitize_title( wp_unslash( $src['nation'] ) ) ] ) ) {
+		$f['nation'] = sanitize_title( wp_unslash( $src['nation'] ) );
+	}
+	return $f;
+}
+function dirs_active_filters() {
+	static $f = null;
+	if ( null === $f ) {
+		$f = dirs_parse_filters( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification
+	}
+	return $f;
+}
+/** The filter keys with a value-carrying UI (for "Clear filters" links). */
+function dirs_filter_keys() {
+	return array_keys( dirs_filter_defs() );
+}
+
+add_filter( 'geodir_main_query_posts_where', function ( $where, $query, $post_type ) {
+	if ( 'gd_place' !== $post_type ) {
+		return $where;
+	}
+	$f = dirs_active_filters();
+	return $f ? $where . dirs_filter_sql( $f, dirs_table() ) : $where;
+}, 20, 3 );
+
+/** SQL (" AND ...") for the filters on detail-table alias $t. Shared by results, map points, counts and home tiles. */
+function dirs_filter_sql( $f, $t ) {
+	global $wpdb;
+	$where = '';
+	$defs  = dirs_filter_defs();
+	$col   = function ( $c ) use ( $t ) {
+		return dirs_col( $c ) ? "{$t}.{$c}" : '';
+	};
+	foreach ( $f as $k => $val ) {
+		if ( ! isset( $defs[ $k ] ) ) {
+			continue;
+		}
+		$d    = $defs[ $k ];
+		$rule = $d['rule'] ?? 'equals';
+		$opt  = ( is_string( $val ) && isset( $d['options'][ $val ] ) && is_array( $d['options'][ $val ] ) ) ? $d['options'][ $val ] : null;
+		switch ( $rule ) {
+			case 'category':
+				$or = array();
+				foreach ( (array) $val as $tk ) {
+					$tid = dirs_term_id( (string) ( dirs_types()[ $tk ][1] ?? '' ) );
+					if ( $tid ) {
+						$or[] = $wpdb->prepare( "CONCAT(',', {$t}.post_category, ',') LIKE %s", '%,' . $tid . ',%' );
+					}
+				}
+				$where .= $or ? ' AND (' . implode( ' OR ', $or ) . ')' : ' AND 0';
+				break;
+			case 'equals':
+			case 'in':
+			case 'findinset':
+			case 'like':
+				$c = $col( (string) ( $d['field'] ?? '' ) );
+				if ( '' === $c ) {
+					$where .= ' AND 0';
+					break;
+				}
+				$vals = 'toggle' === ( $d['ui'] ?? '' ) ? (array) ( $d['values'] ?? array( 'yes' ) ) : ( $opt && null !== ( $opt[1] ?? null ) ? (array) $opt[1] : array( (string) $val ) );
+				$or   = array();
+				foreach ( $vals as $v ) {
+					if ( 'findinset' === $rule ) {
+						$or[] = $wpdb->prepare( "FIND_IN_SET(%s, REPLACE({$c}, ' ', ''))", str_replace( ' ', '', (string) $v ) );
+					} elseif ( 'like' === $rule ) {
+						$or[] = $wpdb->prepare( "{$c} LIKE %s", '%' . $wpdb->esc_like( (string) $v ) . '%' );
+					} else {
+						$or[] = $wpdb->prepare( "{$c} = %s", (string) $v );
+					}
+				}
+				$where .= ' AND (' . implode( ' OR ', $or ) . ')';
+				break;
+			case 'nonempty':
+				$c      = $col( (string) ( $d['field'] ?? '' ) );
+				$where .= '' === $c ? ' AND 0' : " AND ({$c} IS NOT NULL AND {$c} <> '' AND {$c} <> '0' AND LOWER({$c}) <> 'no')";
+				break;
+			case 'yes': // checks: each ticked option key is a column that must hold a confirmed 'yes'
+				foreach ( is_array( $val ) ? $val : array( (string) ( $d['field'] ?? $k ) ) as $ck ) {
+					$c      = $col( (string) $ck );
+					$where .= '' === $c ? ' AND 0' : " AND LOWER({$c}) = 'yes'";
+				}
+				break;
+			case 'price_band':
+				$b      = $opt ? (array) $opt[1] : array( 0, 0 );
+				$where .= ' AND ' . dirs_price_min_sql( $t ) . ' BETWEEN ' . (float) $b[0] . ' AND ' . (float) $b[1];
+				break;
+			case 'price_max':
+				$where .= ' AND ' . dirs_price_min_sql( $t ) . ' <= ' . (float) ( $d['max'] ?? 0 );
+				break;
+			case 'booking': // the same vetted links as the "Book online" button
+				$bu    = dirs_field( 'booking_url' );
+				$pairs = array();
+				foreach ( dirs_booking_vetted() as $pid => $url ) {
+					$pairs[] = $wpdb->prepare( '%s', (int) $pid . '|' . $url );
+				}
+				$where .= ( $pairs && dirs_col( $bu ) ) ? " AND CONCAT({$t}.post_id, '|', {$t}.{$bu}) IN (" . implode( ',', $pairs ) . ')' : ' AND 0';
+				break;
+		}
+	}
+	if ( isset( $f['town'] ) ) {
+		$where .= $wpdb->prepare( " AND {$t}.city = %s", $f['town'] );
+	}
+	if ( isset( $f['county'] ) ) {
+		$where .= $wpdb->prepare( ' AND ' . $t . '.' . ( dirs_col( 'county' ) ? 'county' : 'region' ) . ' = %s', $f['county'] );
+	}
+	if ( isset( $f['nation'] ) ) {
+		$where .= $wpdb->prepare( " AND {$t}.country = %s", dirs_countries()[ $f['nation'] ] );
+	}
+	return $where;
+}
+
+/**
+ * Server-side geocoding for ?snear= without coordinates (no-JS searches, shared links, typed postcodes).
+ * postcodes.io: full postcode, outcode, or an exact place name (city/town/village). Results are cached in an option
+ * (30 days; failures 1 day), so each place is looked up once.
+ * Returns array( lat, lon, label ) or null.
+ */
+function dirs_geocode( $q ) {
+	$q   = trim( preg_replace( '/\s+/', ' ', (string) $q ) );
+	$key = strtoupper( $q );
+	if ( '' === $q || mb_strlen( $q ) > 60 ) {
+		return null;
+	}
+	// 1.5.48 SEARCH-UPGRADE: postcodes (full, partial or outward) come from the local sector/district table, never postcodes.io.
+	if ( function_exists( 'dirs_pc_parse' ) && dirs_pc_parse( $q ) ) {
+		return dirs_pc_locate( $q );
+	}
+	$cache = get_option( 'dirs_geocode_cache', array() );
+	if ( isset( $cache[ $key ] ) && ( time() - $cache[ $key ]['t'] ) < ( $cache[ $key ]['r'] ? 30 : 1 ) * DAY_IN_SECONDS ) {
+		return $cache[ $key ]['r'];
+	}
+	$get = function ( $path ) {
+		$res = wp_remote_get( 'https://api.postcodes.io/' . $path, array( 'timeout' => 5, 'user-agent' => dirs_user_agent() ) );
+		if ( is_wp_error( $res ) ) {
+			return false; // network error: not cached
+		}
+		$j = json_decode( wp_remote_retrieve_body( $res ), true );
+		return 200 === (int) wp_remote_retrieve_response_code( $res ) && ! empty( $j['result'] ) ? $j['result'] : null;
+	};
+	$r   = null;
+	$err = false;
+	if ( preg_match( '/^([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})$/i', $q, $m ) ) {
+		$j = $get( 'postcodes/' . rawurlencode( strtoupper( $m[1] . $m[2] ) ) );
+		$err = false === $j;
+		if ( $j && isset( $j['latitude'] ) ) {
+			$r = array( (float) $j['latitude'], (float) $j['longitude'], $j['postcode'] );
+		}
+	} elseif ( preg_match( '/^[A-Z]{1,2}\d[A-Z\d]?$/i', $q ) ) {
+		$j = $get( 'outcodes/' . rawurlencode( strtoupper( $q ) ) );
+		$err = false === $j;
+		if ( $j && isset( $j['latitude'] ) ) {
+			$r = array( (float) $j['latitude'], (float) $j['longitude'], $j['outcode'] );
+		}
+	} elseif ( preg_match( '/^[\p{L} .\'’-]{2,}$/u', $q ) ) {
+		$j = $get( 'places?limit=20&q=' . rawurlencode( $q ) );
+		$err = false === $j;
+		$rank = array( 'City' => 1, 'Town' => 2, 'Village' => 3, 'Suburban Area' => 4, 'Hamlet' => 5, 'Other Settlement' => 6 );
+		$best = null;
+		foreach ( (array) $j as $p ) {
+			if ( 0 !== strcasecmp( $p['name_1'] ?? '', $q ) || ! isset( $rank[ $p['local_type'] ?? '' ] ) ) {
+				continue; // exact name only; no guessing from partial matches
+			}
+			if ( ! $best || $rank[ $p['local_type'] ] < $rank[ $best['local_type'] ] ) {
+				$best = $p;
+			}
+		}
+		if ( $best ) {
+			$r = array( (float) $best['latitude'], (float) $best['longitude'], $best['name_1'] );
+		}
+	}
+	if ( ! $err ) {
+		$cache[ $key ] = array( 't' => time(), 'r' => $r );
+		if ( count( $cache ) > 2000 ) {
+			$cache = array_slice( $cache, -1500, null, true );
+		}
+		update_option( 'dirs_geocode_cache', $cache, false );
+	}
+	return $r;
+}
+
+/** Only allow known sort keys; default to name A–Z when there is no location or keyword. */
+add_action( 'parse_request', function ( $wp ) {
+	if ( isset( $_REQUEST['sort_by'] ) ) {
+		$ok = array( 'az', 'post_modified_desc', 'distance_asc', 'search_best', 'price_asc' );
+		if ( ! in_array( $_REQUEST['sort_by'], $ok, true ) ) {
+			unset( $_REQUEST['sort_by'], $_GET['sort_by'] );
+		}
+	}
+	$GLOBALS['dirs_geo_fail'] = '';
+	if ( isset( $_REQUEST['geodir_search'] ) ) {
+		// Typed intent ("links near leeds", "cheap golf with buggy hire"): place + filters + leftover words.
+		if ( function_exists( 'dirs_sp_apply_intent' ) ) {
+			dirs_sp_apply_intent( $wp );
+		}
+		// A postcode typed into the keyword box (no JavaScript): search near it instead.
+		$sq = trim( (string) wp_unslash( $_REQUEST['s'] ?? '' ) );
+		// 1.5.48: also a partial postcode ("OX29 7", "OX29 7XX").
+		if ( '' !== $sq && empty( $_REQUEST['snear'] ) && ( function_exists( 'dirs_pc_parse' ) ? dirs_pc_parse( $sq ) : preg_match( '/^[A-Z]{1,2}\d[A-Z\d]?(?:\s*\d[A-Z]{2})?$/i', $sq ) ) ) {
+			$_REQUEST['snear'] = $_GET['snear'] = $sq;
+			$_REQUEST['s']     = $_GET['s'] = '';
+			if ( isset( $wp->query_vars['s'] ) ) {
+				$wp->query_vars['s'] = '';
+			}
+		}
+		$near = trim( sanitize_text_field( wp_unslash( $_REQUEST['snear'] ?? '' ) ) );
+		if ( '' !== $near && ( empty( $_REQUEST['sgeo_lat'] ) || empty( $_REQUEST['sgeo_lon'] ) ) ) {
+			$g = dirs_geocode( $near );
+			if ( $g ) {
+				$_REQUEST['sgeo_lat'] = $_GET['sgeo_lat'] = (string) round( $g[0], 5 );
+				$_REQUEST['sgeo_lon'] = $_GET['sgeo_lon'] = (string) round( $g[1], 5 );
+				$_REQUEST['snear']    = $_GET['snear'] = $g[2];
+				if ( empty( $_REQUEST['dist'] ) ) {
+					$_REQUEST['dist'] = $_GET['dist'] = '25';
+				}
+				// GeoDirectory reads these through get_query_var() too, and WP has already parsed the query vars.
+				foreach ( array( 'sgeo_lat', 'sgeo_lon', 'snear', 'dist' ) as $qv ) {
+					$wp->query_vars[ $qv ] = $_REQUEST[ $qv ];
+				}
+			} else {
+				$GLOBALS['dirs_geo_fail'] = $near;
+				unset( $_REQUEST['snear'], $_GET['snear'] ); // show all venues rather than an unfiltered "near" page
+			}
+		}
+	}
+	$located = ! empty( $_REQUEST['sgeo_lat'] ) && ! empty( $_REQUEST['sgeo_lon'] );
+	if ( $located && empty( $_REQUEST['sort_by'] ) ) {
+		$_REQUEST['sort_by'] = 'distance_asc';
+	}
+	$keyword = isset( $_REQUEST['s'] ) && '' !== trim( (string) $_REQUEST['s'] );
+	if ( empty( $_REQUEST['sort_by'] ) && ! $located && ! $keyword ) {
+		$_REQUEST['sort_by'] = 'az'; // read by GeoDirectory's posts_orderby
+	}
+}, 1 );
+
+/**
+ * A location or keyword typed onto the /places/ archive URL (e.g. /places/?snear=DN9+3NT or ?s=DN9 3NT)
+ * is sent to the GeoDirectory search page, which is where the postcode/radius search runs.
+ */
+add_action( 'template_redirect', function () {
+	if ( is_admin() || ! is_post_type_archive( 'gd_place' ) || is_tax() ) {
+		return;
+	}
+	$near = isset( $_GET['snear'] ) ? trim( wp_unslash( $_GET['snear'] ) ) : '';
+	$s    = isset( $_GET['s'] ) ? trim( wp_unslash( $_GET['s'] ) ) : '';
+	if ( '' === $near && '' === $s ) {
+		return;
+	}
+	$args = array_map( 'wp_unslash', $_GET );
+	$args['stype']          = 'gd_place';
+	$args['geodir_search']  = 1;
+	if ( ! isset( $args['s'] ) ) {
+		$args['s'] = '';
+	}
+	wp_safe_redirect( add_query_arg( array_map( 'rawurlencode_deep', $args ), home_url( '/search/' ) ), 302 );
+	exit;
+}, 1 );
+
+/**
+ * Cheapest-first sort (?sort_by=price_asc): lowest headline price (config prices.headline); listings without a price stay
+ * in the list, after the priced ones, A–Z. Runs after GeoDirectory's own ordering and replaces it.
+ */
+function dirs_price_sort_orderby( $orderby, $q ) {
+	if ( is_admin() || ! $q->is_main_query() || 'price_asc' !== sanitize_key( $_GET['sort_by'] ?? '' ) ) { // phpcs:ignore
+		return $orderby;
+	}
+	global $wpdb;
+	$min = dirs_price_min_sql( dirs_table() );
+	return "({$min} >= 999999) ASC, {$min} ASC, {$wpdb->posts}.post_title ASC";
+}
+// GeoDirectory's pre_get_posts calls remove_all_filters( 'posts_orderby' ), so attach after it has set up its own.
+add_action( 'geodir_after_pre_get_posts', function ( $q ) {
+	if ( ! has_filter( 'posts_orderby', 'dirs_price_sort_orderby' ) ) {
+		add_filter( 'posts_orderby', 'dirs_price_sort_orderby', 50, 2 );
+	}
+} );

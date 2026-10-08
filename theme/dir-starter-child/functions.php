@@ -1,0 +1,212 @@
+<?php
+/**
+ * Directory Starter – BlockStrap child theme for GeoDirectory directory sites.
+ *
+ * Everything site-specific (names, nouns, fields, filters, types, search words, credits) is in
+ * directory-config.php; read README.md at the repo root before changing anything here.
+ *
+ * - Site header (all pages) and homepage sections are server-rendered blocks (dirs/*).
+ * - Homepage data (counts, recent listings, county/town lists, map points) comes live from
+ *   published gd_place posts; see inc/data.php.
+ * - Listing filters (?type=links, ?fac=driving_range, ?town=Name...) are defined in the config
+ *   and applied to GeoDirectory's own result pages (inc/filters.php), so counts and pages match.
+ */
+defined( 'ABSPATH' ) || exit;
+
+define( 'DIRS_VER', '0.1.0' );
+define( 'DIRS_DIR', get_stylesheet_directory() );
+define( 'DIRS_URI', get_stylesheet_directory_uri() );
+
+require_once DIRS_DIR . '/inc/config.php'; // directory-config.php loader: dirs_cfg(), dirs_n(), dirs_field()...
+require_once DIRS_DIR . '/inc/speed.php'; // .min assets, lean pages
+require_once DIRS_DIR . '/inc/data.php';
+require_once DIRS_DIR . '/inc/render.php';
+require_once DIRS_DIR . '/inc/filters.php';
+require_once DIRS_DIR . '/inc/seo.php';
+require_once DIRS_DIR . '/inc/sitemap.php';
+require_once DIRS_DIR . '/inc/listings.php';
+require_once DIRS_DIR . '/inc/location.php';
+require_once DIRS_DIR . '/inc/notes.php';
+require_once DIRS_DIR . '/inc/venue.php';
+require_once DIRS_DIR . '/inc/clubs.php';
+require_once DIRS_DIR . '/inc/booking.php';
+require_once DIRS_DIR . '/inc/weather.php'; // weather box + status badges
+require_once DIRS_DIR . '/inc/account.php';
+require_once DIRS_DIR . '/inc/reports.php';
+require_once DIRS_DIR . '/inc/search.php';
+require_once DIRS_DIR . '/inc/club-search.php';
+require_once DIRS_DIR . '/inc/search-plus.php'; // sub-unit names, postcodes, typos, intent
+require_once DIRS_DIR . '/inc/venue-tools.php'; // last checked, save, compare, share, directions
+require_once DIRS_DIR . '/inc/privacy.php';
+require_once DIRS_DIR . '/inc/favicon.php';
+
+/** Icon helper: inline SVG from inc/icons.php */
+function dirs_icon( $name ) {
+	static $icons = null;
+	if ( null === $icons ) {
+		$icons = include DIRS_DIR . '/inc/icons.php';
+	}
+	return isset( $icons[ $name ] ) ? $icons[ $name ] : ( '' !== (string) $name ? $icons['pin'] : '' );
+}
+
+/** Styles and scripts */
+add_action( 'wp_enqueue_scripts', function () {
+	list( $cu, $cv ) = dirs_asset( 'assets/css/dirs.css' );
+	wp_enqueue_style( 'dirs', $cu, array(), $cv );
+	dirs_enqueue_js( 'dirs', 'assets/js/dirs.js' );
+	wp_localize_script( 'dirs', 'DIRS', array(
+		'searchUrl' => dirs_search_url(),
+		'pointsUrl' => rest_url( 'dirs/v1/points' ),
+		'countUrl'  => rest_url( 'dirs/v1/count' ),
+		'vendor'    => DIRS_URI . '/assets/vendor/',
+		'ver'       => DIRS_VER,
+		'saved'     => home_url( '/saved/' ),
+		'compare'   => home_url( '/compare/' ),
+		'one'       => dirs_n( 'one' ),
+		'many'      => dirs_n( 'many' ),
+	) );
+}, 20 );
+
+/** Preload the two fonts and, on the homepage, the hero image */
+add_action( 'wp_head', function () {
+	// listings.js (deferred) hides the no-JS "Apply" button; flag JS before first paint so the filter pills don't shift (CLS).
+	// On every page, so the Save / Compare buttons (JavaScript only) show without a jump.
+	echo "<script>document.documentElement.classList.add('ds-js')</script>\n";
+	// Tried preloading only Nunito, but Baloo 2 (every page's H1) then swapped in late and moved the layout
+	// (Lighthouse CLS 0.05 on venue pages). Both files are small Latin subsets (38 KB + 16 KB), so both stay preloaded.
+	foreach ( array( 'nunito-400-900.woff2', 'baloo2-800.woff2' ) as $f ) {
+		printf( '<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' . "\n", esc_url( DIRS_URI . '/assets/fonts/' . $f ) );
+	}
+	if ( is_front_page() && is_readable( DIRS_DIR . '/assets/img/hero.webp' ) ) {
+		printf( '<link rel="preload" as="image" href="%s" fetchpriority="high">' . "\n", esc_url( DIRS_URI . '/assets/img/hero.webp' ) );
+	}
+}, 2 );
+
+/** Server-rendered blocks (header, footer, homepage sections) */
+add_action( 'init', function () {
+	$blocks = array(
+		'site-header' => 'dirs_render_header',
+		'site-footer' => 'dirs_render_footer',
+		'home-hero'   => 'dirs_render_home_hero',
+		'home-types'  => 'dirs_render_home_types',
+		'home-map'    => 'dirs_render_home_map',
+		'home-recent' => 'dirs_render_home_recent',
+		'home-places' => 'dirs_render_home_places',
+		'listings'    => 'dirs_render_listings',
+		'location'    => 'dirs_render_location',
+		'venue'       => 'dirs_render_venue',
+	);
+	foreach ( $blocks as $name => $cb ) {
+		register_block_type( 'dirs/' . $name, array(
+			'render_callback' => function () use ( $cb ) { return call_user_func( $cb ); },
+			'supports'        => array( 'html' => false ),
+		) );
+	}
+} );
+
+/** Editor: show the server-rendered output instead of "unsupported block" */
+add_action( 'enqueue_block_editor_assets', function () {
+	wp_enqueue_script( 'dirs-editor', DIRS_URI . '/assets/js/editor.js', array( 'wp-blocks', 'wp-element', 'wp-server-side-render' ), DIRS_VER, true );
+} );
+
+/** REST: all listing map points (cached) */
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'dirs/v1', '/points', array(
+		'methods'             => 'GET',
+		'permission_callback' => '__return_true',
+		'callback'            => function ( $req ) {
+			// Same filters as the listing pages (config 'filters', plus town, county, nation), plus term, lat/lon/dist.
+			$r = new WP_REST_Response( dirs_map_points_filtered( $req ) );
+			$r->header( 'Cache-Control', 'public, max-age=3600' );
+			return $r;
+		},
+	) );
+	register_rest_route( 'dirs/v1', '/count', array(
+		'methods'             => 'GET',
+		'permission_callback' => '__return_true',
+		'callback'            => function ( $req ) {
+			$r = new WP_REST_Response( array( 'n' => dirs_filtered_count( $req ) ) );
+			$r->header( 'Cache-Control', 'public, max-age=600' );
+			return $r;
+		},
+	) );
+} );
+
+/** Clear cached homepage data when a listing changes */
+foreach ( array( 'save_post_gd_place', 'deleted_post', 'trashed_post', 'untrashed_post' ) as $hook ) {
+	add_action( $hook, 'dirs_flush_cache' );
+}
+
+/** Hide the empty "Uncategorized" category on the front end */
+add_filter( 'get_terms_args', function ( $args, $taxonomies ) {
+	static $busy = false;
+	if ( $busy || is_admin() || ! in_array( 'gd_placecategory', (array) $taxonomies, true ) ) {
+		return $args;
+	}
+	$busy = true; // get_term_by() runs get_terms() again; avoid recursion
+	$u    = get_term_by( 'slug', 'uncategorized', 'gd_placecategory' );
+	$busy = false;
+	if ( $u && empty( $args['include'] ) ) {
+		$ex              = $args['exclude'] ?? array();
+		$ex              = is_array( $ex ) ? $ex : wp_parse_id_list( $ex );
+		$args['exclude'] = array_merge( $ex, array( (int) $u->term_id ) );
+	}
+	return $args;
+}, 10, 2 );
+
+/**
+ * Front-end trimming:
+ * - Font Awesome CDN stylesheet is not loaded on the front end; the few GeoDirectory icons it drew
+ *   (review stars, clock, spinner, ellipsis, info) are inline-SVG CSS masks in dirs.css (self-hosted subset).
+ * - WordPress emoji script/styles removed (the site uses no emoji images).
+ * - jquery-migrate dropped on the front end (GeoDirectory and Bootstrap scripts run without it; checked in headless Chrome).
+ */
+add_action( 'wp_enqueue_scripts', function () {
+	wp_dequeue_style( 'font-awesome' );
+	wp_deregister_style( 'font-awesome' );
+}, 9999 );
+add_action( 'wp_print_styles', function () {
+	if ( ! is_admin() ) {
+		wp_dequeue_style( 'font-awesome' );
+	}
+}, 9999 );
+add_filter( 'wp_resource_hints', function ( $urls, $type ) {
+	if ( 'dns-prefetch' === $type && ! is_admin() ) {
+		$urls = array_values( array_filter( $urls, function ( $u ) { return false === strpos( is_array( $u ) ? ( $u['href'] ?? '' ) : $u, 'fontawesome' ); } ) );
+	}
+	return $urls;
+}, 10, 2 );
+add_action( 'init', function () {
+	/* Drop unused discovery / feed / shortlink tags (REST API stays enabled). */
+	remove_action( 'wp_head', 'feed_links', 2 );
+	remove_action( 'wp_head', 'feed_links_extra', 3 );
+	remove_action( 'wp_head', 'rsd_link' );
+	remove_action( 'wp_head', 'wlwmanifest_link' );
+	remove_action( 'wp_head', 'wp_shortlink_wp_head' );
+	remove_action( 'wp_head', 'wp_oembed_add_discovery_links' );
+	remove_action( 'wp_head', 'rest_output_link_wp_head' );
+	remove_action( 'template_redirect', 'rest_output_link_header', 11 );
+	remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+	remove_action( 'wp_print_styles', 'print_emoji_styles' );
+	remove_action( 'admin_print_scripts', 'print_emoji_detection_script' );
+	remove_action( 'admin_print_styles', 'print_emoji_styles' );
+	remove_filter( 'the_content_feed', 'wp_staticize_emoji' );
+	remove_filter( 'comment_text_rss', 'wp_staticize_emoji' );
+	remove_filter( 'wp_mail', 'wp_staticize_emoji_for_email' );
+	remove_action( 'wp_enqueue_scripts', 'wp_enqueue_emoji_styles' );
+	add_filter( 'emoji_svg_url', '__return_false' );
+} );
+add_action( 'wp_default_scripts', function ( $scripts ) {
+	if ( ! is_admin() && isset( $scripts->registered['jquery'] ) ) {
+		$scripts->registered['jquery']->deps = array_diff( $scripts->registered['jquery']->deps, array( 'jquery-migrate' ) );
+	}
+} );
+
+/** Sentence case for GeoDirectory's review headings/buttons (plugin strings, changed on output only). */
+add_filter( 'gettext', function ( $t, $text, $domain ) {
+	if ( is_admin() || 'geodirectory' !== $domain ) {
+		return $t;
+	}
+	$map = array( 'Leave a Review.' => 'Leave a review', 'Leave a Reply' => 'Leave a reply', 'Post Review' => 'Post review', 'Leave a Review' => 'Leave a review' );
+	return $map[ $text ] ?? $t;
+}, 10, 3 );

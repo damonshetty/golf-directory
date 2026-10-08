@@ -1,0 +1,706 @@
+<?php
+/**
+ * Listing detail page (single gd_place): data, SEO (title, description, JSON-LD) and the dirs/venue block.
+ * Only stored facts are shown. Admin-only fields (research notes, pin source, source URLs) are never printed;
+ * pin_source only decides whether directions are offered.
+ * Sections, chips, facts and On-site rows come from directory-config.php ('venue', 'prices', 'status').
+ */
+defined( 'ABSPATH' ) || exit;
+
+function dirs_is_venue() {
+	return is_singular( 'gd_place' );
+}
+
+function dirs_venue_row( $id = 0 ) {
+	static $cache = array();
+	global $wpdb;
+	$id = $id ? (int) $id : (int) get_queried_object_id();
+	if ( ! isset( $cache[ $id ] ) ) {
+		$cache[ $id ] = $wpdb->get_row( $wpdb->prepare( 'SELECT d.*, p.post_content, p.post_title AS title, p.post_status AS pstatus FROM ' . dirs_table() . " d JOIN {$wpdb->posts} p ON p.ID = d.post_id WHERE d.post_id = %d", $id ), ARRAY_A );
+	}
+	return $cache[ $id ];
+}
+
+/**
+ * Format-only URL check for links we print. Do NOT use wp_http_validate_url() here: it does a live DNS lookup and
+ * rejects hosts that resolve to private/reserved IPs, so behind a proxy or fake-IP DNS it fails for every listing and
+ * hides every website link (and costs a DNS lookup per link per page view). We never fetch these URLs.
+ */
+function dirs_url_ok( $u ) {
+	$u = trim( (string) $u );
+	if ( '' === $u || strlen( $u ) > 2000 || ! preg_match( '#^https?://#i', $u ) || preg_match( '/\s/', $u ) ) {
+		return false;
+	}
+	$h = wp_parse_url( $u, PHP_URL_HOST );
+	return is_string( $h ) && (bool) preg_match( '/^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i', $h );
+}
+
+function dirs_has( $v ) {
+	return null !== $v && '' !== trim( (string) $v );
+}
+function dirs_date( $s ) {
+	$t = strtotime( (string) $s );
+	return $t ? wp_date( 'j M Y', $t, wp_timezone() ) : '';
+}
+/** "official website" when the stored source is the listing's own site (source_type field, optional). */
+function dirs_venue_source( $r ) {
+	$st = (string) ( $r['source_type'] ?? '' );
+	return 0 === strpos( $st, 'official' ) ? 'official website' : '';
+}
+function dirs_domain( $url ) {
+	$h = wp_parse_url( (string) $url, PHP_URL_HOST );
+	return $h ? preg_replace( '/^www\./', '', strtolower( $h ) ) : '';
+}
+/** Named sub-units (courses, lakes, pitches): one per line, ';' or ',' separated. */
+function dirs_subunits( $r ) {
+	$raw = dirs_v( $r, 'subunits' );
+	return '' === $raw ? array() : array_values( array_filter( array_map( 'trim', preg_split( '/[\n;]+|,(?![^()]*\))/', $raw ) ) ) );
+}
+
+/* ---------- closures ---------- */
+/** Sentences from stored text that report a closure (quoted as stored, never rewritten). */
+function dirs_venue_closures( $r ) {
+	$full = (string) dirs_cfg( 'closures.full', '' );
+	$part = (string) dirs_cfg( 'closures.partial', '' );
+	$out  = array();
+	foreach ( array( 'post_content', dirs_field( 'price_notes' ), dirs_field( 'open_hours' ) ) as $k ) {
+		if ( '' === $k || ! isset( $r[ $k ] ) ) {
+			continue;
+		}
+		foreach ( preg_split( '/(?<=[.;!])\s+/u', wp_strip_all_tags( (string) $r[ $k ] ) ) as $s ) {
+			$s = trim( $s );
+			if ( '' === $s ) {
+				continue;
+			}
+			if ( '' !== $full && preg_match( '~' . $full . '~i', $s ) ) {
+				$out[] = array( rtrim( $s, ';' ), 'full' );
+			} elseif ( '' !== $part && preg_match( '~' . $part . '~i', $s ) ) {
+				$out[] = array( rtrim( $s, ';' ), 'partial' );
+			}
+		}
+	}
+	return $out;
+}
+/**
+ * Closure summary: scope 'full' (whole listing closed) or 'partial'; chip text; the stored sentences; from = Y-m-d when
+ * the notice gives a start date, else the last-checked date for full closures. null when no closure is stored.
+ */
+function dirs_closure_info( $r ) {
+	static $cache = array();
+	$key = (int) ( $r['post_id'] ?? 0 );
+	if ( $key && array_key_exists( $key, $cache ) ) {
+		return $cache[ $key ];
+	}
+	$sent = dirs_venue_closures( $r );
+	$info = null;
+	if ( $sent ) {
+		$full = in_array( 'full', array_column( $sent, 1 ), true );
+		$text = implode( ' ', array_column( $sent, 0 ) );
+		$from = '';
+		if ( preg_match( '/\bfrom\s+(\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+20\d\d)/i', $text, $dm ) ) {
+			$t    = strtotime( $dm[1] );
+			$from = $t ? gmdate( 'Y-m-d', $t ) : '';
+		}
+		if ( ! $from && $full && preg_match( '/^\d{4}-\d\d-\d\d/', dirs_v( $r, 'last_checked' ) ) ) {
+			$from = substr( dirs_v( $r, 'last_checked' ), 0, 10 );
+		}
+		$chip = $full ? ( preg_match( '/permanently/i', $text ) ? 'Permanently closed' : 'Closed' ) : 'Partly closed';
+		$info = array( 'scope' => $full ? 'full' : 'partial', 'chip' => $chip, 'sentences' => array_values( array_unique( array_column( $sent, 0 ) ) ), 'from' => $from );
+	}
+	if ( $key ) {
+		$cache[ $key ] = $info;
+	}
+	return $info;
+}
+function dirs_closure_lc( $chip ) {
+	return lcfirst( $chip );
+}
+/** Red closure chip for cards and the venue header ('' when no closure). */
+function dirs_closure_chip( $r ) {
+	$ci = dirs_closure_info( $r );
+	return $ci ? '<span class="ds-chip x">' . dirs_icon( 'close' ) . esc_html( $ci['chip'] ) . '</span>' : '';
+}
+
+function dirs_venue_nearby( $r, $n = 4 ) {
+	global $wpdb;
+	if ( ! is_numeric( $r['latitude'] ) ) {
+		return array();
+	}
+	$la  = (float) $r['latitude'];
+	$lo  = (float) $r['longitude'];
+	$sql = $wpdb->prepare(
+		'SELECT d.*, p.post_content, ( 3958.8 * 2 * ASIN( SQRT( POWER( SIN( RADIANS( d.latitude - %f ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( d.latitude ) ) * POWER( SIN( RADIANS( d.longitude - %f ) / 2 ), 2 ) ) ) ) AS mi FROM ' . dirs_join() . ' WHERE d.post_id <> %d AND d.latitude <> \'\' ORDER BY mi ASC LIMIT %d',
+		$la, $la, $lo, (int) $r['post_id'], $n
+	);
+	return $wpdb->get_results( $sql, ARRAY_A );
+}
+
+function dirs_directions_url( $r ) {
+	// 1.5.51: only to a confirmed pin (official map / official postcode / grid ref ...); none for approximate OSM pins.
+	// dirs.js swaps this for maps.apple.com on Apple devices.
+	if ( ! dirs_pin_confirmed( $r ) ) {
+		return '';
+	}
+	$dest = round( (float) $r['latitude'], 6 ) . ',' . round( (float) $r['longitude'], 6 );
+	return 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode( $dest );
+}
+function dirs_tel( $p ) {
+	$d = preg_replace( '/[^\d+]/', '', (string) $p );
+	return strlen( $d ) >= 9 ? 'tel:' . $d : '';
+}
+
+/** UK phone number in the usual spaced format ("07700 900123", "0121 496 0000", "020 7946 0000", "01632 960123"; Ofcom drama numbers); anything else as stored. */
+function dirs_phone_display( $p ) {
+	$raw = trim( (string) $p );
+	$d   = preg_replace( '/\D/', '', preg_replace( '/^\s*\+44\s*\(?0?\)?/', '0', $raw ) );
+	if ( ! preg_match( '/^[\d\s()+-]+$/', $raw ) || 11 !== strlen( $d ) || '0' !== $d[0] ) {
+		return $raw;
+	}
+	if ( preg_match( '/^(02\d)(\d{4})(\d{4})$/', $d, $m ) || preg_match( '/^(01\d1|011\d|0[389]\d\d)(\d{3})(\d{4})$/', $d, $m ) ) {
+		return $m[1] . ' ' . $m[2] . ' ' . $m[3];
+	}
+	return substr( $d, 0, 5 ) . ' ' . substr( $d, 5 ); // mobiles (07) and 5-digit area codes
+}
+
+/* ---------- SEO ---------- */
+function dirs_venue_title() {
+	$r = dirs_venue_row();
+	return $r ? dirs_venue_title_for( $r ) : '';
+}
+
+/**
+ * <title>: "{Name}, {town} | {one key fact}", plus " | {site}" only when it all fits in 60 characters.
+ * Key fact, first that applies: closure, "{from label} £x", access label, else "Prices, visitors and map".
+ * Over 60: drop the site name, then the town; a closure is never dropped.
+ */
+function dirs_venue_title_for( $r ) {
+	$name   = html_entity_decode( $r['title'] ?? $r['post_title'] ?? '', ENT_QUOTES );
+	$parts  = array_values( array_filter( array_map( 'trim', explode( ',', (string) ( $r['city'] ?? '' ) ) ), 'strlen' ) );
+	$town   = $parts ? end( $parts ) : '';
+	$head   = $name . ( '' !== $town && false === stripos( $name, $town ) ? ', ' . $town : '' );
+	$status = false;
+	$ci     = dirs_closure_info( $r );
+	$mp     = dirs_min_price( $r );
+	if ( $ci ) {
+		$fact   = $ci['chip'];
+		$status = true;
+	} elseif ( $mp ) {
+		$fact = dirs_cfg( 'prices.from_label', 'From' ) . ' ' . dirs_money( $mp[0] );
+	} elseif ( '' !== dirs_book( $r ) ) {
+		$fact = dirs_book( $r );
+	} else {
+		$fact = 'Prices, details and map';
+	}
+	foreach ( array( $head . ' | ' . $fact . ' | ' . dirs_site_name(), $head . ' | ' . $fact, $name . ' | ' . $fact ) as $t ) {
+		if ( mb_strlen( $t ) <= 60 ) {
+			return $t;
+		}
+	}
+	if ( $status ) {
+		return $name . ' | ' . $fact;
+	}
+	return mb_strlen( $head ) <= 60 ? $head : $name;
+}
+
+function dirs_venue_description() {
+	$r = dirs_venue_row();
+	if ( ! $r ) {
+		return '';
+	}
+	$name  = html_entity_decode( $r['title'], ENT_QUOTES );
+	$where = dirs_place_line( $r );
+	$kind  = implode( ', ', array_filter( array( dirs_vtype( $r ), lcfirst( dirs_book( $r ) ) ) ) );
+	$s     = $name . ( $where ? ', ' . $where : '' ) . ( $kind ? ': ' . $kind . '.' : '.' );
+	$ci    = dirs_closure_info( $r );
+	if ( $ci ) {
+		$s = $name . ( $where ? ', ' . $where : '' ) . ': ' . dirs_closure_lc( $ci['chip'] ) . '. Check the ' . dirs_n( 'one' ) . '’s website before you travel.';
+	}
+	$mp = dirs_min_price( $r );
+	if ( $mp ) {
+		$s .= ' ' . dirs_cfg( 'prices.from_label', 'From' ) . ' ' . dirs_money( $mp[0] ) . ( '' !== $mp[1] ? ' (' . $mp[1] . ')' : '' ) . '.';
+	}
+	foreach ( (array) dirs_cfg( 'venue.strip', array() ) as $f => $fmt ) {
+		if ( dirs_has( $r[ $f ] ?? '' ) ) {
+			$s .= ' ' . sprintf( $fmt, trim( (string) $r[ $f ] ) ) . '.';
+		}
+	}
+	$yes = array();
+	foreach ( (array) dirs_cfg( 'venue.onsite', array() ) as $f => $lab ) {
+		if ( 'yes' === strtolower( trim( (string) ( $r[ $f ] ?? '' ) ) ) ) {
+			$yes[] = strtolower( $lab );
+		}
+	}
+	if ( $yes ) {
+		$s .= ' ' . dirs_ucfirst( implode( ', ', array_slice( $yes, 0, 4 ) ) ) . '.';
+	}
+	if ( mb_strlen( $s ) > 230 ) {
+		$s = preg_replace( '/[,;]?\s+\S*$/u', '', mb_substr( $s, 0, 227 ) ) . '…';
+	}
+	return $s;
+}
+
+function dirs_venue_crumbs( $r ) {
+	$c     = array( array( 'Home', home_url( '/' ) ), array( dirs_n( 'Many' ), dirs_places_url() ) );
+	$first = array_values( dirs_countries() )[0] ?? '';
+	if ( dirs_has( $r['country'] ?? '' ) && $first !== $r['country'] ) {
+		$c[] = array( $r['country'], dirs_country_url( $r['country'] ) );
+	}
+	$cty = (string) ( $r['county'] ?? ( $r['region'] ?? '' ) );
+	if ( dirs_has( $cty ) ) {
+		$c[] = array( $cty, dirs_county_url( $cty, $r['country'] ?? '' ) );
+	}
+	$c[] = array( html_entity_decode( $r['title'] ?? $r['post_title'] ?? '', ENT_QUOTES ), get_permalink( $r['post_id'] ) );
+	return $c;
+}
+
+/**
+ * schema.org openingHours only when the stored text is one clean weekly rule, e.g. "Mon-Sun 8am-7.30pm",
+ * "Mon-Sat 8am-5pm; Sun 7am-5pm", "7am-7pm daily". Anything with seasons, dusk, exceptions or notes returns ''.
+ */
+function dirs_opening_hours_ld( $txt ) {
+	$txt = trim( (string) $txt );
+	if ( '' === $txt || preg_match( '/dusk|dawn|sun(?:rise|set)|dark|summer|winter|season|close|except|gate|café|cafe|shop|\(|[A-Z][a-z]{2}\s*[-–]\s*(?:Oct|Sep|Mar|Apr)/i', $txt ) ) {
+		return '';
+	}
+	$days = array( 'mon' => 'Mo', 'tue' => 'Tu', 'wed' => 'We', 'thu' => 'Th', 'fri' => 'Fr', 'sat' => 'Sa', 'sun' => 'Su' );
+	$time = function ( $t ) {
+		if ( ! preg_match( '/^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?$/i', trim( $t ), $m ) ) {
+			return null;
+		}
+		$h = (int) $m[1];
+		$i = isset( $m[2] ) && '' !== $m[2] ? (int) $m[2] : 0;
+		$ap = strtolower( $m[3] ?? '' );
+		if ( '' === $ap && ! isset( $m[2] ) ) {
+			return null; // bare "7" is not clean
+		}
+		if ( 'pm' === $ap && $h < 12 ) {
+			$h += 12;
+		} elseif ( 'am' === $ap && 12 === $h ) {
+			$h = 0;
+		}
+		return ( $h > 23 || $i > 59 ) ? null : sprintf( '%02d:%02d', $h, $i );
+	};
+	$out = array();
+	foreach ( array_map( 'trim', explode( ';', $txt ) ) as $part ) {
+		if ( preg_match( '/^(?:(mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*[-–]\s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*|(mon|tue|wed|thu|fri|sat|sun)[a-z]*)\s+(\S+)\s*[-–]\s*(\S+)$/i', $part, $m ) ) {
+			$d = '' !== $m[1] ? $days[ strtolower( $m[1] ) ] . '-' . $days[ strtolower( $m[2] ) ] : $days[ strtolower( $m[3] ) ];
+			$a = $time( $m[4] );
+			$b = $time( $m[5] );
+		} elseif ( preg_match( '/^(\S+)\s*[-–]\s*(\S+)\s+daily$/i', $part, $m ) || preg_match( '/^daily\s+(\S+)\s*[-–]\s*(\S+)$/i', $part, $m ) ) {
+			$d = 'Mo-Su';
+			$a = $time( $m[1] );
+			$b = $time( $m[2] );
+		} else {
+			return '';
+		}
+		if ( ! $a || ! $b ) {
+			return '';
+		}
+		$out[] = $d . ' ' . $a . '-' . $b;
+	}
+	return 1 === count( $out ) ? $out[0] : $out;
+}
+
+function dirs_venue_jsonld( $r ) {
+	$url  = get_permalink( $r['post_id'] );
+	$desc = trim( wp_strip_all_tags( (string) $r['post_content'] ) );
+	$ld   = array(
+		'@context' => 'https://schema.org',
+		'@type'    => (string) dirs_cfg( 'venue.jsonld_type', 'LocalBusiness' ),
+		'@id'      => $url . '#venue',
+		'name'     => html_entity_decode( $r['title'], ENT_QUOTES ),
+		'url'      => $url,
+	);
+	if ( $desc ) {
+		$ld['description'] = $desc;
+	}
+	$addr = array( '@type' => 'PostalAddress' );
+	foreach ( array( 'streetAddress' => 'street', 'addressLocality' => 'city', 'addressRegion' => 'region', 'postalCode' => 'zip' ) as $k => $f ) {
+		if ( dirs_has( $r[ $f ] ?? '' ) ) {
+			$addr[ $k ] = trim( $r[ $f ] );
+		}
+	}
+	$addr['addressCountry'] = (string) dirs_cfg( 'site.country_code', 'GB' );
+	$ld['address']          = $addr;
+	if ( is_numeric( $r['latitude'] ?? '' ) && is_numeric( $r['longitude'] ?? '' ) ) {
+		$ld['geo'] = array( '@type' => 'GeoCoordinates', 'latitude' => (float) $r['latitude'], 'longitude' => (float) $r['longitude'] );
+	}
+	if ( '' !== dirs_v( $r, 'phone' ) ) {
+		$ld['telephone'] = dirs_v( $r, 'phone' );
+	}
+	if ( '' !== dirs_v( $r, 'email' ) && is_email( dirs_v( $r, 'email' ) ) ) {
+		$ld['email'] = dirs_v( $r, 'email' );
+	}
+	$same = array();
+	foreach ( array( dirs_field( 'website' ), 'facebook', 'instagram' ) as $k ) {
+		if ( '' !== $k && dirs_has( $r[ $k ] ?? '' ) && dirs_url_ok( trim( $r[ $k ] ) ) ) {
+			$same[] = trim( $r[ $k ] );
+		}
+	}
+	if ( $same ) {
+		$ld['sameAs'] = $same;
+	}
+	$pr = array();
+	foreach ( (array) dirs_cfg( 'prices.headline', array() ) as $k ) {
+		if ( null !== dirs_money( $r[ $k ] ?? '' ) ) {
+			$pr[] = (float) str_replace( array( ',', dirs_cfg( 'site.currency', '£' ) ), '', (string) $r[ $k ] );
+		}
+	}
+	if ( $pr ) {
+		$lo               = dirs_money( min( $pr ) );
+		$hi               = dirs_money( max( $pr ) );
+		$ld['priceRange'] = $lo === $hi ? $lo : $lo . '–' . $hi;
+	}
+	$oh = dirs_opening_hours_ld( dirs_v( $r, 'open_hours' ) );
+	if ( $oh ) {
+		$ld['openingHours'] = $oh;
+	}
+	$ci = dirs_closure_info( $r );
+	if ( $ci && 'full' === $ci['scope'] && $ci['from'] ) {
+		$ld['specialOpeningHoursSpecification'] = array( '@type' => 'OpeningHoursSpecification', 'opens' => '00:00', 'closes' => '00:00', 'validFrom' => $ci['from'] );
+		unset( $ld['openingHours'] );
+	}
+	$bc = array();
+	$i  = 1;
+	foreach ( dirs_venue_crumbs( $r ) as $c ) {
+		$item = array( '@type' => 'ListItem', 'position' => $i++, 'name' => $c[0] );
+		if ( $c[1] ) {
+			$item['item'] = $c[1];
+		}
+		$bc[] = $item;
+	}
+	return array( $ld, array( '@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $bc ) );
+}
+
+add_action( 'wp', function () {
+	if ( ! dirs_is_venue() || ! dirs_venue_row() ) {
+		return;
+	}
+	remove_action( 'wp_head', 'blockstrap_default_meta_description' );
+	remove_action( 'wp_head', array( 'GeoDir_SEO', 'output_description' ) );
+	remove_action( 'wp_head', array( 'GeoDir_Post_Data', 'schema' ), 10 );
+	add_filter( 'pre_get_document_title', 'dirs_venue_title', 2000 );
+	add_filter( 'body_class', function ( $cl ) { $cl[] = 'ds-venue-body'; return $cl; } );
+	add_action( 'wp_head', function () {
+		$r = dirs_venue_row();
+		printf( '<meta name="description" content="%s">' . "\n", esc_attr( dirs_venue_description() ) );
+		foreach ( dirs_venue_jsonld( $r ) as $ld ) {
+			echo '<script type="application/ld+json">' . wp_json_encode( $ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
+		}
+	}, 3 );
+	add_action( 'wp_enqueue_scripts', function () {
+		dirs_enqueue_js( 'dirs-venue', 'assets/js/venue.js', array( 'dirs' ) );
+	}, 20 );
+}, 20 );
+
+/* ---------- render ---------- */
+/** Key facts item: icon inside the <dt> so the <dl> only holds div > dt + dd (valid structure). */
+function dirs_kl_item( $icon, $label, $dd_html ) {
+	return '<div class="ds-it"><dt>' . dirs_icon( $icon ) . esc_html( $label ) . '</dt><dd>' . $dd_html . '</dd></div>';
+}
+
+/** "On site" list: config venue.onsite yes/no fields. Blank = not stated = not shown (listed in the gaps line). */
+function dirs_onsite_html( $r, &$gaps = null ) {
+	$li = '';
+	foreach ( (array) dirs_cfg( 'venue.onsite', array() ) as $f => $lab ) {
+		$v = strtolower( trim( (string) ( $r[ $f ] ?? '' ) ) );
+		if ( 'yes' === $v ) {
+			$li .= '<li class="ds-f y">' . dirs_icon( 'check' ) . '<span><b>' . esc_html( $lab ) . '</b></span></li>';
+		} elseif ( 'no' === $v ) {
+			$li .= '<li class="ds-f n">' . dirs_icon( 'close' ) . '<span><b>No ' . esc_html( strtolower( $lab ) ) . '</b></span></li>';
+		} elseif ( '' !== $v && dirs_col( $f ) ) {
+			$li .= '<li class="ds-f y">' . dirs_icon( 'check' ) . '<span><b>' . esc_html( $lab ) . '</b><small>' . esc_html( dirs_note_text( $r[ $f ] ) ) . '</small></span></li>';
+		} elseif ( is_array( $gaps ) && dirs_col( $f ) ) {
+			$gaps[] = strtolower( $lab );
+		}
+	}
+	return '' !== $li ? '<section class="ds-box" aria-labelledby="ds-os-h"><h2 id="ds-os-h">' . dirs_icon( 'check' ) . 'On site</h2><ul class="ds-osl">' . $li . '</ul><p class="ds-meta">Only what the ' . esc_html( dirs_n( 'one' ) ) . ' itself says. Blank means not stated.</p></section>' : '';
+}
+
+function dirs_render_venue() {
+	if ( ! dirs_is_venue() ) {
+		return is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ? '<p>' . esc_html( dirs_n( 'One' ) . ' details appear here on each ' . dirs_n( 'one' ) . ' page.' ) . '</p>' : '';
+	}
+	$r = dirs_venue_row();
+	if ( ! $r ) {
+		return '';
+	}
+	$id   = (int) $r['post_id'];
+	$name = html_entity_decode( $r['title'], ENT_QUOTES );
+	list( $ic, $icls ) = dirs_type_icon( $r );
+
+	/* crumbs */
+	$crs = dirs_venue_crumbs( $r );
+	$cr  = array();
+	foreach ( $crs as $i => $c ) {
+		$cr[] = $i === count( $crs ) - 1 ? '<span aria-current="page">' . esc_html( $c[0] ) . '</span>' : ( $c[1] ? '<a href="' . esc_url( $c[1] ) . '">' . esc_html( $c[0] ) . '</a>' : esc_html( $c[0] ) );
+	}
+
+	/* trust line: recorded official-source check only, never the edit date */
+	$lc    = dirs_checked_label( $id );
+	$src   = dirs_venue_source( $r );
+	$trust = implode( ' · ', array_filter( array( $lc ? 'Info last checked: ' . $lc : '', $src ? 'Source: ' . $src : '' ) ) );
+
+	/* summary strip */
+	$ci    = dirs_closure_info( $r );
+	$cfull = $ci && 'full' === $ci['scope'];
+	$strip = array();
+	$mp    = dirs_min_price( $r );
+	if ( $mp ) {
+		$strip[] = dirs_cfg( 'prices.from_label', 'From' ) . ' ' . dirs_money( $mp[0] );
+	}
+	foreach ( (array) dirs_cfg( 'venue.strip', array() ) as $f => $fmt ) {
+		if ( dirs_has( $r[ $f ] ?? '' ) ) {
+			$strip[] = sprintf( $fmt, trim( (string) $r[ $f ] ) );
+		}
+	}
+	$subs = dirs_subunits( $r );
+	if ( count( $subs ) > 1 ) {
+		$su      = (array) dirs_cfg( 'nouns.subunit', array( 'part', 'parts' ) );
+		$strip[] = count( $subs ) . ' ' . $su[1];
+	}
+	if ( '' !== dirs_v( $r, 'open_hours' ) && ! $cfull ) {
+		$strip[] = trim( explode( ';', dirs_clean_research( dirs_v( $r, 'open_hours' ) ) )[0] );
+	}
+
+	/* chips: closure, status badge, type, config chips */
+	$chips  = dirs_closure_chip( $r );
+	$chips .= dirs_status_badge_html( $r );
+	if ( dirs_vtype( $r ) ) {
+		$chips .= '<span class="ds-chip g">' . esc_html( dirs_vtype( $r ) ) . '</span>';
+	}
+	foreach ( (array) dirs_cfg( 'venue.chips', array() ) as $f => $map ) {
+		$v = trim( (string) ( $r[ $f ] ?? '' ) );
+		if ( '' !== $v && isset( $map[ $v ] ) && ! $cfull ) {
+			$chips .= '<span class="ds-chip ' . esc_attr( $map[ $v ][1] ?? '' ) . '">' . esc_html( $map[ $v ][0] ) . '</span>';
+		}
+	}
+
+	/* actions: Book online (vetted) first, then website, call, directions */
+	$web  = dirs_url_ok( dirs_v( $r, 'website' ) ) ? dirs_v( $r, 'website' ) : '';
+	$tel  = dirs_tel( dirs_v( $r, 'phone' ) );
+	$dir  = dirs_directions_url( $r );
+	$acts = '';
+	if ( $web ) {
+		$acts .= '<a class="ds-btn green" href="' . esc_url( $web ) . '" rel="noopener" target="_blank">' . dirs_icon( 'globe' ) . 'Official website<span class="ds-sr"> (opens in a new tab)</span></a>';
+	}
+	if ( $tel ) {
+		$acts .= '<a class="ds-btn' . ( $cfull ? ' off' : '' ) . '" href="' . esc_attr( $tel ) . '">' . dirs_icon( 'phone' ) . 'Call ' . esc_html( dirs_phone_display( dirs_v( $r, 'phone' ) ) ) . '</a>';
+	}
+	if ( $dir ) {
+		$acts .= '<a class="ds-btn" href="' . esc_url( $dir ) . '" rel="noopener" target="_blank">' . dirs_icon( 'pin' ) . 'Directions<span class="ds-sr"> (Google Maps, opens in a new tab)</span></a>';
+	}
+	$cacts = $acts; // contact card keeps website / call / directions only
+	$bookb = dirs_booking_button( $r );
+	if ( $bookb ) {
+		$acts = $bookb . $acts;
+	}
+
+	/* closure notice */
+	$notice = '';
+	if ( $ci ) {
+		$notice = '<section class="ds-notice" role="note" aria-labelledby="ds-closed-h"><h2 id="ds-closed-h">' . ( $cfull ? 'Closed' : 'Closure notice' ) . '</h2>'
+			. implode( '', array_map( function ( $s ) { return '<p>' . esc_html( $s ) . '</p>'; }, $ci['sentences'] ) )
+			. '<p class="ds-meta">Check the ' . esc_html( dirs_n( 'one' ) ) . '’s website before you travel.</p></section>';
+	}
+
+	/* about + sub-units */
+	$gaps   = array();
+	$about  = trim( wp_strip_all_tags( (string) $r['post_content'] ) );
+	$abouth = '';
+	if ( $about || $subs ) {
+		$su     = (array) dirs_cfg( 'nouns.subunit', array( 'part', 'parts' ) );
+		$abouth = '<section class="ds-box" aria-labelledby="ds-about-h"><h2 id="ds-about-h">' . dirs_icon( $ic ) . esc_html( (string) dirs_cfg( 'copy.about_heading', 'About' ) ) . '</h2>'
+			. ( $about ? wpautop( esc_html( $about ) ) : '' )
+			. ( count( $subs ) > 1 ? '<h3 class="ds-sub3">' . esc_html( dirs_ucfirst( $su[1] ) ) . '</h3><ul class="ds-lakes">' . implode( '', array_map( function ( $l ) { return '<li>' . esc_html( $l ) . '</li>'; }, $subs ) ) . '</ul>' : '' )
+			. '</section>';
+	}
+
+	/* on site */
+	$fach = dirs_onsite_html( $r, $gaps );
+
+	/* rules */
+	$rulesh = '';
+	if ( '' !== dirs_v( $r, 'rules' ) ) {
+		$items = dirs_note_bullets( dirs_v( $r, 'rules' ) );
+		if ( $items ) {
+			$rulesh = '<section class="ds-box" aria-labelledby="ds-rules-h"><h2 id="ds-rules-h">' . dirs_icon( 'rules' ) . esc_html( (string) dirs_cfg( 'venue.rules_heading', 'Rules' ) ) . '</h2><ul class="ds-bl">'
+				. implode( '', array_map( function ( $x ) { return '<li>' . esc_html( $x ) . '</li>'; }, $items ) )
+				. '</ul><p class="ds-meta">Check with the ' . esc_html( dirs_n( 'one' ) ) . ' before you go.</p></section>';
+		}
+	}
+
+	/* prices and booking: own-site prices page + "also run by" line */
+	$links = '';
+	$pu    = dirs_prices_url( $r );
+	if ( $pu && ! $cfull && $pu !== dirs_booking_url( $r ) ) {
+		$links .= '<a class="ds-btn" href="' . esc_url( $pu ) . '" rel="noopener" target="_blank">' . dirs_icon( 'ticket' ) . esc_html( (string) dirs_cfg( 'booking.prices_label', 'Prices and booking' ) ) . '<span class="ds-sr"> (opens in a new tab)</span></a>';
+	}
+	$alsoh = function_exists( 'dirs_club_also_html' ) ? dirs_club_also_html( $r ) : '';
+	$tickh = ( $links || $alsoh ) ? '<section class="ds-box" aria-labelledby="ds-tk-h"><h2 id="ds-tk-h">' . dirs_icon( 'ticket' ) . 'Prices and booking</h2>' . $alsoh . ( $links ? '<div class="ds-vacts2">' . $links . '</div>' : '' ) . '</section>' : '';
+
+	if ( '' === dirs_v( $r, 'email' ) ) {
+		$gaps[] = 'email';
+	}
+	if ( '' === dirs_v( $r, 'phone' ) ) {
+		$gaps[] = 'phone';
+	}
+	if ( ! dirs_venue_prices( $r ) ) {
+		$gaps[] = 'prices';
+	}
+	$gaph = $gaps ? '<p class="ds-gapline"><b>Not yet listed:</b> ' . esc_html( implode( ', ', array_unique( $gaps ) ) ) . '. Know these? <a class="ds-rlink2" href="' . esc_url( dirs_report_url( $id ) ) . '">Report a change</a></p>' : '';
+
+	/* key facts: price table */
+	$ph = '';
+	foreach ( dirs_venue_prices( $r ) as $g => $rows ) {
+		$ph .= '<tr class="ds-pg"><th colspan="2" scope="colgroup">' . esc_html( $g ) . '</th></tr>';
+		foreach ( $rows as $p ) {
+			$ph .= '<tr><th scope="row">' . esc_html( $p[0] ) . '</th><td>' . esc_html( $p[1] ) . '</td></tr>';
+		}
+	}
+	$ph = '' !== $ph ? '<table class="ds-pt"><caption class="ds-sr">Prices</caption><tbody>' . $ph . '</tbody></table>' : '<p class="ds-np">' . esc_html( (string) dirs_cfg( 'copy.no_price', 'Prices: see website' ) ) . '</p>';
+	if ( '' !== dirs_book( $r ) ) {
+		$ph .= '<dl class="ds-acc"><dt>Access</dt><dd>' . esc_html( (string) ( dirs_cfg( 'status', array() )[ dirs_v( $r, 'access' ) ][2] ?? dirs_book( $r ) ) ) . '</dd></dl>';
+	}
+	if ( '' !== dirs_v( $r, 'price_notes' ) ) {
+		list( $pn, $pdrop ) = dirs_note_safe_parts( dirs_v( $r, 'price_notes' ) ); // unsafe sentences are left out, the rest is shown
+		$webl = $web ? '<a href="' . esc_url( $web ) . '" rel="noopener" target="_blank">see the ' . esc_html( dirs_n( 'one' ) ) . '’s website<span class="ds-sr"> (opens in a new tab)</span></a>' : 'see the ' . esc_html( dirs_n( 'one' ) ) . '’s website';
+		$ph  .= '' === $pn ? '<p class="ds-rawna">Full price details: ' . $webl . '</p>' : '<details class="ds-raw"><summary>Full price details</summary><p>' . esc_html( $pn ) . '</p>' . ( $pdrop ? '<p class="ds-rawna">More price details: ' . $webl . '</p>' : '' ) . '</details>';
+	}
+	$kl = '';
+	foreach ( (array) dirs_cfg( 'venue.facts', array() ) as $f => $x ) {
+		if ( dirs_has( $r[ $f ] ?? '' ) ) {
+			// array( label, icon[, format] ): with a format ('%s yards') the value is a short value, not a sentence
+			$fv  = trim( (string) $r[ $f ] );
+			$fv  = isset( $x[2] ) ? sprintf( $x[2], is_numeric( $fv ) ? number_format_i18n( (float) $fv ) : str_replace( ',', ', ', $fv ) ) : dirs_note_text( $fv );
+			$kl .= dirs_kl_item( $x[1] ?? 'rules', $x[0], esc_html( $fv ) );
+		}
+	}
+	if ( '' !== dirs_v( $r, 'open_hours' ) ) {
+		$oh  = dirs_clean_research( dirs_v( $r, 'open_hours' ) );
+		$oh  = $cfull && '' !== trim( $oh ) ? 'Closed at present (see the notice above). Usual hours: ' . $oh : $oh;
+		$kl .= dirs_kl_item( 'clock', 'Open times', esc_html( $oh ) );
+	}
+	$grp = dirs_v( $r, 'group' );
+	if ( '' !== $grp && html_entity_decode( $grp ) !== $name ) {
+		$gw  = (array) dirs_cfg( 'nouns.group', array( 'owner', 'owners' ) );
+		$kl .= dirs_kl_item( 'club', dirs_ucfirst( $gw[0] ) . ' or owner', esc_html( $grp ) );
+	}
+	$kl  .= dirs_kl_item( 'rules', $trust ? ( $lc ? 'Info last checked' : 'Source' ) : 'Something out of date?', ( $trust ? esc_html( preg_replace( '/^Info last checked: /', '', $trust ) ) . '<br>' : '' ) . '<a class="ds-rlink2" href="' . esc_url( dirs_report_url( $id ) ) . '">Report a change</a>' );
+	$kfh  = '<section class="ds-box ds-kf" aria-labelledby="ds-kf-h"><h2 id="ds-kf-h">' . dirs_icon( 'ticket' ) . 'Key facts</h2><div class="ds-kfin">' . $ph . '</div><dl class="ds-kl">' . $kl . '</dl></section>';
+
+	/* contact */
+	$addr = implode( ', ', array_filter( array_map( 'trim', array_map( 'strval', array( $r['street'] ?? '', $r['city'] ?? '', $r['zip'] ?? '' ) ) ) ) );
+	$ct   = '';
+	if ( '' !== dirs_v( $r, 'phone' ) ) {
+		$ct .= '<dt>Phone</dt><dd>' . ( $tel ? '<a href="' . esc_attr( $tel ) . '">' . esc_html( dirs_phone_display( dirs_v( $r, 'phone' ) ) ) . '</a>' : esc_html( dirs_v( $r, 'phone' ) ) ) . '</dd>';
+	}
+	if ( '' !== dirs_v( $r, 'email' ) && is_email( dirs_v( $r, 'email' ) ) ) {
+		$ct .= '<dt>Email</dt><dd><a href="mailto:' . esc_attr( dirs_v( $r, 'email' ) ) . '">' . esc_html( dirs_v( $r, 'email' ) ) . '</a></dd>';
+	}
+	if ( $addr ) {
+		$ct .= '<dt>Address</dt><dd>' . esc_html( $addr ) . '</dd>';
+	}
+	$soc = array();
+	foreach ( array( 'facebook' => 'Facebook', 'instagram' => 'Instagram' ) as $k => $lab ) {
+		if ( dirs_has( $r[ $k ] ?? '' ) && dirs_url_ok( trim( $r[ $k ] ) ) ) {
+			$soc[] = '<a href="' . esc_url( trim( $r[ $k ] ) ) . '" rel="noopener" target="_blank">' . $lab . '<span class="ds-sr"> (opens in a new tab)</span></a>';
+		}
+	}
+	if ( $soc ) {
+		$ct .= '<dt>Social</dt><dd>' . implode( ' · ', $soc ) . '</dd>';
+	}
+	$cth = '<section class="ds-box ds-contact" aria-labelledby="ds-ct-h"><h2 id="ds-ct-h">' . dirs_icon( 'phone' ) . 'Contact</h2>' . ( $ct ? '<dl class="ds-cdl">' . $ct . '</dl>' : '' ) .
+		( $cacts ? '<div class="ds-cacts">' . $cacts . '</div>' : '' ) . ( $web ? '<p class="ds-url">' . esc_html( dirs_domain( $web ) ) . '</p>' : '' ) . '</section>';
+
+	/* nearby + map data */
+	$near  = dirs_venue_nearby( $r, 4 );
+	$nbh   = '';
+	$mnear = array();
+	foreach ( $near as $i => $n ) {
+		$num = $i + 1;
+		list( $nic, $ncls ) = dirs_type_icon( $n );
+		$facts = '';
+		foreach ( dirs_price_rows( $n ) as $row ) {
+			$facts .= '<div><dt>' . esc_html( $row[0] ) . '</dt><dd>' . wp_kses( $row[1], array( 'small' => array() ) ) . '</dd></div>';
+		}
+		$nch  = '<span class="ds-chip">' . esc_html( number_format( (float) $n['mi'], 1 ) ) . ' miles</span>' . dirs_closure_chip( $n ) . dirs_status_badge_html( $n ) . ( dirs_vtype( $n ) ? '<span class="ds-chip g">' . esc_html( dirs_vtype( $n ) ) . '</span>' : '' );
+		$nurl = get_permalink( $n['post_id'] );
+		$nt   = html_entity_decode( $n['post_title'], ENT_QUOTES );
+		$nbh .= '<li class="ds-nbc"><span class="ds-nnum" aria-hidden="true">' . $num . '</span><div class="ds-rh"><span class="ds-ticon ' . esc_attr( $ncls ) . '" aria-hidden="true">' . dirs_icon( $nic ) . '</span><div><h3><a class="ds-rlink" href="' . esc_url( $nurl ) . '"><span class="ds-sr">' . $num . '. </span>' . esc_html( $nt ) . '</a></h3><p class="ds-rloc">' . esc_html( dirs_place_line( $n ) ) . '</p></div></div><div class="ds-tags">' . $nch . '</div>' . ( $facts ? '<dl class="ds-facts">' . $facts . '</dl>' : '' ) . '<div class="ds-rf">' . dirs_card_tools( $n['post_id'], $nt ) . '<span class="ds-vlink" aria-hidden="true">View ' . esc_html( dirs_n( 'one' ) ) . ' ›</span></div></li>';
+		$mnear[] = array( (float) $n['latitude'], (float) $n['longitude'], $nt, $nurl, $num );
+	}
+
+	$has_geo = is_numeric( $r['latitude'] ?? '' ) && is_numeric( $r['longitude'] ?? '' );
+	$pinnote = 'Pin position is approximate.';
+	$pinlink = '';
+	if ( ! dirs_pin_confirmed( $r ) ) {
+		// Approximate pin = no maps link at all. Point to the listing's own website instead (never a personal contact).
+		$pinnote = 'Pin position is approximate, so we don’t give map directions.';
+		$pweb    = $web && ! preg_match( '#^https?://([^/]+\.)?(facebook|fb|instagram|twitter|x|tiktok|wa|whatsapp)\.(com|me)\b#i', $web ) ? $web : '';
+		if ( $pweb ) {
+			$pinlink = '<a class="ds-btn green ds-pinweb" href="' . esc_url( $pweb ) . '" rel="noopener" target="_blank">' . dirs_icon( 'globe' ) . esc_html( 'Check the ' . dirs_n( 'one' ) . '’s website for directions' ) . '<span class="ds-sr"> (opens in a new tab)</span></a>';
+		}
+	}
+	$loch = '';
+	if ( $has_geo ) {
+		$loch = '<section class="ds-box" aria-labelledby="ds-loc-h"><h2 id="ds-loc-h">' . dirs_icon( 'pin' ) . 'Location</h2>'
+			. '<div class="ds-vmap" data-ds-vmap role="region" aria-label="' . esc_attr( 'Map of ' . $name . ' and nearby ' . dirs_n( 'many' ) ) . '"><p class="ds-map-ph">Map loads here.</p></div>'
+			. '<div class="ds-mleg"><span><i class="m1"></i>' . esc_html( $name ) . '</span>' . ( $mnear ? '<span><i class="m2"></i>' . esc_html( 'Nearby ' . dirs_n( 'many' ) . ' (numbered as below)' ) . '</span>' : '' ) . '</div>'
+			. '<p class="ds-meta">' . esc_html( $pinnote ) . '</p>' . $pinlink . ( $dir ? '<a class="ds-btn" href="' . esc_url( $dir ) . '" rel="noopener" target="_blank">' . dirs_icon( 'pin' ) . 'Directions<span class="ds-sr"> (Google Maps, opens in a new tab)</span></a>' : '' )
+			. '<script type="application/json" id="ds-vmapdata">' . wp_json_encode( array( 'main' => array( (float) $r['latitude'], (float) $r['longitude'], $name ), 'near' => $mnear ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG ) . '</script></section>';
+	}
+
+	/* reviews (GeoDirectory's own reviews + form, printed once) */
+	$rev = '';
+	if ( comments_open( $id ) || get_comments_number( $id ) ) {
+		$rv = do_shortcode( '[gd_single_reviews]' );
+		if ( trim( wp_strip_all_tags( $rv, true ) ) !== '' ) {
+			$rev = '<section class="ds-box ds-reviews" aria-labelledby="ds-rev-h"><h2 id="ds-rev-h">' . dirs_icon( 'rules' ) . 'Reviews</h2>' . $rv . '</section>';
+		}
+	}
+
+	/* mobile bar */
+	$mbar = '';
+	if ( $tel || $dir || $web ) {
+		$callb = $tel ? '<a class="' . ( $ci ? ( $cfull ? 'off' : '' ) : 'g' ) . '" href="' . esc_attr( $tel ) . '">' . dirs_icon( 'phone' ) . 'Call</a>' : '';
+		$dirb  = $dir ? '<a href="' . esc_url( $dir ) . '" rel="noopener" target="_blank">' . dirs_icon( 'pin' ) . 'Directions<span class="ds-sr"> (opens in a new tab)</span></a>' : '';
+		$webb  = $web ? '<a' . ( $ci ? ' class="g"' : '' ) . ' href="' . esc_url( $web ) . '" rel="noopener" target="_blank">' . dirs_icon( 'globe' ) . 'Website<span class="ds-sr"> (opens in a new tab)</span></a>' : '';
+		$mbar  = '<nav class="ds-mbar" aria-label="Quick actions">' . ( $ci ? $webb . $dirb . $callb : $callb . $dirb . $webb ) . '</nav>';
+	}
+	$first    = array_values( dirs_countries() )[0] ?? '';
+	$addrline = trim( implode( ', ', array_filter( array_map( 'trim', array_map( 'strval', array( $r['street'] ?? '', $r['city'] ?? '', $r['county'] ?? ( $r['region'] ?? '' ), ( $first !== ( $r['country'] ?? $first ) ) ? $r['country'] : '' ) ) ) ) ) . ' ' . trim( (string) ( $r['zip'] ?? '' ) ) );
+	$banner   = is_readable( DIRS_DIR . '/assets/img/venue-strip.svg' );
+
+	ob_start();
+	?>
+	<div class="ds ds-venue<?php echo $mbar ? ' has-mbar' : ''; ?>">
+		<div class="ds-wrap">
+			<nav class="ds-crumb" aria-label="Breadcrumb"><?php echo implode( ' <span aria-hidden="true">›</span> ', $cr ); // phpcs:ignore ?></nav>
+			<div class="ds-vg">
+				<div class="ds-vmain">
+					<header class="ds-vh">
+						<div class="ds-ttl"><span class="ds-ticon <?php echo esc_attr( $icls ); ?>" aria-hidden="true"><?php echo dirs_icon( $ic ); // phpcs:ignore ?></span><h1><?php echo esc_html( $name ); ?></h1></div>
+						<?php echo $notice; // phpcs:ignore ?>
+						<?php if ( '' !== $addrline ) : ?><p class="ds-addr"><?php echo dirs_icon( 'pin' ); // phpcs:ignore ?><span><?php echo esc_html( $addrline ); ?></span></p><?php endif; ?>
+						<?php if ( $trust ) : ?><p class="ds-trust"><?php echo esc_html( $trust ); ?></p><?php endif; ?>
+						<?php if ( $strip ) : ?><p class="ds-strip"><?php echo implode( '', array_map( function ( $x ) { return '<span>' . esc_html( $x ) . '</span>'; }, $strip ) ); // phpcs:ignore ?></p><?php endif; ?>
+						<?php if ( $chips ) : ?><div class="ds-tags ds-vchips"><?php echo $chips; // phpcs:ignore ?></div><?php endif; ?>
+						<?php if ( $acts ) : ?><div class="ds-vacts"><?php echo $acts; // phpcs:ignore ?></div><?php endif; ?>
+						<?php if ( $bookb ) : ?><div class="ds-vbookm"><?php echo $bookb; // phpcs:ignore -- phones: header buttons are replaced by the bottom bar ?></div><?php endif; ?>
+						<?php echo dirs_venue_tools( $r ); // Save / Compare / Share / Report a change // phpcs:ignore ?>
+					</header>
+					<?php if ( $banner ) : ?><div class="ds-banner" role="img" aria-label="<?php echo esc_attr( 'Illustration – no photos of this ' . dirs_n( 'one' ) . ' yet' ); ?>"></div><?php endif; ?>
+					<?php echo $abouth . $fach . $rulesh . $tickh . $gaph . $loch . $rev; // phpcs:ignore ?>
+				</div>
+				<aside class="ds-vside" aria-label="Key facts and contact"><?php echo $kfh . $cth . dirs_weather_box( $r ); // phpcs:ignore ?></aside>
+			</div>
+			<?php if ( $nbh ) : ?>
+			<section class="ds-sec ds-nearby" aria-labelledby="ds-nb-h"><h2 id="ds-nb-h"><?php echo esc_html( 'Nearby ' . dirs_n( 'many' ) . ' (by distance)' ); ?></h2><p class="ds-sub"><?php echo esc_html( 'Closest ' . dirs_n( 'many' ) . ' by straight-line distance, any owner.' ); ?></p><ol class="ds-nbs"><?php echo $nbh; // phpcs:ignore ?></ol></section>
+			<?php endif; ?>
+		</div>
+		<?php echo $mbar; // phpcs:ignore ?>
+	</div>
+	<?php
+	return ob_get_clean();
+}

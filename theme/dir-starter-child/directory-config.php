@@ -1,0 +1,381 @@
+<?php
+/**
+ * DIRECTORY CONFIG: the one file to edit for a new directory.
+ *
+ * Everything that is specific to one directory (site name, the noun for a listing, the GeoDirectory field names,
+ * filters, labels, page copy, status badges, booking providers, search words) lives here. The rest of the theme reads
+ * it through dirs_cfg( 'section' ) / dirs_cfg( 'section.key' ) and has no topic-specific wording of its own.
+ *
+ * This copy is the WORKED EXAMPLE for a UK golf course directory. Field names below match
+ * setup/fields-golf.json (scripts/setup/install-local-site.sh creates them via scripts/setup/make-fields.php). To start another directory:
+ *   1. copy this file, change 'site', 'nouns', 'copy';
+ *   2. write your own fields JSON (same format) and set 'fields' / 'prices' / 'filters' / 'venue' to its columns;
+ *   3. set 'types' to your GeoDirectory categories (slug => labels);
+ *   4. set 'search' words (intent phrases, synonyms) so typed searches like "cheap links golf in kent" become filters.
+ * A column named here that does not exist in the detail table is skipped (no SQL error), so you can add fields later.
+ *
+ * Rules that are NOT config (see README): facts only from official sources; new/changed listings stay noindex until the
+ * owner reviews them; nothing is pushed, bought or sent without the owner's yes.
+ */
+defined( 'ABSPATH' ) || exit;
+
+return array(
+
+	/* ---------------------------------------------------------------- site */
+	'site'    => array(
+		'name'          => 'Golf Directory',            // used when Settings > General > Site title is empty
+		'short_name'    => 'Golf Directory',            // web app manifest / favicon title
+		'tagline'       => 'Golf courses across the UK, checked against each club’s own website',
+		'user_agent'    => 'DirectoryStarter/0.1',      // sent to Open-Meteo / postcodes.io (home URL is appended)
+		'currency'      => '£',
+		'country_code'  => 'GB',
+		'theme_color'   => '#1f6f43',
+		// report-a-change mail: define( 'DIRS_REPORT_EMAIL', '...' ) in wp-config.php (kept out of git); else the admin email
+		'post_type'     => 'gd_place',                  // GeoDirectory post type the theme renders
+		'logo_text'     => 'Golf Directory',            // header wordmark when there is no logo image (assets/img/logo.svg)
+	),
+
+	/* ---------------------------------------------------------------- nouns */
+	// How a listing is named in headings, counts and buttons. 'all' is the base phrase for listing headings
+	// ("Golf courses in Kent"); 'activity' starts "near" headings ("Golf near Leeds").
+	'nouns'   => array(
+		'one'      => 'course',
+		'many'     => 'courses',
+		'all'      => 'golf courses',
+		'activity' => 'golf',
+		'subunit'  => array( 'course', 'courses' ),    // named parts of a listing (a club's "Championship" and "Academy" courses)
+		'group'    => array( 'club', 'clubs' ),        // what owns several listings (group hub pages)
+	),
+
+	/* ---------------------------------------------------------------- copy */
+	'copy'    => array(
+		'home_h1'            => 'Find a golf course near you',
+		'place_title'        => 'Golf in %s',          // location page <title> and H1 (%s = place)
+		'place_detail'       => 'Green fees, visitor rules and contact details where each course publishes them.',
+		'map_caption'        => 'Map of golf courses in %s',
+		'country_notes'      => array(),               // country => extra sentence on its location pages (permits, rules...)
+		'no_results'         => 'Nothing found. Try a different spelling or widen your filters.',
+		'home_lead'          => 'Green fees, visitor rules and facilities, from each club’s own website.',
+		'home_description'   => 'Find golf courses across the UK: green fees, visitors, handicap rules, driving ranges and buggy hire, checked against each club’s own website.',
+		'search_placeholder' => 'Course, town or postcode',
+		'search_example'     => 'Try “links in Fife”, “cheap golf near Leeds” or a postcode',
+		'add_listing'        => 'Add a course',
+		'add_intro'          => 'Tell us about a course that is missing. We check every detail against the club’s own website before it goes live.',
+		'about_heading'      => 'About this course',
+		'source_line'        => 'Details come from each club’s own website and are checked by hand. Always confirm prices and visitor times with the club before you travel.',
+		'no_price'           => 'Green fees not published',
+		'empty_area'         => 'No courses listed here yet.',
+		'hero_alt'           => '',                     // alt text for assets/img/hero.webp ('' = decorative)
+	),
+
+	/* ---------------------------------------------------------------- field roles */
+	// Theme role => GeoDirectory field (column in {prefix}geodir_gd_place_detail). Leave '' to switch a feature off.
+	'fields'  => array(
+		'access'        => 'access_type',        // drives the status badge and the "Visitors" chips
+		'subunits'      => 'course_names',        // one per line or comma separated: "Championship (18 holes)"
+		'subunit_count' => 'course_count',
+		'group'         => 'club_or_owner',       // group hub pages + "Also run by this club"
+		'website'       => 'website',
+		'phone'         => 'phone',
+		'email'         => 'email',
+		'booking_url'   => 'booking_url',         // shown as "Book online" only when in 'booking.allowlist'
+		'prices_url'    => 'prices_url',          // the club's own prices page ("Prices and booking" link; same domain as website)
+		'price_notes'   => 'price_notes',
+		'open_hours'    => 'open_hours',
+		'rules'         => 'visitor_rules',
+		'source_url'    => 'source_url',
+		'last_checked'  => 'last_checked',        // YYYY-MM-DD of the last OFFICIAL-source check (never the edit date)
+		'pin_source'    => 'pin_source',          // directions link only when this is one of 'venue.pin_confirmed'
+		'research'      => 'research_notes',      // admin only, never printed
+	),
+
+	/* ---------------------------------------------------------------- types (GeoDirectory categories) */
+	// URL key => array( label, category slug, plural phrase for headings, icon ). ?type=links or ?type=links,parkland
+	'types'   => array(
+		'parkland'  => array( 'Parkland', 'parkland', 'parkland courses', 'tree' ),
+		'links'     => array( 'Links', 'links', 'links courses', 'wave' ),
+		'heathland' => array( 'Heathland', 'heathland', 'heathland courses', 'leaf' ),
+		'moorland'  => array( 'Moorland', 'moorland', 'moorland courses', 'hill' ),
+		'downland'  => array( 'Downland', 'downland', 'downland courses', 'hill' ),
+		'pitch'     => array( 'Par 3 / pitch and putt', 'par-3', 'par 3 and pitch and putt courses', 'flag' ),
+	),
+
+	/* ---------------------------------------------------------------- prices */
+	// Price fields hold a plain number (45 or 45.00). 'headline' fields make "From £45" and the cheapest-first sort.
+	'prices'  => array(
+		'groups'      => array(
+			'Visitor green fees' => array(
+				'green_fee_weekday'  => '18 holes, weekday',
+				'green_fee_weekend'  => '18 holes, weekend',
+				'green_fee_9'        => '9 holes',
+				'green_fee_twilight' => 'Twilight',
+				'green_fee_junior'   => 'Junior',
+			),
+		),
+		'headline'    => array( 'green_fee_weekday', 'green_fee_weekend', 'green_fee_9' ),
+		'from_label'  => 'Green fee from',
+		'sort_label'  => 'Cheapest green fee',
+		'max_sane'    => 1000,                     // values above this are treated as typos and ignored
+	),
+
+	/* ---------------------------------------------------------------- filters */
+	// URL parameter => definition. 'ui': select | toggle | checks. 'rule' is one of:
+	//   category (uses 'types'), equals, in (option => list of stored values), findinset, like, nonempty,
+	//   yes (option key = column, stored 'yes'), price_band (headline min between [min, max]), price_max, booking.
+	// 'qual' is the heading phrase ("golf courses with a driving range"); options can carry their own qual.
+	// 'indexable' => true lets a page with ONLY this one filter (plus a place) be indexed; everything else is noindex.
+	'filters' => array(
+		'type'     => array( 'label' => 'Course type', 'ui' => 'checks', 'rule' => 'category', 'indexable' => true ),
+		'access'   => array(
+			'label' => 'Visitors', 'ui' => 'select', 'rule' => 'in', 'field' => 'access_type', 'any' => 'Any',
+			'options' => array(
+				'welcome' => array( 'Visitors welcome', array( 'visitors_welcome', 'pay_and_play' ), 'that welcome visitors' ),
+				'payplay' => array( 'Pay and play', array( 'pay_and_play' ), 'with pay and play' ),
+			),
+			'indexable' => true,
+		),
+		'holes'    => array(
+			'label' => 'Holes', 'ui' => 'select', 'rule' => 'findinset', 'field' => 'holes', 'any' => 'Any',
+			'options' => array( '9' => array( '9 holes', null, 'with 9 holes' ), '18' => array( '18 holes', null, 'with 18 holes' ) ),
+			'indexable' => true,
+		),
+		'fee'      => array(
+			'label' => 'Green fee', 'ui' => 'select', 'rule' => 'price_band', 'any' => 'Any price',
+			'options' => array(
+				'u30'   => array( 'Under £30', array( 0, 29.99 ), 'with green fees under £30' ),
+				'30-60' => array( '£30 to £60', array( 30, 60 ), 'with green fees of £30 to £60' ),
+				'60-100'=> array( '£60 to £100', array( 60.01, 100 ), 'with green fees of £60 to £100' ),
+				'100p'  => array( 'Over £100', array( 100.01, 99999 ), 'with green fees over £100' ),
+			),
+		),
+		'nocert'   => array( 'label' => 'No handicap certificate needed', 'ui' => 'toggle', 'rule' => 'in', 'field' => 'handicap_certificate', 'values' => array( 'not_required' ), 'qual' => 'with no handicap certificate needed', 'chip' => 'No handicap certificate' ),
+		'twilight' => array( 'label' => 'Twilight rates', 'ui' => 'toggle', 'rule' => 'nonempty', 'field' => 'green_fee_twilight', 'qual' => 'with twilight rates', 'chip' => 'Twilight rates' ),
+		'book'     => array( 'label' => 'Book online', 'ui' => 'toggle', 'rule' => 'booking', 'qual' => 'you can book online', 'chip' => 'Book online' ),
+		'fac'      => array(
+			'label' => 'Facilities', 'ui' => 'checks', 'rule' => 'yes',
+			'options' => array(
+				'driving_range' => array( 'Driving range', null, 'driving range' ),
+				'buggy_hire'    => array( 'Buggy hire', null, 'buggy hire' ),
+				'club_hire'     => array( 'Club hire', null, 'club hire' ),
+				'practice_area' => array( 'Practice area', null, 'practice area' ),
+				'pro_shop'      => array( 'Pro shop', null, 'pro shop' ),
+				'lessons'       => array( 'Lessons', null, 'lessons' ),
+				'bar_food'      => array( 'Bar / food', null, 'bar and food' ),
+				'accommodation' => array( 'Places to stay', null, 'places to stay' ),
+			),
+			'indexable' => true,
+		),
+	),
+
+	/* ---------------------------------------------------------------- status badge */
+	// access field value => array( css modifier, short label, longer title ). Modifiers: open | book | partial | members | closed
+	// A closure found in the text ('closures' below) always wins and shows "Closed" / "Partly closed".
+	'status'  => array(
+		'visitors_welcome'   => array( 'open', 'Visitors welcome', 'Visitors welcome: check tee times with the club' ),
+		'pay_and_play'       => array( 'open', 'Pay and play', 'Pay and play: no membership needed' ),
+		'visitors_some_days' => array( 'partial', 'Visitors some days', 'Visitors on set days or times only' ),
+		'members_guests'     => array( 'members', 'Members and guests', 'Members and their guests only' ),
+	),
+	'closures' => array(
+		// Regex (case-insensitive) on the description, price notes and opening hours that means "closed now".
+		'full'    => 'permanently closed|closed (until further notice|for the (winter|season))|course (is )?closed\b',
+		'partial' => '(\d+|front|back) (nine|holes?) closed|(course|holes?) (temporarily )?closed for',
+	),
+
+	/* ---------------------------------------------------------------- venue page */
+	'venue'   => array(
+		'jsonld_type'   => 'GolfCourse',              // schema.org type (SportsActivityLocation for most others)
+		'pin_confirmed' => array( 'official_site', 'official_map', 'owner' ),
+		'strip'         => array(                     // short facts under the title: field => format ('%s' = value)
+			'holes'  => '%s holes',
+			'par'    => 'Par %s',
+		),
+		'chips'         => array(                     // field => value => array( label, colour g|y|n|bk )
+			'handicap_certificate' => array(
+				'not_required' => array( 'No handicap certificate needed', 'g' ),
+				'required'     => array( 'Handicap certificate needed', 'y' ),
+				'weekends'     => array( 'Handicap certificate at weekends', 'y' ),
+			),
+		),
+		'facts'         => array(                     // "Key facts" list: field => array( label, icon[, short format] )
+			'holes'       => array( 'Holes', 'flag', '%s' ),
+			'par'         => array( 'Par', 'flag', '%s' ),
+			'yardage'     => array( 'Length', 'ruler', '%s yards' ),
+			'dress_code'  => array( 'Dress code', 'shirt' ),
+			'visitor_times' => array( 'Visitor times', 'clock' ),
+		),
+		'onsite'        => array(                     // "On site" yes/no rows: field => label (value 'yes' / 'no' / '' unknown)
+			'driving_range' => 'Driving range',
+			'practice_area' => 'Practice area',
+			'buggy_hire'    => 'Buggy hire',
+			'trolley_hire'  => 'Trolley hire',
+			'club_hire'     => 'Club hire',
+			'pro_shop'      => 'Pro shop',
+			'lessons'       => 'Lessons',
+			'bar_food'      => 'Bar / food',
+			'accommodation' => 'Places to stay',
+			'disabled_access' => 'Disabled access',
+		),
+		'rules_heading' => 'Visitor rules',
+		'gaps_line'     => 'Not published by the club yet: %s. Ask the club before you travel.',
+	),
+
+	/* ---------------------------------------------------------------- compare page */
+	// Rows on /compare/: label => field, or a special key: '@price' (headline price), '@status', '@book', '@onsite'.
+	'compare' => array(
+		'Visitors'           => '@status',
+		'Green fee from'     => '@price',
+		'Holes'              => 'holes',
+		'Handicap certificate' => 'handicap_certificate',
+		'Facilities'         => '@onsite',
+		'Book online'        => '@book',
+	),
+
+	/* ---------------------------------------------------------------- booking */
+	// "Book online" shows ONLY for listings in 'allowlist' (post ID => exact URL that must also equal the booking_url
+	// field). Add a row only after checking on the club's own website that the link is theirs. Ships empty.
+	'booking' => array(
+		'label'     => 'Book a tee time',
+		'allowlist' => array(
+			// 123 => 'https://www.example-golf-club.co.uk/visitors/book/',
+		),
+		'providers' => array(                         // host fragment => note under the button
+			'brsgolf.com'      => 'Booking is through BRS Golf, the club’s booking system.',
+			'intelligentgolf'  => 'Booking is through intelligentgolf, the club’s booking system.',
+			'clubv1.com'       => 'Booking is through ClubV1, the club’s booking system.',
+			'golfnow.co.uk'    => 'Booking is through GolfNow.',
+		),
+		'prices_label' => 'Prices and booking on the club’s website',
+	),
+
+	/* ---------------------------------------------------------------- weather */
+	'weather' => array(
+		'enabled'        => true,
+		'heading'        => 'Weather this week',
+		'show_pressure'  => false,                    // barometric trend (useful for some outdoor activities)
+		'show_wind'      => true,
+		'pressure_note'  => '',
+		'credit'         => 'Weather data by Open-Meteo.com (CC BY 4.0)',
+	),
+
+	/* ---------------------------------------------------------------- search */
+	'search'  => array(
+		// Typed phrase => array( filter, value ). "links golf near leeds" -> ?type=links + near Leeds.
+		'intent'    => array(
+			'links'            => array( 'type', 'links' ),
+			'seaside'          => array( 'type', 'links' ),
+			'parkland'         => array( 'type', 'parkland' ),
+			'heathland'        => array( 'type', 'heathland' ),
+			'moorland'         => array( 'type', 'moorland' ),
+			'downland'         => array( 'type', 'downland' ),
+			'par 3'            => array( 'type', 'pitch' ),
+			'pitch and putt'   => array( 'type', 'pitch' ),
+			'pay and play'     => array( 'access', 'payplay' ),
+			'visitors'         => array( 'access', 'welcome' ),
+			'9 hole'           => array( 'holes', '9' ),
+			'9 holes'          => array( 'holes', '9' ),
+			'18 hole'          => array( 'holes', '18' ),
+			'18 holes'         => array( 'holes', '18' ),
+			'cheap'            => array( 'fee', 'u30' ),
+			'no handicap'      => array( 'nocert', 'yes' ),
+			'twilight'         => array( 'twilight', 'yes' ),
+			'driving range'    => array( 'fac', 'driving_range' ),
+			'range'            => array( 'fac', 'driving_range' ),
+			'buggy'            => array( 'fac', 'buggy_hire' ),
+			'buggies'          => array( 'fac', 'buggy_hire' ),
+			'lessons'          => array( 'fac', 'lessons' ),
+		),
+		// Words dropped from a typed search after the intent is read ("golf courses near me").
+		'filler'    => array( 'golf', 'golfing', 'course', 'courses', 'club', 'clubs', 'gc', 'in', 'at', 'the', 'a', 'and', 'with', 'for', 'best', 'top', 'uk' ),
+		// Extra words the typo corrector knows (besides listing names and places).
+		'vocab'     => array( 'golf', 'links', 'parkland', 'heathland', 'moorland', 'downland', 'twilight', 'buggy', 'range', 'handicap', 'visitors' ),
+		// Generic words in sub-unit names that must not match on their own ("Old Course" should not match every "Course").
+		'subunit_generic' => array( 'course', 'old', 'new', 'east', 'west', 'north', 'south', 'championship', 'academy', 'the', 'nine', 'holes' ),
+		// Quick chips under the search box: array( label, query args )
+		'chips'     => array(
+			array( 'Visitors welcome', array( 'access' => 'welcome' ) ),
+			array( 'Under £30', array( 'fee' => 'u30' ) ),
+			array( 'Links', array( 'type' => 'links' ) ),
+			array( 'Driving range', array( 'fac' => array( 'driving_range' ) ) ),
+			array( 'Pay and play', array( 'access' => 'payplay' ) ),
+		),
+	),
+
+	/* ---------------------------------------------------------------- home page */
+	'home'    => array(
+		// Header pills after "Find a <noun>": array( label, query args ). Keep it to 2-3 on a phone.
+		'nav'   => array(
+			array( 'Visitors welcome', array( 'access' => 'welcome' ) ),
+			array( 'Links', array( 'type' => 'links' ) ),
+		),
+		// Tiles: array( title, sub-line, query args, icon ). Counts are live (same SQL as the filters).
+		'tiles' => array(
+			array( 'Visitors welcome', 'Turn up or book a tee time', array( 'access' => 'welcome' ), 'flag' ),
+			array( 'Links courses', 'Seaside golf', array( 'type' => 'links' ), 'wave' ),
+			array( 'Under £30', 'Green fees under £30', array( 'fee' => 'u30' ), 'pound' ),
+			array( 'Driving ranges', 'Practise before you play', array( 'fac' => array( 'driving_range' ) ), 'target' ),
+		),
+		// Stats line: array( label, query args ); the first is always the total.
+		'stats' => array(
+			array( 'with a driving range', array( 'fac' => array( 'driving_range' ) ) ),
+			array( 'that welcome visitors', array( 'access' => 'welcome' ) ),
+		),
+	),
+
+	/* ---------------------------------------------------------------- seo */
+	'seo'     => array(
+		'noindex_unreviewed' => true, // listings stay noindex (and out of the sitemap) until "Owner reviewed" is ticked
+	),
+
+	/* ---------------------------------------------------------------- groups */
+	// Group hubs (inc/clubs.php): listings sharing fields.group + official website host, 2+ listings => /club/{slug}/.
+	// Fill the review lists by hand only (each entry needs a reason you checked on an official source).
+	'groups'  => array(
+		'skip_posts'       => array(),   // post_id => reason it is left out of its group
+		'skip_groups'      => array(),   // "host|normalised name" => reason (e.g. each course sold separately)
+		'aliases'          => array(),   // normalised name => canonical normalised name (same group, two spellings)
+		'exclude_owner'    => '~consortium|controlled by|leased|jointly~i', // owners never grouped
+		'type_words'       => array( 'golf', 'country', 'g', 'c', 'cc', 'gc', 'gcc', 'resort', 'hotel', 'spa', 'links', 'course', 'courses', 'centre' ),
+		'generic_words'    => array( 'hall', 'manor', 'house', 'castle', 'forest', 'heath', 'hill', 'hills', 'golf' ),
+		'type_abbrevs'     => array( 'gc', 'gcc', 'cc', 'g&cc', 'gandcc', 'glc' ),
+		'official_abbrevs' => array(),   // hub slug => array( 'abbr' ), only abbreviations the group uses on its own site
+	),
+
+	/* ---------------------------------------------------------------- places */
+	// Country names as stored by GeoDirectory => slug, plus what a second-level area is called there.
+	'places'  => array(
+		'countries'       => array(
+			'England'          => array( 'england', 'counties' ),
+			'Wales'            => array( 'wales', 'counties' ),
+			'Scotland'         => array( 'scotland', 'council areas' ),
+			'Northern Ireland' => array( 'northern-ireland', 'counties' ),
+		),
+		'thin_page_min'   => 3,                       // location / filter pages with fewer listings than this are noindex
+		'places_path'     => 'places',                // GeoDirectory archive slug (/places/)
+		'group_path'      => 'club',                  // group hub base (/club/{slug}/)
+	),
+
+	/* ---------------------------------------------------------------- reports (report a change) */
+	'reports' => array(
+		'types' => array(
+			'prices'   => 'Green fees or prices',
+			'visitors' => 'Visitor times or rules',
+			'closed'   => 'Closed or temporarily closed',
+			'contact'  => 'Website, phone or email',
+			'location' => 'Map pin or address',
+			'other'    => 'Something else',
+		),
+	),
+
+	/* ---------------------------------------------------------------- data credits and legal */
+	'credits' => array(
+		'map'      => 'Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL)',
+		'postcode' => 'Contains OS data © Crown copyright and database right; contains Royal Mail data © Royal Mail copyright and database right; source: Office for National Statistics licensed under the Open Government Licence v3.0',
+		'places'   => 'Place names © OpenStreetMap contributors (ODbL)',
+		'weather'  => 'Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0)',
+	),
+	'legal'   => array(
+		// Footer links show only when the page exists AND is published. Placeholders in templates/ say "draft".
+		'pages' => array( 'about' => 'About', 'contact' => 'Contact', 'privacy-policy' => 'Privacy', 'terms-and-conditions' => 'Terms' ),
+	),
+);

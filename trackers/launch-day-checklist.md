@@ -1,0 +1,38 @@
+# Launch day checklist (template)
+
+Copy this for each directory and tick items off. Every item marked **(owner)** needs the owner's explicit yes; the bot
+prepares, drafts and checks, but never spends money, switches on indexing, pushes, or contacts anyone by itself.
+
+## Before deploy
+- [ ] All listings checked against official sources (Directory listing fact check skill); `trackers/manual-add-tracker.csv` up to date.
+- [ ] Each listing reviewed by the owner → "Owner reviewed" ticked (listings stay noindex and out of the sitemap until then).
+- [ ] `scripts/qa/search-test.py`, `location-crawl.py`, `linkcheck.py` and `speed-check.sh` all pass on the local site; screenshots at 390 px and desktop.
+- [ ] `php -l` clean, `debug.log` clean after a crawl.
+- [ ] Fresh DB backup (`scripts/db/backup.sh --files`) copied off the box.
+- [ ] Booking allowlist (`directory-config.php` → `booking.allowlist`) only holds exact URLs found on each club's own site.
+
+## Legal and info pages (owner)
+- [ ] Fill About, Contact, Privacy, Terms placeholders (`setup/content/legal/`): owner or trading name, non-home postal address, role email, reply time, retention periods. (owner)
+- [ ] UK: run the ICO data protection fee self-assessment; pay if needed; put the registration number in Privacy. (owner)
+- [ ] Data credits on the Privacy page and in the footer: OpenStreetMap (ODbL), ONS/OS/Royal Mail (OGL v3), Open-Meteo (CC BY 4.0). NI postcodes only with an LPS licence.
+- [ ] Publish the legal pages (they then appear in the footer automatically).
+
+## Hosting and security
+- [ ] Hosting chosen and paid. (owner)
+- [ ] HTTPS on, http → https redirect, `siteurl`/`home` updated, search-replace of the local URL.
+- [ ] Remove `mu-plugins/dirs-local-mail-log.php`; set up real email sending (SMTP / transactional service); set `DIRS_REPORT_EMAIL` in wp-config.php and send a test report.
+- [ ] Spam: Cloudflare Turnstile keys (`DIRS_TURNSTILE_SITE` / `DIRS_TURNSTILE_SECRET`) for sign-up and Report a change; protect wp-login.
+- [ ] robots.txt: allow search engines; decide on AI crawlers (GPTBot, ClaudeBot, CCBot, Google-Extended). (owner)
+- [ ] Map tiles: OpenStreetMap's own tile server is not for busy sites – pick a tile provider or self-host before traffic grows.
+- [ ] Weather: Open-Meteo's free tier is non-commercial only. If the site will carry ads, paid listings or affiliate links, switch plan or source first (or set `weather.enabled` false). (owner)
+
+## Go live hidden, then index (owner)
+- [ ] Deploy with "Discourage search engines" still on (blog_public = 0).
+- [ ] Owner (and an independent reviewer) check the live site on phone and desktop. (owner)
+- [ ] Only after the owner says so: untick "Discourage search engines", check /robots.txt and /wp-sitemap.xml. (owner)
+- [ ] Add the domain to Google Search Console and submit the sitemap. (owner)
+
+## Right after launch
+- [ ] Clear any test analytics / stats data.
+- [ ] Set a recurring check of official pages for closures and price changes (twice a month works well).
+- [ ] Social accounts are set up by the owner; the bot drafts posts for approval only. (owner)

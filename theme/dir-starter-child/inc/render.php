@@ -1,0 +1,259 @@
+<?php
+/** Server-side rendering for the dirs/* blocks. Wording from directory-config.php; every number comes from dirs_home_data(). */
+defined( 'ABSPATH' ) || exit;
+
+function dirs_img( $file ) {
+	return esc_url( DIRS_URI . '/assets/img/' . $file );
+}
+
+/** Is this nav link the current page? (path + query compare) */
+function dirs_is_current( $url ) {
+	$req = wp_parse_url( home_url( add_query_arg( array() ) ) );
+	$u   = wp_parse_url( $url );
+	$rp  = untrailingslashit( $req['path'] ?? '' );
+	$up  = untrailingslashit( $u['path'] ?? '' );
+	return $rp === $up && ( $req['query'] ?? '' ) === ( $u['query'] ?? '' );
+}
+
+/** Logo: assets/img/logo.svg (replace with your own; keep it square). */
+function dirs_logo_html( $size = 56, $lazy = false ) {
+	return sprintf( '<img class="ds-logo" src="%s" width="%d" height="%d" alt=""%s>', dirs_img( 'logo.svg' ), (int) $size, (int) $size, $lazy ? ' loading="lazy"' : '' );
+}
+
+/* ---------------- Header (every page) ---------------- */
+function dirs_render_header() {
+	$L    = dirs_links();
+	$over = is_front_page();
+	$nav  = array( array( ( 'Find a ' . dirs_n( 'one' ) ), $L['places'] ) );
+	foreach ( (array) dirs_cfg( 'home.nav', array() ) as $x ) { // array( label, query args )
+		$nav[] = array( $x[0], dirs_places_url( $x[1] ) );
+	}
+	$items = '';
+	$done  = false;
+	foreach ( $nav as $n ) {
+		$cur    = ! $done && dirs_is_current( $n[1] );
+		$done   = $done || $cur;
+		$items .= sprintf( '<li><a class="ds-pill%s" href="%s"%s>%s</a></li>', $cur ? ' is-on' : '', esc_url( $n[1] ), $cur ? ' aria-current="page"' : '', esc_html( $n[0] ) );
+	}
+	// Account links: signed out = Sign in + Register; signed in = Your account (+ Sign out in the mobile menu and on the account page).
+	$here = home_url( add_query_arg( array() ) );
+	if ( is_user_logged_in() ) {
+		$aon   = function_exists( 'dirs_is_acct_page' ) && dirs_is_acct_page( 'account' );
+		$acct  = sprintf( '<a class="ds-pill ds-me%s" href="%s"%s>%s<span>Your account</span></a>', $aon ? ' is-on' : '', esc_url( dirs_acct_url( 'account' ) ), $aon ? ' aria-current="page"' : '', dirs_icon( 'user' ) );
+		$macct = '<li>' . $acct . '</li><li><a class="ds-pill" href="' . esc_url( wp_logout_url( dirs_acct_url( 'signin', array( 'msg' => 'loggedout' ) ) ) ) . '">Sign out</a></li>';
+	} else {
+		$sin   = dirs_is_acct_page( 'signin' );
+		$reg   = dirs_is_acct_page( 'register' );
+		$si    = sprintf( '<a class="ds-pill%s" href="%s"%s>Sign in</a>', $sin ? ' is-on' : '', esc_url( ( $sin || $reg ) ? dirs_acct_url( 'signin' ) : wp_login_url( $here ) ), $sin ? ' aria-current="page"' : '' );
+		$rg    = sprintf( '<a class="ds-pill ds-reg%s" href="%s"%s>Register</a>', $reg ? ' is-on' : '', esc_url( dirs_acct_url( 'register' ) ), $reg ? ' aria-current="page"' : '' );
+		$acct  = '<span class="ds-accg">' . $si . $rg . '</span>';
+		$macct = '<li>' . $si . '</li><li>' . $rg . '</li>';
+	}
+	$add = sprintf( '<a class="ds-btn-gold" href="%s">%s%s</a>', esc_url( $L['add'] ), dirs_icon( 'plus' ), esc_html( (string) dirs_cfg( 'copy.add_listing', 'Add a ' . dirs_n( 'one' ) ) ) );
+	ob_start();
+	?>
+<div class="ds-hdr <?php echo $over ? 'is-over' : 'is-bar'; ?>">
+	<div class="ds-wrap ds-hdr-in">
+		<a class="ds-brand" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo dirs_logo_html( 56 ); // phpcs:ignore ?><span><?php echo esc_html( dirs_site_name() ); ?></span></a>
+		<nav class="ds-nav" aria-label="Main"><ul><?php echo $items; // phpcs:ignore ?></ul></nav>
+		<a class="ds-svd<?php echo is_page( 'saved' ) ? ' is-on' : ''; ?>" href="<?php echo esc_url( home_url( '/saved/' ) ); ?>" data-ds-savedlink<?php echo is_page( 'saved' ) ? ' aria-current="page"' : ''; ?>><?php echo dirs_tool_icon( 'heart' ); // phpcs:ignore ?><span class="ds-sr">My saved <?php echo esc_html( dirs_n( 'many' ) ); ?></span><span class="ds-svdn" data-ds-savedn hidden></span></a>
+		<div class="ds-acts"><?php echo $acct . $add; // phpcs:ignore ?></div>
+		<button class="ds-burger" type="button" aria-expanded="false" aria-controls="ds-mnav" aria-label="Open menu"><span class="b"><?php echo dirs_icon( 'burger' ); ?></span><span class="x"><?php echo dirs_icon( 'close' ); ?></span></button>
+	</div>
+	<nav id="ds-mnav" class="ds-mnav" aria-label="Main (mobile)" hidden>
+		<ul><?php echo $items . $macct; // phpcs:ignore ?></ul>
+		<?php echo $add; // phpcs:ignore ?>
+	</nav>
+</div>
+	<?php
+	return ob_get_clean();
+}
+
+/* ---------------- Footer ---------------- */
+function dirs_footer_link( $label, $slug ) {
+	$p = get_page_by_path( $slug );
+	// Link only published pages that are not placeholder text; otherwise plain text until the page is written.
+	if ( $p && 'publish' === $p->post_status && false === stripos( $p->post_content, 'ENTER YOUR SITE' ) && false === stripos( $p->post_content, 'DRAFT PLACEHOLDER' ) ) {
+		return sprintf( '<a href="%s">%s</a>', esc_url( get_permalink( $p ) ), esc_html( $label ) );
+	}
+	return sprintf( '<span class="ds-soon" title="Page not published yet">%s</span>', esc_html( $label ) );
+}
+/** Data credits (config 'credits'): map, postcodes, places, weather. Allowed HTML: links only. */
+function dirs_credits_html() {
+	$c = array_filter( (array) dirs_cfg( 'credits', array() ) );
+	if ( ! dirs_cfg( 'weather.enabled', false ) ) {
+		unset( $c['weather'] );
+	}
+	return $c ? '<p class="ds-osm">' . implode( ' · ', array_map( function ( $x ) { return wp_kses( $x, array( 'a' => array( 'href' => array(), 'rel' => array() ) ) ); }, $c ) ) . '</p>' : '';
+}
+function dirs_render_footer() {
+	$L     = dirs_links();
+	$legal = '';
+	foreach ( (array) dirs_cfg( 'legal.pages', array() ) as $slug => $label ) {
+		$legal .= dirs_footer_link( $label, $slug );
+	}
+	ob_start();
+	?>
+<footer class="ds-foot">
+	<div class="ds-wrap ds-fin">
+		<a class="ds-brand ds-fb" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo dirs_logo_html( 42, true ); // phpcs:ignore ?><span><?php echo esc_html( dirs_site_name() ); ?></span></a>
+		<nav aria-label="Footer"><a href="<?php echo esc_url( $L['add'] ); ?>"><?php echo esc_html( (string) dirs_cfg( 'copy.add_listing', 'Add a ' . dirs_n( 'one' ) ) ); ?></a><?php echo $legal; // phpcs:ignore ?><?php if ( defined( 'DIRS_COOKIE_CONSENT' ) && DIRS_COOKIE_CONSENT ) : // set when an analytics consent banner is added ?><a href="<?php echo esc_url( home_url( '/privacy-policy/' ) ); ?>#analytics" data-dirs-cc-open hidden>Cookie settings</a><?php endif; ?></nav>
+		<?php echo dirs_credits_html(); // phpcs:ignore ?>
+	</div>
+	<p class="ds-wrap ds-srcline"><?php echo esc_html( (string) dirs_cfg( 'copy.source_line', '' ) ); ?></p>
+</footer>
+	<?php
+	return ob_get_clean();
+}
+
+/* ---------------- Homepage: hero + search ---------------- */
+function dirs_stats_html( $d ) {
+	$h = sprintf( '<span><b>%s</b>%s listed</span>', number_format_i18n( $d['total'] ), esc_html( dirs_n( 'many' ) ) );
+	foreach ( (array) dirs_cfg( 'home.stats', array() ) as $i => $s ) {
+		$h .= sprintf( '<a href="%s"><b>%s</b>%s</a>', esc_url( dirs_places_url( $s[1] ) ), number_format_i18n( (int) ( $d['stats'][ $i ] ?? 0 ) ), esc_html( $s[0] ) );
+	}
+	return $h;
+}
+function dirs_render_home_hero() {
+	$d    = dirs_home_data();
+	$im   = DIRS_URI . '/assets/img/';
+	$hero = is_readable( DIRS_DIR . '/assets/img/hero.webp' );
+	$ph   = (string) dirs_cfg( 'copy.search_placeholder', 'Search names, towns or postcodes' );
+	$chip = '';
+	foreach ( array_slice( (array) dirs_cfg( 'search.chips', array() ), 0, 5 ) as $x ) {
+		$chip .= '<a href="' . esc_url( dirs_places_url( $x[1] ) ) . '">' . esc_html( $x[0] ) . '</a>';
+	}
+	ob_start();
+	?>
+<section class="ds ds-hero<?php echo $hero ? '' : ' ds-hero-plain'; ?>" aria-labelledby="ds-h1">
+	<?php if ( $hero ) : // add assets/img/hero.webp (1280x720) for a photo hero; without it a plain colour band is used ?>
+	<img class="ds-hero-bg" src="<?php echo esc_url( $im . 'hero.webp' ); ?>" width="1280" height="720" alt="<?php echo esc_attr( (string) dirs_cfg( 'copy.hero_alt', '' ) ); ?>" fetchpriority="high" decoding="async">
+	<?php endif; ?>
+	<div class="ds-wrap ds-hc"><div class="ds-in">
+		<h1 id="ds-h1"><?php echo esc_html( (string) dirs_cfg( 'copy.home_h1', '' ) ); ?></h1>
+		<p class="ds-lead"><?php echo esc_html( (string) dirs_cfg( 'copy.home_lead', '' ) ); ?></p>
+		<form class="ds-search" role="search" action="<?php echo esc_url( dirs_search_url() ); ?>" method="get" data-ds-search>
+			<input type="hidden" name="geodir_search" value="1">
+			<input type="hidden" name="stype" value="gd_place">
+			<input type="hidden" name="snear" value="">
+			<input type="hidden" name="sgeo_lat" value="">
+			<input type="hidden" name="sgeo_lon" value="">
+			<label class="ds-sr" for="ds-s"><?php echo esc_html( $ph ); ?></label>
+			<?php echo dirs_icon( 'search' ); ?>
+			<input id="ds-s" type="search" name="s" placeholder="<?php echo esc_attr( $ph ); ?>" autocomplete="off"<?php echo is_front_page() ? ' data-ds-af' : ''; ?>>
+			<button type="submit">Search</button>
+		</form>
+		<p class="ds-msg" role="status" aria-live="polite" hidden></p>
+		<button type="button" class="ds-loc" data-ds-near><?php echo dirs_icon( 'pin' ); ?>Use my location</button>
+		<div class="ds-chips">
+			<button type="button" class="ds-nm" data-ds-near><?php echo dirs_icon( 'pin' ); ?>Near me</button>
+			<?php echo $chip; // phpcs:ignore ?>
+		</div>
+		<div class="ds-stats"><?php echo dirs_stats_html( $d ); // phpcs:ignore ?></div>
+	</div></div>
+</section>
+<div class="ds ds-mstats"><?php echo dirs_stats_html( $d ); // phpcs:ignore ?></div>
+	<?php
+	return ob_get_clean();
+}
+
+/* ---------------- Browse by type (config home.tiles, then every configured type) ---------------- */
+function dirs_render_home_types() {
+	$d = dirs_home_data();
+	$h = '';
+	$i = 0;
+	$seen = array();
+	foreach ( (array) dirs_cfg( 'home.tiles', array() ) as $k => $t ) {
+		$seen[] = dirs_places_url( $t[2] );
+		$h .= sprintf( '<a class="ds-type t%d" href="%s">%s<span class="nm">%s</span><small>%s</small><b class="n">%s</b></a>', ( $i++ % 8 ) + 1, esc_url( dirs_places_url( $t[2] ) ), dirs_icon( $t[3] ?? 'pin' ), esc_html( $t[0] ), esc_html( $t[1] ), esc_html( dirs_count_noun( (int) ( $d['tiles'][ $k ] ?? 0 ) ) ) );
+	}
+	foreach ( dirs_types() as $k => $t ) {
+		if ( empty( $d['types'][ $k ] ) || in_array( dirs_places_url( array( 'type' => $k ) ), $seen, true ) ) {
+			continue; // no listings yet, or already a tile above
+		}
+		$h .= sprintf( '<a class="ds-type t%d" href="%s">%s<span class="nm">%s</span><small>%s</small><b class="n">%s</b></a>', ( $i++ % 8 ) + 1, esc_url( dirs_places_url( array( 'type' => $k ) ) ), dirs_icon( $t[3] ?? 'pin' ), esc_html( dirs_ucfirst( (string) $t[2] ) ), esc_html( $t[0] ), esc_html( dirs_count_noun( (int) $d['types'][ $k ] ) ) );
+	}
+	return '' === $h ? '' : '<section class="ds ds-wrap ds-sec"><h2>Browse by type</h2><p class="ds-sub">Live counts from our listings</p><div class="ds-types">' . $h . '</div></section>';
+}
+
+/* ---------------- Listings on the map (Leaflet + markercluster, loaded when scrolled near) ---------------- */
+function dirs_render_home_map() {
+	$d    = dirs_home_data();
+	$L    = dirs_links();
+	$many = dirs_n( 'many' );
+	$top  = '';
+	foreach ( array_slice( $d['counties'], 0, 4 ) as $c ) {
+		$top .= sprintf( '<a href="%s"><span>%s<small>%s</small></span><b>%d</b></a>', esc_url( dirs_county_url( $c['name'] ) ), esc_html( $c['name'] ), esc_html( $many ), (int) $c['n'] );
+	}
+	ob_start();
+	?>
+<section class="ds ds-wrap ds-sec" id="map"><div class="ds-mapstrip">
+	<div>
+		<h2><?php echo dirs_icon( 'map' ); ?><?php echo esc_html( dirs_n( 'Many' ) ); ?> on the map</h2>
+		<p class="ds-t">Every <?php echo esc_html( dirs_n( 'one' ) ); ?> with a location is on the map. Zoom in, then select a pin to open it.</p>
+		<div class="ds-topc"><?php echo $top; // phpcs:ignore ?></div>
+		<div class="ds-mrow"><a class="ds-btn green" href="<?php echo esc_url( $L['places'] ); ?>"><?php echo dirs_icon( 'pin' ); ?>See all <?php echo esc_html( $many ); ?></a>
+			<div class="ds-legend" aria-hidden="true"><span><i style="background:#f2b632"></i>under 40</span><span><i style="background:#ff9a6b"></i>40–99</span><span><i style="background:#ff6b4a"></i>100+</span></div></div>
+	</div>
+	<div class="ds-map" data-ds-map role="region" aria-label="Map of <?php echo esc_attr( dirs_count_noun( (int) $d['total'] ) ); ?>">
+		<p class="ds-map-ph">Map loads here. <a href="<?php echo esc_url( $L['places'] ); ?>">See all <?php echo esc_html( $many ); ?> as a list</a>.</p>
+	</div>
+</div></section>
+	<?php
+	return ob_get_clean();
+}
+
+/* ---------------- Recently checked ---------------- */
+function dirs_card( $r ) {
+	list( $ic, $cls ) = dirs_type_icon( $r );
+	$rows             = dirs_price_rows( $r );
+	$kv               = '';
+	foreach ( $rows as $row ) {
+		$kv .= '<dt>' . esc_html( $row[0] ) . '</dt><dd>' . wp_kses( $row[1], array( 'small' => array() ) ) . '</dd>';
+	}
+	$ci    = isset( $r['post_content'] ) ? dirs_closure_info( $r ) : null;
+	$cfull = $ci && 'full' === $ci['scope'];
+	$chips = $ci ? dirs_closure_chip( $r ) : '';
+	if ( dirs_vtype( $r ) ) {
+		$chips .= '<span class="ds-chip g">' . esc_html( dirs_vtype( $r ) ) . '</span>';
+	}
+	if ( dirs_book( $r ) && ! $cfull ) {
+		$chips .= '<span class="ds-chip y">' . esc_html( dirs_book( $r ) ) . '</span>';
+	}
+	if ( ! $ci ) {
+		$chips .= dirs_status_badge_html( $r );
+	}
+	$place = dirs_place_line( $r );
+	// "info last checked" month, never post_modified; no date at all when none is recorded.
+	$cd  = function_exists( 'dirs_checked_date' ) ? dirs_checked_date( (int) $r['ID'] ) : '';
+	$chk = $cd ? '<span class="ds-upd">Checked <time datetime="' . esc_attr( substr( $cd, 0, 7 ) ) . '">' . esc_html( dirs_month_label( $cd ) ) . '</time></span>' : '<span></span>';
+	return sprintf(
+		( '<a class="ds-card" href="%s"><div class="ds-uh"><span class="ds-ticon %s" aria-hidden="true">%s</span><div><h3>%s</h3><p>%s</p></div></div><div class="ds-tags">%s</div><dl class="ds-kv">%s</dl><div class="ds-cf">%s<span class="ds-vlink">View ' . dirs_n( 'one' ) . ' ›</span></div></a>' ),
+		esc_url( get_permalink( $r['ID'] ) ), $cls, dirs_icon( $ic ), esc_html( html_entity_decode( $r['post_title'], ENT_QUOTES ) ), esc_html( $place ), $chips, $kv,
+		$chk
+	);
+}
+function dirs_render_home_recent() {
+	$d = dirs_home_data();
+	$h = '';
+	foreach ( $d['recent'] as $r ) {
+		$h .= dirs_card( $r );
+	}
+	return ( '<section class="ds ds-wrap ds-sec"><h2>Recently checked</h2><p class="ds-sub">' . dirs_n( 'Many' ) . ' whose details we most recently checked against their official website</p><div class="ds-cards">' ) . $h . '</div></section>';
+}
+
+/* ---------------- Counties and towns ---------------- */
+function dirs_render_home_places() {
+	$d  = dirs_home_data();
+	$cl = '';
+	foreach ( $d['counties'] as $c ) {
+		$cl .= sprintf( '<li><a href="%s">%s</a> <span>%d</span></li>', esc_url( dirs_county_url( $c['name'] ) ), esc_html( $c['name'] ), (int) $c['n'] );
+	}
+	$tl = '';
+	foreach ( $d['towns'] as $t ) {
+		$tl .= sprintf( '<li><a href="%s">%s</a>, %s <span>%d</span></li>', esc_url( dirs_town_url( $t['name'], $t['county'] ) ), esc_html( $t['name'] ), esc_html( $t['county'] ), (int) $t['n'] );
+	}
+	// The countries first (each links to its country page).
+	$nat = function_exists( 'dirs_country_switcher' ) ? dirs_country_switcher( '', 'Browse by country' ) : '';
+	return ( '<section class="ds ds-wrap ds-sec"><h2>' . dirs_n( 'Many' ) . ' by country, county and town</h2>' ) . $nat . '<div class="ds-places"><div><h3>Top counties</h3><ul>' . $cl . '</ul></div><div><h3>Top towns</h3><ul>' . $tl . '</ul></div></div></section>';
+}
