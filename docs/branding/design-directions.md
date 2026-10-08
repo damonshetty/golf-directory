@@ -429,3 +429,4 @@ One overlap to be aware of: The Stimp also pairs dark green with gold. A's brass
   | `ai-search-check.py --wp` | **2,322 checks, 0 failed** (without the theme job's `--guide/--extra` arguments) |
 
   `data-ds="key-facts"` is present on skin pages a, aplus, b and c. Afterwards I deleted the suite's TEST data and restored its cleared caches. **All 25 tables match the pre-run backup.** Final backup: `golf_dir-20261008-084003.sql.gz`. `version-check.sh`: PASS 0.3.3.
+- **Commit:** `81d3b58` in /workspace/golf/repo, on top of 0.3.3 (40ea1c9). It contains branding files only. Nothing was pushed (there's no remote).
