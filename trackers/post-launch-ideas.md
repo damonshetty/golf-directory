@@ -20,3 +20,9 @@ Nothing here is built, bought or announced without the owner's yes.
 - "Open competitions for visitors" listing, dated, from club sites, hidden once past.
 - Course-change notes (temporary greens, winter mats) from official club notices, dated.
 - Junior / beginner friendly filter once a field exists and is sourced.
+
+## Reviews and visitor content (UNDECIDED, do not build)
+
+Damon's priority is not harming clubs, even by mistake, so no reviews, ratings or visitor posts are built until he decides (same as Everything Carp, 8 Oct 2026). Options:
+1. Moderated reviews: every review held until approved; reject abuse, named people, fakes, grudges and off-topic posts. Under the UK 2024 fake-review rules genuine negative reviews can't be hidden just for being negative, so the same fair rules apply to all and clubs can reply.
+2. Safer: no star ratings, just moderated visitor tips.
