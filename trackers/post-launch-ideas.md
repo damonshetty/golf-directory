@@ -12,7 +12,7 @@ Nothing here is built, bought or announced without the owner's yes.
 
 ## Photos and reviews (plan only)
 - Photos: owner-submitted after a claim, or taken by the owner's team; visitor uploads only with an account, size limits, EXIF stripped, moderation first. Never copy photos from social media or other directories.
-- Reviews: GeoDirectory reviews with moderation, owner reply, report button. Never import reviews from other sites.
+- Reviews: UNDECIDED, do not build (see "Reviews and visitor content" below). If Damon approves: moderation, owner reply, report button; never import reviews from other sites.
 - Needs policy wording, retention and a takedown address before going live (owner decisions).
 
 ## Golf-specific ideas (worked example)
