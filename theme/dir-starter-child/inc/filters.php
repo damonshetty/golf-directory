@@ -101,7 +101,11 @@ function dirs_parse_filters( $src ) {
 	}
 	foreach ( array( 'town', 'county' ) as $k ) {
 		if ( ! empty( $src[ $k ] ) && is_string( $src[ $k ] ) ) {
-			$f[ $k ] = sanitize_text_field( wp_unslash( $src[ $k ] ) );
+			// 0.3.5: only towns / counties in our place lists, in their own spelling (never visitor text in a heading)
+			$kn = dirs_place_known( $k, sanitize_text_field( wp_unslash( $src[ $k ] ) ) );
+			if ( '' !== $kn ) {
+				$f[ $k ] = $kn;
+			}
 		}
 	}
 	if ( ! empty( $src['nation'] ) && is_string( $src['nation'] ) && isset( dirs_countries()[ sanitize_title( wp_unslash( $src['nation'] ) ) ] ) ) {
@@ -359,6 +363,9 @@ add_action( 'parse_request', function ( $wp ) {
 				if ( '' !== (string) ( $r['fix'] ?? '' ) && dirs_fz_norm( $r['fix'] ) !== dirs_fz_norm( $r['label'] ) ) {
 					$GLOBALS['dirs_near_fix'] = array( 'from' => $near, 'to' => $r['label'], 'where' => (string) ( $r['where'] ?? '' ) );
 				}
+				if ( ! empty( $r['also'] ) ) { // 0.3.5: other places of that name (villages with no listing near them)
+					$GLOBALS['dirs_near_also'] = array( 'label' => $r['label'], 'where' => (string) ( $r['where'] ?? '' ), 'also' => $r['also'] );
+				}
 			} elseif ( $r && in_array( $r['type'], array( 'county', 'nation' ), true ) ) {
 				// A county or nation typed on its own ("Kent", "Fermanagh", "Wales"): that area, not a same-named hamlet.
 				// A plain location search opens the area's page when there is one; with other filters, the area filter.
@@ -419,6 +426,86 @@ add_action( 'parse_request', function ( $wp ) {
 		$_REQUEST['sort_by'] = 'az'; // read by GeoDirectory's posts_orderby
 	}
 }, 1 );
+
+/**
+ * 0.3.5 (decided 8 Oct, Damon may object): the canonical name of a town or county in our place lists, or ''.
+ * Towns: listing towns (Location Manager), then the town tables (inc/near.php: OSM / OSNI / gazetteer, exact name).
+ * Counties: listing counties, then county / council area names and their aliases ("Co Down").
+ */
+function dirs_place_known( $kind, $v ) {
+	static $own = array();
+	global $wpdb;
+	$v = trim( (string) $v );
+	if ( '' === $v || mb_strlen( $v ) > 80 ) {
+		return '';
+	}
+	$col = 'town' === $kind ? 'city' : ( dirs_col( 'county' ) ? 'county' : 'region' );
+	if ( ! isset( $own[ $kind ] ) ) {
+		$own[ $kind ] = array();
+		foreach ( (array) $wpdb->get_col( "SELECT DISTINCT {$col} FROM " . dirs_table() . " WHERE post_status = 'publish' AND {$col} <> ''" ) as $n ) { // phpcs:ignore
+			$own[ $kind ][ dirs_fz_norm( $n ) ] = (string) $n;
+		}
+	}
+	$n = dirs_fz_norm( $v );
+	if ( isset( $own[ $kind ][ $n ] ) ) {
+		return $own[ $kind ][ $n ];
+	}
+	if ( ! function_exists( 'dirs_near_lookup' ) ) {
+		return '';
+	}
+	$nn = dirs_near_norm( $v );
+	if ( 'town' === $kind ) {
+		foreach ( dirs_near_lookup( $nn )['places'] as $p ) {
+			if ( dirs_near_norm( $p[0] ) === $nn ) {
+				return (string) $p[0];
+			}
+		}
+		return '';
+	}
+	$c = dirs_near_counties()[ $nn ] ?? null;
+	return $c ? (string) $c[0] : '';
+}
+/**
+ * 0.3.5: ?town= / ?county= that is not in our place lists: never echoed. A name the near search can place (a close
+ * spelling, a postcode-free place) goes to the search page's near flow ("Closest match to …"); anything else is a 404.
+ */
+add_action( 'template_redirect', function () {
+	if ( is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+		return;
+	}
+	foreach ( array( 'town', 'county' ) as $k ) {
+		if ( ! isset( $_GET[ $k ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			continue;
+		}
+		$orig = is_string( $_GET[ $k ] ) ? trim( wp_unslash( $_GET[ $k ] ) ) : null; // phpcs:ignore
+		if ( '' === $orig ) {
+			continue; // an empty ?town= is simply no filter
+		}
+		// Markup or an array that sanitises to nothing is not a town either: 404, not the unfiltered list.
+		$raw = null === $orig ? '' : trim( sanitize_text_field( $orig ) );
+		if ( '' !== $raw && '' !== dirs_place_known( $k, $raw ) ) {
+			continue;
+		}
+		$r = ( '' !== $raw && function_exists( 'dirs_near_resolve' ) && mb_strlen( $raw ) <= 60 ) ? dirs_near_resolve( $raw ) : null;
+		if ( $r ) {
+			$args = array();
+			foreach ( $_GET as $ak => $av ) { // phpcs:ignore
+				if ( ! in_array( $ak, array( 'town', 'county', 's', 'snear', 'sgeo_lat', 'sgeo_lon', 'paged' ), true ) && preg_match( '/^[a-z_]{2,20}$/', (string) $ak ) && is_string( $av ) ) {
+					$args[ $ak ] = sanitize_text_field( wp_unslash( $av ) );
+				}
+			}
+			$args = array_merge( $args, array( 'geodir_search' => '1', 'stype' => 'gd_place', 's' => '', 'snear' => $raw ) );
+			wp_safe_redirect( add_query_arg( array_map( 'rawurlencode', $args ), dirs_search_url() ), 302 );
+			exit;
+		}
+		global $wp_query;
+		$wp_query->set_404();
+		status_header( 404 );
+		nocache_headers();
+		include get_query_template( '404' );
+		exit;
+	}
+}, 0 );
 
 /**
  * A location or keyword typed onto the /places/ archive URL (e.g. /places/?snear=DN9+3NT or ?s=DN9 3NT)

@@ -306,6 +306,21 @@ function dirs_near_significant( $places, $hinted ) {
 	return array_slice( $keep, 0, 6 );
 }
 
+/** 0.3.5: is any published listing within $mi miles of this point? (listing pins cached per request) */
+function dirs_near_has_listing( $lat, $lon, $mi ) {
+	static $pts = null;
+	if ( null === $pts ) {
+		global $wpdb;
+		$pts = (array) $wpdb->get_results( 'SELECT latitude AS a, longitude AS o FROM ' . dirs_table() . " WHERE post_status = 'publish' AND latitude <> '' AND latitude IS NOT NULL", ARRAY_N ); // phpcs:ignore
+	}
+	foreach ( $pts as $p ) {
+		if ( abs( (float) $p[0] - $lat ) < 0.2 && dirs_near_mi( $lat, $lon, (float) $p[0], (float) $p[1] ) <= $mi ) {
+			return true;
+		}
+	}
+	return false;
+}
+
 /** Cities and towns whose name starts with the typed name and more words ("Newcastle" => Newcastle upon Tyne). */
 function dirs_near_prefixed( $norm, $hint ) {
 	$T   = dirs_near_towns();
@@ -421,27 +436,49 @@ function dirs_near_resolve( $q ) {
 		$a = $areas[0];
 		return $memo[ $q ] = array( 'type' => $a[1], 'label' => $a[0], 'nation' => $a[2], 'url' => $a[3], 'hinted' => (bool) $hint, 'multi' => count( $areas ) > 1, 'fix' => $fix );
 	}
-	$places = dirs_near_significant( $L['places'], (bool) $hint );
-	// "Newcastle": Newcastle upon Tyne, Newcastle-under-Lyme and Newcastle Emlyn are alternatives too (cities and towns only).
-	if ( $places && ! $hint ) {
-		$top = $places[0][1];
-		foreach ( dirs_near_prefixed( $norm, $hint ) as $p ) {
-			foreach ( $places as $o ) {
+	// 0.3.5 (decided 8 Oct, Damon may object): the choices are the towns and cities of that name, plus a village only when
+	// at least one listing is within 10 miles of it; at most 5, cities first, then towns, then villages. Hinted names keep
+	// the old rule (top rank only). One place left => that place, with a note naming the others ("add the county").
+	$also = array();
+	if ( $hint ) {
+		$places = array_slice( dirs_near_significant( $L['places'], true ), 0, 5 );
+	} else {
+		$cand = $L['places'];
+		foreach ( dirs_near_prefixed( $norm, $hint ) as $p ) { // "Newcastle": Newcastle upon Tyne, -under-Lyme, Emlyn too
+			foreach ( $cand as $o ) {
 				if ( $o[3] === $p[3] && dirs_near_mi( $o[4], $o[5], $p[4], $p[5] ) < 10 ) {
 					continue 2;
 				}
 			}
-			if ( $p[1] >= $top - 1 && count( $places ) < 6 ) {
-				$places[] = $p;
+			$cand[] = $p;
+		}
+		// rank first (city, town, village: OSM has no reliable population for all), then the exact name before longer ones
+		$ex = function ( $p ) use ( $norm ) { return dirs_near_norm( $p[0] ) === $norm ? 1 : 0; };
+		$by = function ( $x, $y ) use ( $ex ) { return $y[1] <=> $x[1] ?: ( $ex( $y ) <=> $ex( $x ) ?: strcmp( $x[0] . $x[3] . $x[2], $y[0] . $y[3] . $y[2] ) ); };
+		usort( $cand, $by );
+		$places = array_values( array_filter( $cand, function ( $p ) { return $p[1] >= 3 || dirs_near_has_listing( $p[4], $p[5], 10 ); } ) );
+		if ( ! $places ) { // only villages, none with a listing near: the biggest of them, as before
+			$places = dirs_near_significant( $cand, false );
+		}
+		$places = array_slice( $places, 0, 5 );
+		if ( 1 === count( $places ) ) {
+			foreach ( $cand as $o ) {
+				if ( $o !== $places[0] && dirs_near_norm( $o[0] ) === dirs_near_norm( $places[0][0] ) && count( $also ) < 3 ) {
+					$also[] = dirs_near_opt( $o );
+				}
 			}
 		}
 	}
-	$multi = count( $places ) > 1;
+	$multi = count( $places ) > 1 || (bool) $also;
 	if ( $hint && ! $multi ) {
 		$multi = count( dirs_near_significant( dirs_near_lookup( $norm )['places'], false ) ) > 1;
 	}
 	if ( count( $places ) > 1 ) {
-		usort( $places, function ( $x, $y ) { return $y[1] <=> $x[1] ?: strcmp( $x[0] . $x[3] . $x[2], $y[0] . $y[3] . $y[2] ); } ); // cities first
+		if ( ! $hint ) {
+			usort( $places, $by ); // cities first, exact names before longer ones
+		} else {
+			usort( $places, function ( $x, $y ) { return $y[1] <=> $x[1] ?: strcmp( $x[0] . $x[3] . $x[2], $y[0] . $y[3] . $y[2] ); } );
+		}
 		return $memo[ $q ] = array( 'type' => 'ambig', 'opts' => array_map( 'dirs_near_opt', $places ), 'hinted' => (bool) $hint, 'multi' => true, 'fix' => $fix );
 	}
 	if ( ! $places ) {
@@ -449,7 +486,7 @@ function dirs_near_resolve( $q ) {
 	}
 	$p = $places[0];
 	$o = dirs_near_opt( $p );
-	return $memo[ $q ] = array( 'type' => 'point', 'lat' => $p[4], 'lon' => $p[5], 'label' => $p[0], 'where' => $o[1], 'dist' => 25, 'fix' => $fix, 'hinted' => (bool) $hint, 'multi' => $multi, 'nation' => $p[3], 'src' => $src );
+	return $memo[ $q ] = array( 'type' => 'point', 'lat' => $p[4], 'lon' => $p[5], 'label' => $p[0], 'where' => $o[1], 'dist' => 25, 'fix' => $fix, 'hinted' => (bool) $hint, 'multi' => $multi, 'nation' => $p[3], 'src' => $src, 'also' => $also );
 }
 
 /** The current page's filters, to keep on the choice-card links (type, facilities, price…). Sanitised. */

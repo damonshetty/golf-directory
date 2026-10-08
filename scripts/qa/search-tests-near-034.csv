@@ -42,13 +42,13 @@ query,near,expect,expect_text,reject_text,expect_title,expect_first,url,notes
 ,Bangor,32,"There is more than one “Bangor” && Bangor, County Down, Northern Ireland && Bangor, Gwynedd, Wales",near Bangor,,,,ambiguous: choice cards
 ,Newport,32,"There is more than one “Newport” && Newport, Wales && Newport, Isle of Wight, England && Newport, Shropshire, England",near Newport,,,,ambiguous: choice cards
 ,Newcastle,32,"Newcastle upon Tyne, Tyne and Wear, England && Newcastle, County Down, Northern Ireland",near Newcastle,,,,ambiguous: choice cards (cities first)
-,Moira,32,"Moira, County Down, Northern Ireland && Moira, Leicestershire, England",,,,,ambiguous
+,Moira,4,"Also called Moira && Moira, Leicestershire, England && add the county",,near Moira,,,"0.3.5: Moira, Co Down (town); the Leicestershire village has no listing within 10 miles: named in the note, not a card"
 ,Richmond,32,"Richmond, Greater London, England && Richmond, North Yorkshire, England",,,,,"ambiguous, same nation"
-,Holywood,32,"Holywood, County Down, Northern Ireland && Holywood, Dumfries and Galloway, Scotland",,,,,ambiguous
+,Holywood,3,"Also called Holywood && Holywood, Dumfries and Galloway, Scotland",,near Holywood,,,0.3.5: the town; the Scottish village (no listing near) is named in the note
 ,Ashford,32,"Ashford, Kent, England && Ashford, Surrey, England",,,,,"ambiguous, same nation"
 Bangor NI,,3,,,near Bangor,,,hinted place typed in the search box
 Newport Wales,,2,,,near Newport,,,hinted place typed in the search box
-Holywood,,0,"Holywood, County Down, Northern Ireland && Holywood, Dumfries and Galloway, Scotland",,,,,ambiguous place in the search box: cards only
+Holywood,,3,"Also called Holywood && Holywood, Dumfries and Galloway, Scotland",,near Holywood,,,"0.3.5: search box, same as the near box"
 Richmond,,0,"Richmond, Greater London, England && Richmond, North Yorkshire, England",,,,,ambiguous place in the search box: cards only
 links,Bangor Wales,1,Rhosneigr Links,,Links courses near Bangor,,,filter + hinted place
 pay and play,Leeds,2,,,near Leeds,,,filter + city

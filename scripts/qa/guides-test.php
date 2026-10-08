@@ -35,7 +35,7 @@ update_option( 'dirs_guides_extra', array(
 	'test-golf-leeds'           => array( 'title' => 'Golf in Leeds (TEST guide)', 'args' => array( 'town' => 'Leeds' ), 'sort' => 'price', 'min' => 1 ),
 	// refused: "best" in a title
 	'test-best-links'           => array( 'title' => 'Best links courses (TEST guide)', 'args' => array( 'type' => 'links' ), 'min' => 1 ),
-	// live: the links rule (the course calls itself links), Wales, min 1
+	// live: the links rule (0.3.5: club wording in links_wording; Harlech only, Rhosneigr's name match is review-only), min 1
 	'test-links-claim-wales'    => array( 'title' => 'Links golf courses in Wales (TEST guide)', 'args' => array( 'type' => 'links', 'nation' => 'wales' ), 'claim' => 'links', 'sort' => 'price', 'min' => 1 ),
 ), false );
 update_option( 'dirs_guides_preview', 1, false );

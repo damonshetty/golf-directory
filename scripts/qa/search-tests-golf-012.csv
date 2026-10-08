@@ -38,6 +38,6 @@ Crossmaglen,,>=1,Armagh City,,near Crossmaglen,,,3: village
 Ballycastle,,1,Royal Portrush,,near Ballycastle,,,3: OSNI town with no course; Royal Portrush is 16 miles away
 Ballycastel,,1,,,near Ballycastle,,,3: typo of an OSNI town
 Helen's Bay,,>=1,Carnalea,,near Helen,,,3: apostrophe
-Holywood,,0,"Holywood, County Down, Northern Ireland && Holywood, Dumfries and Galloway, Scotland",,,,,3: also a village in Dumfries and Galloway: 0.3.4 shows a choice card for each (was: left out)
+Holywood,,2,"Also called Holywood && Holywood, Dumfries and Galloway, Scotland",,,,,"3: also a village in Dumfries and Galloway: 0.3.5 the Co Down town, the village named in a note (0.3.4: choice cards; before: left out)"
 Enniskillen,,>=1,Enniskillen Lakeside,,near Enniskillen,,,3: unchanged
 BT34,,8,Distances from Northern Ireland postcodes,,in Northern Ireland,,,4: BT fallback unchanged (Newry postcode)

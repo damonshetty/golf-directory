@@ -858,6 +858,14 @@ function dirs_sp_fix_note( $c ) {
 		$nf = $GLOBALS['dirs_near_fix'];
 		return '<p class="ds-fixq ds-nearfix">Closest match to “' . esc_html( $nf['from'] ) . '”: showing ' . esc_html( dirs_n( 'many' ) ) . ' near <b>' . esc_html( $nf['to'] . ( '' !== (string) $nf['where'] ? ', ' . $nf['where'] : '' ) ) . '</b>.</p>';
 	}
+	if ( ! empty( $GLOBALS['dirs_near_also'] ) ) { // 0.3.5: "Holywood" = the town; name the villages and keep the county hint
+		$na  = $GLOBALS['dirs_near_also'];
+		$oth = array();
+		foreach ( $na['also'] as $o ) {
+			$oth[] = '<a href="' . esc_url( dirs_near_opt_url( $o, dirs_near_keep_args() ) ) . '">' . esc_html( $o[0] . ', ' . $o[1] ) . '</a>';
+		}
+		return '<p class="ds-fixq ds-nearalso">Showing ' . esc_html( dirs_n( 'many' ) ) . ' near <b>' . esc_html( $na['label'] . ( '' !== $na['where'] ? ', ' . $na['where'] : '' ) ) . '</b>. Also called ' . esc_html( $na['label'] ) . ': ' . implode( '; ', $oth ) . ' (or add the county, for example “' . esc_html( $na['label'] . ', ' . explode( ', ', $na['also'][0][1] )[0] ) . '”).</p>';
+	}
 	$ix = $GLOBALS['dirs_intent'] ?? null;
 	if ( ! empty( $ix['place_fix'] ) ) {
 		$from = $ix['place_fix']['from'];
@@ -1558,6 +1566,13 @@ function dirs_sp_apply_intent( $wp ) {
 		if ( $nr && 'ambig' === $nr['type'] && '' === (string) $nr['fix'] && empty( $nr['hinted'] ) ) {
 			$GLOBALS['dirs_near_ambig'] = array( 'q' => $sq, 'opts' => $nr['opts'], 'fix' => '', 'only' => true );
 			$GLOBALS['dirs_intent']     = array( 'orig' => $sq, 'kw' => '', 'f' => array(), 'place' => null, 'nm' => false, 'only_fill' => false, 'card' => '', 'place_fix' => null, 'ambig_only' => true );
+			$_GET['s']           = $_REQUEST['s'] = '';
+			$wp->query_vars['s'] = '';
+			return;
+		}
+		// 0.3.5: one town of that name plus villages elsewhere ("Holywood"): the near search, with its "also" note
+		if ( $nr && 'point' === $nr['type'] && ! empty( $nr['also'] ) && '' === (string) $nr['fix'] ) {
+			$_GET['snear']       = $_REQUEST['snear'] = $sq;
 			$_GET['s']           = $_REQUEST['s'] = '';
 			$wp->query_vars['s'] = '';
 			return;

@@ -151,10 +151,13 @@ function dirs_guide_rows( $def ) {
 		$where .= " AND {$t}.{$fact} REGEXP '^[0-9]+([.][0-9]+)?$' AND {$t}.{$fact} > 0 AND {$t}.{$fact} <= {$max}";
 		$where .= dirs_col( $pc ) ? " AND {$t}.{$pc} REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'" : ' AND 0';
 	}
+	// 0.3.5: 'claim' = the club's own words, stored in fields.links_wording from its official site, must use the word.
+	// A match in the name or description alone never publishes (dirs_guide_claim_review() lists those for a person).
 	$claim = (string) ( $def['claim'] ?? '' );
 	if ( '' !== $claim ) {
+		$wf     = dirs_field( 'links_wording' );
 		$re     = '\\b' . preg_quote( strtolower( $claim ), '' ) . '\\b';
-		$where .= $wpdb->prepare( ' AND ( p.post_title REGEXP %s OR p.post_content REGEXP %s )', $re, $re );
+		$where .= dirs_col( $wf ) ? $wpdb->prepare( " AND {$t}.{$wf} REGEXP %s", $re ) : ' AND 0';
 	}
 	$sel  = "{$t}.*, p.post_title, p.post_content, p.post_modified";
 	$near = dirs_guide_near( $def );
@@ -181,6 +184,27 @@ function dirs_guide_rows( $def ) {
 		$rows = array_values( array_filter( $rows, function ( $r ) use ( $near ) { return (float) $r['mi'] <= (float) $near[2]; } ) );
 	}
 	return array_slice( $rows, 0, max( 1, (int) ( $def['limit'] ?? ( $near ? dirs_cfg( 'guides.near_limit', 15 ) : 50 ) ) ) );
+}
+
+/**
+ * 0.3.5: review list for a 'claim' guide: listings that match the guide's filters and have the word in their name or
+ * description but no club wording recorded (fields.links_wording). For a person to check on the club's site; never
+ * published from this. array of array( post_id, title, website, where the word was found ).
+ */
+function dirs_guide_claim_review( $claim = 'links', $args = array( 'type' => 'links' ) ) {
+	global $wpdb;
+	$t  = 'd';
+	$wf = dirs_field( 'links_wording' );
+	$re = '\\b' . preg_quote( strtolower( $claim ), '' ) . '\\b';
+	$w  = dirs_filter_sql( dirs_parse_filters( $args ), $t ) . $wpdb->prepare( ' AND ( p.post_title REGEXP %s OR p.post_content REGEXP %s )', $re, $re );
+	$w .= dirs_col( $wf ) ? " AND ( {$t}.{$wf} IS NULL OR {$t}.{$wf} = '' )" : '';
+	$ws = dirs_field( 'website' );
+	$rows = (array) $wpdb->get_results( "SELECT {$t}.post_id, p.post_title, p.post_content" . ( dirs_col( $ws ) ? ", {$t}.{$ws} AS site" : ", '' AS site" ) . ' FROM ' . dirs_table() . " {$t} JOIN {$wpdb->posts} p ON p.ID = {$t}.post_id WHERE p.post_status = 'publish' AND p.post_type = 'gd_place'{$w} ORDER BY p.post_title", ARRAY_A ); // phpcs:ignore
+	$out = array();
+	foreach ( $rows as $r ) {
+		$out[] = array( (int) $r['post_id'], (string) $r['post_title'], (string) $r['site'], preg_match( '/\\b' . preg_quote( $claim, '/' ) . '\\b/i', (string) $r['post_title'] ) ? 'name' : 'description' );
+	}
+	return $out;
 }
 
 /** Live guide (enough verified qualifying listings) => array( def, rows ), else null. Cached per request. */
@@ -298,7 +322,7 @@ function dirs_guide_rules( $def ) {
 	$out   = array();
 	$out[] = 'Includes ' . $noun . ( $quals ? ' ' . dirs_and_list( $quals ) : '' ) . $where . ', using the same rules as the filters on our listings page.';
 	if ( ! empty( $def['claim'] ) ) {
-		$out[] = 'Only venues that call themselves “' . $def['claim'] . '” in their own name or in the description from their own website.';
+		$out[] = 'Only courses whose own website calls them a “' . $def['claim'] . '” course; we record the club’s exact words.';
 	}
 	if ( $near ) {
 		$out[] = 'Only listings whose map pin comes from the venue itself or an official source; approximate pins are left out.';

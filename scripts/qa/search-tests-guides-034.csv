@@ -3,7 +3,7 @@ query,near,expect,expect_text,reject_text,expect_title,expect_first,url,expect_p
 ,,4,How this list is made && Details checked Oct 2026 && Closed venues and venues that are members or guests only are left out && Listed from the cheapest published price up,Alwoodley && Wetherby,Golf in Leeds (TEST guide),Roundhay,/guides/test-golf-leeds/,"""@type"":""BreadcrumbList"" && ""numberOfItems"":4 && rel=""canonical""",,,members-only and closed TEST clubs left out; cheapest first
 ,,1,Listed nearest first && approximate pins are left out && Details checked,Old Harlech,,,/guides/test-golf-near-harlech/,"""numberOfItems"":1",,,exact pins only
 ,,1,Twilight: £30 && read 8 Oct 2026 && Listed from the cheapest twilight green fee up,,,,/guides/test-twilight-leeds/,,,,fact guide shows the fact with its read date
-,,2,call themselves “links” && Includes links courses in Wales,,,,/guides/test-links-claim-wales/,,,,links: the course says links
+,,1,own website calls them a “links” course && Includes links courses in Wales,Rhosneigr,,,/guides/test-links-claim-wales/,,,,0.3.5: links guide counts only clubs with links_wording (Harlech); Rhosneigr (name match only) goes to the review list
 ,,7,How this list is made,,,,/guides/test-links-courses/,,,,live
 ,,,,,Page not found,,/guides/test-ranges-near-leeds/,,ds-guidehow,404,404: TEST pins are approximate
 ,,,,,Page not found,,/guides/test-twilight-golf/,,,404,404: fewer than min

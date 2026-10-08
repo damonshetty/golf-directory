@@ -260,3 +260,35 @@ Decided 8 Oct, Damon may object (plan: "Filters and AI search readiness", "Visit
   ai-search-check `--guide …` 2433; xss-check 373 requests × 2 designs, 0 problems; browser check: payloads in both boxes
   fire no dialog. `search-test.py` takes an optional `expect_status` column. golf-012 "Holywood" now expects both choice
   cards (was: left out). Version 0.3.4 (style.css + DIRS_VER, repo and deployed).
+
+## 0.3.5 (8 Oct 2026): choice cards, place URL validation, links wording
+Each item below: **decided 8 Oct, Damon may object.**
+- **Choice cards** (`inc/near.php` `dirs_near_resolve`): cities and towns always count; a village counts only if a
+  published listing is within 10 miles (`dirs_near_has_listing`). Max 5 cards, ordered by OSM place rank (city, town,
+  village; we have no population figures), then the exact name before longer names ("Newport" before "Newport-on-Tay"),
+  then A–Z. The "add the county" hint stays. If only one place is left after the village rule it is used, with a note
+  naming the others: "Showing courses near Moira, County Down… Also called Moira: Moira, Leicestershire, England (or add the
+  county…)". If every candidate is a village with no listing near, the old top-rank cards are shown. Same-name places
+  within 10 miles in one nation stay merged (as 0.3.4).
+- **/places/?town= and ?county=** (`inc/filters.php` `dirs_place_known` + a `template_redirect`): only a town or county
+  that is in our place list (listing towns/counties first, then the OSM/OSNI place tables) filters the page, always
+  shown in our own spelling ("leeds" → "Leeds", "Co Down" → "County Down"). Anything else never reaches a heading,
+  title or breadcrumb: if the near resolver can place it (typo, ambiguous name) it 302s to the search page's near flow
+  ("Closest match to …" / choice cards, other safe filters kept); otherwise a real 404 (status 404, the 404 template).
+  Markup that sanitises to nothing, or an array (`town[]=`), is also a 404, not the unfiltered list. An empty `?town=` is
+  simply no filter.
+- **Typed county** on the search box: still jumps to the county page (no change).
+- **Links guide** (`inc/guides.php`): new admin field `links_wording` ("Links, in the club's words", `setup/fields-golf.json`,
+  config `fields.links_wording`): the club's exact words from its official site, e.g. "championship links course". A
+  club counts for a links guide only when that field contains the word "links". The name/description match is now only
+  a review queue: `wp eval-file scripts/qa/links-review.php > links-review.csv` lists clubs with "links" in the name or
+  description and an empty `links_wording` (someone checks the official site and fills the field, or leaves it empty).
+  Guide rules box: "Only courses whose own website calls them a “links” course; we record the club’s exact words."
+- **OSM credit wording** unchanged; the OSM town list (`inc/data/uk-towns-osm.php`) stays separate from listings data.
+- **Tests:** older sets 233 (golf-012 Holywood: Co Down town plus the "Also called" note), kinds 49, ai-032 26, fix-033 5,
+  near-034 53 (Moira and Holywood now a single place plus the note), new `search-tests-fix-035.csv` 15 (Ashton/Addington/
+  Newport/Newcastle cards, unknown town/county 404s, markup and array 404s, Leeds/Co Down canonical, typo redirect),
+  ai-search-check 2322; guides 13 (Wales links guide: Harlech only), guides-check +2 asserts (review list has Rhosneigr,
+  not Harlech; links rows are Harlech only), ai-search-check with guides 2431; xss-check 373 requests × 2 designs, 0
+  problems; screenshots at 390 and 1440 px (`/workspace/golf/qa-shots/fix-035/`, no sideways scroll, no dialogs fired).
+  Version 0.3.5.

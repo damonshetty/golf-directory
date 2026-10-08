@@ -115,6 +115,16 @@
   "data_type": "TEXT"
  },
  {
+  "htmlvar_name": "links_wording",
+  "frontend_title": "Links, in the club's words",
+  "field_type": "text",
+  "data_type": "VARCHAR",
+  "field_icon": "fas fa-water",
+  "for_admin_use": 1,
+  "frontend_desc": "Only when the club's OWN website calls the course a links: copy its words exactly (\"championship links course\", \"a true links\"). Empty otherwise. The links guides use this field only; a name or description match goes to the review list, never straight into a guide.",
+  "sort_order": 9
+ },
+ {
   "htmlvar_name": "handicap_certificate",
   "frontend_title": "Handicap certificate",
   "field_type": "select",

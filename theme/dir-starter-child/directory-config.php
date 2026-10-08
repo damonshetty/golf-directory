@@ -94,6 +94,7 @@ return array(
 		'last_checked'  => 'last_checked',        // YYYY-MM-DD of the last OFFICIAL-source check (never the edit date)
 		'prices_checked'=> 'prices_checked',      // YYYY-MM-DD the green fees were read on the club's own price list
 		'price_season'  => 'price_season',        // the club's own label for the price period ("2026 summer rates")
+		'links_wording' => 'links_wording',       // 0.3.5: the club's own words calling the course a links (admin field; links guides)
 		'fee_covers'    => 'green_fee_from_covers', // 0.3.4: what green_fee_from buys ("weekday, 18 holes"); empty = the club does not say
 		'pin_source'    => 'pin_source',          // directions link only when this is one of 'venue.pin_confirmed'
 		'research'      => 'research_notes',      // admin only, never printed
@@ -646,7 +647,9 @@ return array(
 			'payplay'  => array( 'per' => 'county', 'slug' => 'pay-and-play-golf-{area}', 'title' => 'Pay and play golf in {area}', 'args' => array( 'kind' => array( 'golf' ), 'access' => 'payplay' ), 'sort' => 'price' ),
 			'twilight' => array( 'per' => 'county', 'slug' => 'twilight-green-fees-{area}', 'title' => 'Twilight green fees in {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'fact', 'fact' => 'green_fee_twilight' ),
 			'under30'  => array( 'per' => 'county', 'slug' => 'green-fees-under-30-{area}', 'title' => 'Green fees under £30 in {area}', 'args' => array( 'kind' => array( 'golf' ), 'fee' => 'u30' ), 'sort' => 'price' ),
-			// links: the links course type AND the club's own words say "links" (name or the description from its site)
+			// links (0.3.5, decided 8 Oct, Damon may object): the links course type AND fields.links_wording filled from the
+			// club's own site with the word "links". A name / description match only puts a club on the review list
+			// (scripts/qa/links-review.php), never in a guide.
 			'links'    => array( 'per' => 'nation', 'slug' => 'links-golf-courses-{area}', 'title' => 'Links golf courses in {area}', 'args' => array( 'type' => 'links' ), 'sort' => 'price', 'claim' => 'links' ),
 			'golfnear' => array( 'per' => 'city', 'slug' => 'golf-courses-near-{area}', 'title' => 'Golf courses near {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'dist' ),
 			'rangenear'=> array( 'per' => 'city', 'slug' => 'driving-ranges-near-{area}', 'title' => 'Driving ranges near {area}', 'args' => array( 'kind' => array( 'range' ) ), 'sort' => 'dist' ),

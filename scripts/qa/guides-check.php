@@ -46,6 +46,11 @@ $lv = array_filter( array_keys( dirs_guides_live_list() ), function ( $s ) use (
 $ck( ! $lv, 'no template guide is live with the TEST data (fewer than 5 qualifying): ' . implode( ', ', $lv ) );
 // the 'links' rule must also require the club's own word
 $ck( 'links' === ( $tpl['links']['claim'] ?? '' ), 'links guides need the club to say links' );
+// 0.3.5: links guides publish only from links_wording; name matches are on the review list
+$rv = array_map( function ( $r ) { return $r[1]; }, dirs_guide_claim_review() );
+$ck( in_array( 'Rhosneigr Links Golf Club (TEST)', $rv, true ) && ! in_array( 'Harlech Links Golf Club (TEST)', $rv, true ), 'links review list: name-only match listed, club-worded one not (' . implode( ', ', $rv ) . ')' );
+$lw = array_map( function ( $r ) { return $r['post_title']; }, dirs_guide_rows( array( 'title' => 'x', 'args' => array( 'type' => 'links' ), 'claim' => 'links' ) ) );
+$ck( array( 'Harlech Links Golf Club (TEST)' ) === $lw, 'links rule counts only clubs with links_wording (' . implode( ', ', $lw ) . ')' );
 // London centre is a real OSM place node, not a listing pin
 $ln = $all['golf-courses-near-london']['near'] ?? array( 0, 0 );
 $ck( abs( $ln[0] - 51.507 ) < 0.05 && abs( $ln[1] + 0.128 ) < 0.08, 'London centre ' . round( $ln[0], 4 ) . ', ' . round( $ln[1], 4 ) );

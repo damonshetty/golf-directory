@@ -1,0 +1,16 @@
+query,near,expect,expect_text,reject_text,expect_title,expect_first,url,expect_page,reject_page,expect_status,notes
+,Ashton,32,"Ashton-in-Makerfield, Greater Manchester, England && Ashton-under-Lyne, Greater Manchester, England && Ashton, Cornwall, England",,,,,,,,0.3.5: towns + the Cornwall village (TEST listing within 10 miles)
+,Addington,>=1,"Also called Addington && Addington, Buckinghamshire, England && add the county",,near Addington,,,,,,"0.3.5: only the Kent village has a listing within 10 miles: that one, the others named"
+,Newport,32,"Newport, Wales && Newport, Isle of Wight, England && Newport, Shropshire, England && Newport, Pembrokeshire, Wales && Newport Pagnell",Newport-on-Tay,,,,,,,"0.3.5: max 5 cards, exact names before longer ones"
+,Newcastle,32,"Newcastle upon Tyne, Tyne and Wear, England && Newcastle, County Down, Northern Ireland && add the county","Newcastle, Shropshire && Newcastle, Bridgend",,,,,,,0.3.5: villages with no listing near are not cards
+,,,,,,,/places/?town=Anything,,in Anything,404,"0.3.5: unknown town = 404, never echoed"
+,,,,,,,/places/?town=%3Cb%3EX%3C%2Fb%3E,,,404,0.3.5: markup as a town = 404
+,,,,,,,/places/?county=Nowhereshire,,in Nowhereshire,404,0.3.5: unknown county = 404
+,,5,,,in Leeds,,/places/?town=leeds,,,,"0.3.5: known town, our own spelling"
+,,,,,in County Down,,/places/?county=Co+Down,,,,"0.3.5: county alias, our own spelling"
+,,0,,,in Brighton,,/places/?town=Brighton,,,,"0.3.5: a real town from the place list, no listings"
+,,,Closest match to “Enniskilen”,,near Enniskillen,,/places/?town=Enniskilen,,,,0.3.5: unknown spelling goes to the near search flow
+,,,,,,,/search/?geodir_search=1&stype=gd_place&s=&snear=&town=Fakeville,,in Fakeville && near Fakeville,404,0.3.5: same on the search page
+,,,,,,,/places/?town=%3Cscript%3Ealert(1)%3C/script%3E,,<script>alert,404,"markup-only town sanitises to nothing: 404, not the unfiltered list"
+,,,,,,,/places/?county=%3Csvg%20onload=alert(1)%3E,,<svg onload,404,markup-only county: 404
+,,,,,,,/places/?town[]=Leeds,,,404,array town: 404
