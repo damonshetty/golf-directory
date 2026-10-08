@@ -299,4 +299,10 @@ One overlap to be aware of: The Stimp also pairs dark green with gold. A's brass
 - **Check against the pre-test dump.** I loaded the dump into a temporary database and compared every table by row count plus a content checksum, ignoring only option_id and autoload. **All 25 tables matched.** The temporary database was then dropped.
 - **Post-test backup:** `/workspace/golf/export/golf_dir-20261008-080135.sql.gz` (56K, 25 tables, sha256 4a5a8bfcd8e739f1…).
 - **Theme test suite run afterwards:** 233/233 for the six course sets plus 49/49 for the kinds set, so **282/282 passed**. The suite creates and deletes its own "(TEST)" fixtures, and the DB was compared again against the post-test backup afterwards. The only difference was one WordPress core cache timeout (`_site_transient_timeout_wp_theme_files_patterns-…`), which refreshes itself. A full dump grep finds no "(TEST" or "(TEST design)" text.
+- **Second run after 0.3.2 landed** (c39308a, 08:12–08:14 BST), with a fresh pre-run backup at `/workspace/golf/export/golf_dir-20261008-081147.sql.gz`:
+  - Search tests: 233/233, kinds 49/49, ai-032 26/26.
+  - `ai-search-check.py`: 2,248 checks, 0 failed. This was run without the theme job's `--guide N` / `--extra` arguments, which is why it's below their 2,462.
+  - Guides and TEST data were deleted afterwards. All non-transient table data matches the pre-run backup. The theme's own cache transients were cleared by the delete script and rebuild on demand. No "(TEST…)" text is left in the DB.
+- **Commit:** `64c0630` in /workspace/golf/repo (branding files only, nothing pushed; there's no remote). The two docs and brand-preview.png are also in `docs/branding/`.
+- **If a skin is adopted:** `ai-search-check.py` expects the text "Key facts" in listing HTML, but the skins rename it ("Green fees and visiting" / "Prices and opening times"). Update the check at the same time.
 - Note: post IDs 327–334 (and the suite's IDs) are used up, because the auto-increment moved on. That's normal and harmless.
