@@ -36,3 +36,4 @@ prepares, drafts and checks, but never spends money, switches on indexing, pushe
 - [ ] Clear any test analytics / stats data.
 - [ ] Set a recurring check of official pages for closures and price changes (twice a month works well).
 - [ ] Social accounts are set up by the owner; the bot drafts posts for approval only. (owner)
+- [ ] Run the pre-launch checks in docs/google-quality-rules.md (facts sourced and dated, no thin/doorway pages, schema matches page, sponsored links labelled).
