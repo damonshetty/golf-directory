@@ -322,3 +322,29 @@ Each item below: **decided 8 Oct, Damon may object.**
   fix-035 15, pins 12, ai-search-check 2325; guides 13, guides-check, ai-search-check with guides 2434; xss-check 373 × 2
   designs, 0 problems. Screenshots 390 / 1440 px: `/workspace/golf/qa-shots/pins-036/` (no sideways scroll).
   Version 0.3.6.
+
+## 0.3.7 (8 Oct 2026): honest pin wording, nearby never crosses the sea, OSNI credit
+Each item below: **decided 8 Oct, Damon may object.**
+- **Pin wording** (`venue.pin_notes`): a confirmed pin says where it came from: official_site "Pin checked against the
+  club’s address."; official_map "Pin taken from the club’s own map."; owner "Pin position confirmed by the club.";
+  os_access_point (GB only) "Pin at the course entrance (Ordnance Survey open data)."; sportni_checked (NI only) "Pin from
+  Sport NI open data, checked against the club’s address." Only genuinely approximate pins (postcode, OSM, or a source
+  outside its country) keep "Pin position is approximate, so we don’t give map directions."
+- **Nearby** (`dirs_venue_nearby`, new `inc/landmass.php`): only venues on the same landmass and within
+  `venue.nearby_max_miles` (30, straight line). Landmasses: Northern Ireland (and any non-GB country) on its own; GB
+  mainland (bridged islands such as Anglesey, Skye, Seil, Eriska, Hayling count as mainland); and each ferry island
+  group: Isle of Wight, Scilly, Isle of Man, Orkney, Shetland, Western Isles, Arran, Great Cumbrae, Bute, Gigha, Colonsay,
+  Iona, Coll, Tiree, Islay and Jura, Mull. Whole-island counties decide by county; the others by an outline drawn in the
+  sea, guarded by council area (Morvern is Highland, so never Mull; Kintyre is Argyll and Bute, so never Arran). Checked
+  by `scripts/qa/landmass-check.php` (106 known towns/points) and against all 3,937 master venues (every Clyde / Hebridean
+  island venue on the right island). Fewer than `venue.nearby_min` (3) left = the ones there are plus "More courses in
+  <county> ›" (no padding); none = "No other courses within 30 miles [on <island>]."
+- **OSNI credit**: LPS's required statement without a year ("Contains LPS Intellectual Property © Crown copyright and
+  database right. This information is licensed under the terms of the Open Government Licence"): the three OSNI datasets
+  used (place names, street names, townlands) have different release dates (Oct/Nov 2025, townland file 2024), so no
+  single year could be pinned down. Details and an open question for LPS about the derived NI place list: `DATA-LICENCES.md`.
+- **Tests:** new `search-tests-nearby-037.csv` (9; load `search-test-courses.php islands` on top of the usual fixtures:
+  Brodick/Largs, Cowes/Lymington), `landmass-check.php` 106; pins-036 footer row now checks the no-year LPS wording. All
+  sets: older 233, kinds 49, ai-032 26, fix-033 5, near 53, fix-035 15, pins 12, nearby 9, ai-search-check 2325; guides 13,
+  guides-check, ai-search-check with guides 2434; xss-check 373 × 2 designs, 0 problems. Screenshots 390 / 1440 px:
+  `/workspace/golf/qa-shots/nearby-037/` (no sideways scroll). Version 0.3.7.

@@ -288,6 +288,19 @@ return array(
 		// 0.3.6: in these countries a pin is shown at all (maps, nearby map, Directions) only when it is confirmed above;
 		// medium / low / unchecked pins stay hidden. Elsewhere an approximate pin shows with "Pin position is approximate".
 		'pin_strict_countries' => array( 'Northern Ireland' ),
+		// 0.3.7 (decided 8 Oct 2026, Damon may object): what a confirmed pin says, per pin_source. Approximate pins say
+		// "Pin position is approximate, so we don’t give map directions."
+		'pin_notes'     => array(
+			'official_site'   => 'Pin checked against the club’s address.',
+			'official_map'    => 'Pin taken from the club’s own map.',
+			'owner'           => 'Pin position confirmed by the club.',
+			'os_access_point' => 'Pin at the course entrance (Ordnance Survey open data).',
+			'sportni_checked' => 'Pin from Sport NI open data, checked against the club’s address.',
+		),
+		// 0.3.7: "Nearby" stays on the same landmass (inc/landmass.php: NI, GB mainland, each island group) and within
+		// this many miles (straight line); fewer than nearby_min left = a "More in <county>" link instead of padding.
+		'nearby_max_miles' => 30,
+		'nearby_min'       => 3,
 		'strip'         => array(                     // short facts under the title: field => format ('%s' = value)
 			'holes'  => '%s holes',
 			'par'    => 'Par %s',
@@ -709,10 +722,13 @@ return array(
 	),
 
 	/* ---------------------------------------------------------------- data credits and legal */
+	// 0.3.7: the LPS / OSNI line is LPS's required statement, with no year: three OSNI datasets were used (Gazetteer Place
+	// Names, Gazetteer Streetnames, Largescale Boundaries Townlands; resources dated Oct-Nov 2025, townland file 2024), so no
+	// single "(year)" can be stated (DATA-LICENCES.md).
 	'credits' => array(
 		'map'      => 'Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL)',
 		'postcode' => 'Contains OS data © Crown copyright and database right; contains Royal Mail data © Royal Mail copyright and database right; source: Office for National Statistics licensed under the Open Government Licence v3.0',
-		'places'   => 'Place names and town centres © OpenStreetMap contributors (ODbL); Northern Ireland place names and address checks: contains LPS Intellectual Property © Crown copyright and database right 2025, licensed under the terms of the Open Government Licence (<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a>; OSNI Open Data)',
+		'places'   => 'Place names and town centres © OpenStreetMap contributors (ODbL); Northern Ireland place names and address checks (OSNI Open Data): Contains LPS Intellectual Property © Crown copyright and database right. This information is licensed under the terms of the Open Government Licence (<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a>)',
 		'pins_ni'  => 'Northern Ireland map pins: contains Sport Northern Ireland Active Places NI data, licensed under the Open Government Licence (<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a>)',
 		'weather'  => 'Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0)',
 	),

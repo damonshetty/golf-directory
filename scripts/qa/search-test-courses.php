@@ -96,6 +96,16 @@ $rows = array(
 	array( 'Old Harlech Golf Club (TEST)', 'parkland', 'Harlech', 'Gwynedd', 'Wales', 'LL46 2AB', 52.8600, -4.1100, array( 'access_type' => 'visitors_welcome', 'holes' => '9', 'green_fee_weekday' => 25, 'post_content' => 'Temporary test listing for the search tests. Not a real course. This course is permanently closed.' ) ),
 	array( 'Omagh Test Golf Club (TEST)', 'parkland', 'Omagh', 'County Tyrone', 'Northern Ireland', 'BT78 1AA', 54.5977, -7.3100, array( 'access_type' => 'visitors_welcome', 'holes' => '18', 'green_fee_weekday' => 25, 'handicap_certificate' => 'not_required' ) ),
 );
+// 0.3.7 "islands": extra rows for the nearby-across-the-sea tests (search-tests-nearby-037.csv), loaded on top of the
+// usual fixtures with `... search-test-courses.php islands` (so the older sets' counts never change); "delete" removes them.
+if ( in_array( 'islands', $args, true ) ) {
+	$rows = array(
+		array( 'Brodick Test Golf Club (TEST)', 'parkland', 'Brodick', 'North Ayrshire', 'Scotland', 'KA27 8DL', 55.5784, -5.1561, array( 'access_type' => 'visitors_welcome', 'holes' => '18', 'green_fee_weekday' => 40, 'pin_source' => 'official_site' ) ),
+		array( 'Largs Test Golf Club (TEST)', 'parkland', 'Largs', 'North Ayrshire', 'Scotland', 'KA30 8EU', 55.7950, -4.8650, array( 'access_type' => 'visitors_welcome', 'holes' => '18', 'green_fee_weekday' => 45, 'pin_source' => 'official_map' ) ),
+		array( 'Cowes Test Golf Club (TEST)', 'parkland', 'Cowes', 'Isle of Wight', 'England', 'PO31 8BB', 50.7550, -1.3100, array( 'access_type' => 'visitors_welcome', 'holes' => '9', 'green_fee_weekday' => 20, 'pin_source' => 'owner' ) ),
+		array( 'Lymington Test Golf Club (TEST)', 'parkland', 'Lymington', 'Hampshire', 'England', 'SO41 9AA', 50.7600, -1.5500, array( 'access_type' => 'visitors_welcome', 'holes' => '18', 'green_fee_weekday' => 35 ) ),
+	);
+}
 foreach ( $rows as $r ) {
 	list( $name, $type, $city, $region, $country, $zip, $lat, $lon, $f ) = $r;
 	if ( get_posts( array( 'post_type' => $pt, 'post_status' => 'any', 'title' => $name, 'fields' => 'ids', 'numberposts' => 1 ) ) ) {

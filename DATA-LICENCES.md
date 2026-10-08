@@ -9,7 +9,7 @@ these credits. Keep them when you change the design.
 | GB postcode district and sector centres | `theme/dir-starter-child/inc/data/uk-postcode-centroids.php` | Open Government Licence v3.0 (ONS Postcode Directory; OS and Royal Mail data) | "Contains OS data © Crown copyright and database right; contains Royal Mail data © Royal Mail copyright and database right; contains National Statistics data © Crown copyright and database right" |
 | Northern Ireland (BT) postcodes | **not shipped**; optional `inc/data/ni-postcode-centroids.php` (git-ignored) | Land & Property Services (LPS) Intellectual Property – **not OGL**. Commercial use needs an LPS licence | As the LPS licence says |
 | Wales / Scotland / NI place names, aliases and centres | `theme/dir-starter-child/inc/data/uk-places-nations.php` | © OpenStreetMap contributors, ODbL 1.0 | "© OpenStreetMap contributors" with a link to https://www.openstreetmap.org/copyright |
-| Northern Ireland towns and villages (place search) | `theme/dir-starter-child/inc/data/ni-places-osni.php` | Open Government Licence v3.0 (OSNI Open Data – Gazetteer Place Names and county boundaries, via OpenDataNI) | LPS's own statement (0.3.6): "Contains LPS Intellectual Property © Crown copyright and database right 2025. This information is licensed under the terms of the Open Government Licence" with a link to the OGL – in `credits.places` |
+| Northern Ireland towns and villages (place search) | `theme/dir-starter-child/inc/data/ni-places-osni.php` | Open Government Licence v3.0 (OSNI Open Data – Gazetteer Place Names and county boundaries, via OpenDataNI) | LPS's own required statement, without a year (0.3.7, see "OSNI credit" below): "Contains LPS Intellectual Property © Crown copyright and database right. This information is licensed under the terms of the Open Government Licence" with a link to the OGL – in `credits.places` |
 | Northern Ireland map pins (0.3.6, `pin_source = sportni_checked`) | listing data (imported from `/workspace/golf/master`, not shipped in the theme): the facility point from **Sport NI Active Places NI – Sports Facilities Database** (OpenDataNI, 2017 release), kept only after it was checked against the club's official address and OSNI Open Data | Open Government Licence v3.0 (Sport Northern Ireland). The dataset gives no attribution statement of its own, so the OGL default applies | "Contains Sport Northern Ireland Active Places NI data, licensed under the Open Government Licence (OGL v3.0)" – in `credits.pins_ni` |
 | OSNI Open Data used for the NI pin and address checks | not shipped (checks are done in the master pipeline) | Open Government Licence v3.0 (Land & Property Services, OSNI) | Same LPS statement as above (it is in `credits.places`). LPS also asks that any sub-licence carries the same acknowledgement and that we never suggest LPS endorses the site. Only datasets marked OGL may be used: other OSNI / LPS mapping (and BT postcodes) needs an LPS licence |
 | UK cities, towns and villages with their centres (0.3.4 "near" search, city guides) | `theme/dir-starter-child/inc/data/uk-towns-osm.php` (16,915 places: OSM `place=city/town/village` nodes, Overpass export 8 Oct 2026) | © OpenStreetMap contributors, ODbL 1.0. The file is a derived database: if it (or a table made from it) is published or handed on, it stays under the ODbL. It is kept separate from the listings table; listings never take OSM pins | "© OpenStreetMap contributors" linked to https://www.openstreetmap.org/copyright – in `credits.places` |
@@ -107,5 +107,21 @@ does work (the town tables above).
   Directions and no coordinates; the page says the position has not been checked yet and links the club's own website.
   The Met Office link for such a listing uses a 5-character geohash (about a 5 km area) instead of the exact point.
 - `sportni_checked` counts only in Northern Ireland (`venue.pin_country_only`); elsewhere it is treated as approximate.
-- Credit year: "2025" is the release year of the OSNI Gazetteer Place Names file we used (OpenDataNI, Oct 2025). Update it
-  in `credits.places` when the OSNI data is refreshed.
+
+### OSNI credit (0.3.7)
+- Publisher's wording (LPS, on its OGL dataset pages, e.g. data.gov.uk "OSNI Open Data Largescale Boundaries"):
+  "Contains LPS Intellectual Property © Crown copyright and database right (year) This information is licensed under the
+  terms of the Open Government Licence (http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3)". LPS
+  also asks that sub-licences carry the same acknowledgement and that nothing suggests LPS endorses the site.
+- OSNI datasets actually used (`/workspace/golf/batches/scripts/ni_pins.py`, `research/ni-pin-plan.csv`, batch-11 report;
+  files in `/workspace/golf/master/sources/ni/`): **Gazetteer – Place Names** (OpenDataNI resource dated 14 Oct 2025),
+  **Gazetteer – Streetnames** (15 Oct 2025) and **Largescale Boundaries – Townlands (2013)** (resource 14 Nov 2025; the
+  shapefile inside is dated 27 Sep 2024, metadata 2018). The theme's own NI place list also uses the 50K county
+  boundaries. No dataset page gives a dated statement and the three releases do not share one year, so the site uses the
+  publisher's wording **without a year** rather than a guessed one. If Damon wants a year, ask LPS
+  (copyright@finance-ni.gov.uk) which one to show.
+- For Damon: LPS's Q&A ("LPS Open and derived data questions and answers", finance-ni.gov.uk) says any LPS OGL dataset
+  can be published with the acknowledgement, but publishing *a dataset derived from* LPS data under the OGL "may be
+  possible but you will need to make an application for permission". `inc/data/ni-places-osni.php` (NI place names and
+  centres, ships with the theme) is arguably such a derived list. Worth a short question to LPS before launch (draft only;
+  nobody contacted).

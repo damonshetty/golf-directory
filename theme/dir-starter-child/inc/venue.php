@@ -158,11 +158,23 @@ function dirs_venue_nearby( $r, $n = 4 ) {
 	}
 	$la  = (float) $r['latitude'];
 	$lo  = (float) $r['longitude'];
+	$cap = (float) dirs_cfg( 'venue.nearby_max_miles', 30 );
 	$sql = $wpdb->prepare(
-		'SELECT d.*, p.post_content, ( 3958.8 * 2 * ASIN( SQRT( POWER( SIN( RADIANS( d.latitude - %f ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( d.latitude ) ) * POWER( SIN( RADIANS( d.longitude - %f ) / 2 ), 2 ) ) ) ) AS mi FROM ' . dirs_join() . ' WHERE d.post_id <> %d AND d.latitude <> \'\'' . dirs_pin_shown_sql( 'd' ) . ' ORDER BY mi ASC LIMIT %d', // 0.3.6: no hidden NI pins on the nearby map
-		$la, $la, $lo, (int) $r['post_id'], $n
+		'SELECT d.*, p.post_content, ( 3958.8 * 2 * ASIN( SQRT( POWER( SIN( RADIANS( d.latitude - %f ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( d.latitude ) ) * POWER( SIN( RADIANS( d.longitude - %f ) / 2 ), 2 ) ) ) ) AS mi FROM ' . dirs_join() . ' WHERE d.post_id <> %d AND d.latitude <> \'\'' . dirs_pin_shown_sql( 'd' ) . ' HAVING mi <= %f ORDER BY mi ASC LIMIT 60', // 0.3.6: no hidden NI pins on the nearby map
+		$la, $la, $lo, (int) $r['post_id'], $cap
 	);
-	return $wpdb->get_results( $sql, ARRAY_A );
+	// 0.3.7: same landmass only (no NI <-> GB, island <-> mainland), within venue.nearby_max_miles; never padded
+	$home = function_exists( 'dirs_row_landmass' ) ? dirs_row_landmass( $r ) : '';
+	$out  = array();
+	foreach ( (array) $wpdb->get_results( $sql, ARRAY_A ) as $row ) {
+		if ( '' === $home || dirs_row_landmass( $row ) === $home ) {
+			$out[] = $row;
+			if ( count( $out ) >= $n ) {
+				break;
+			}
+		}
+	}
+	return $out;
 }
 
 function dirs_directions_url( $r ) {
@@ -761,8 +773,20 @@ function dirs_render_venue() {
 	}
 
 	$has_lat = is_numeric( $r['latitude'] ?? '' ) && is_numeric( $r['longitude'] ?? '' );
+	// 0.3.7: fewer than venue.nearby_min nearby (same landmass, within the cap) = a "More in <county>" link, no padding
+	$nbcap  = (int) dirs_cfg( 'venue.nearby_max_miles', 30 );
+	$nbisl  = function_exists( 'dirs_row_landmass' ) ? ( dirs_landmass_islands()[ dirs_row_landmass( $r ) ][0] ?? '' ) : '';
+	$nbsub  = $near
+		? 'Closest ' . dirs_n( 'many' ) . ' by straight-line distance, any owner, within ' . $nbcap . ' miles' . ( '' !== $nbisl ? ' on ' . $nbisl : '' ) . '.'
+		: 'No other ' . dirs_n( 'many' ) . ' within ' . $nbcap . ' miles' . ( '' !== $nbisl ? ' on ' . $nbisl : '' ) . '.';
+	$nbmore = '';
+	$nbcty  = trim( (string) ( $r['county'] ?? ( $r['region'] ?? '' ) ) );
+	if ( $has_lat && count( $near ) < (int) dirs_cfg( 'venue.nearby_min', 3 ) && '' !== $nbcty ) {
+		$nbmore = '<p class="ds-nbmore"><a class="ds-rlink2" href="' . esc_url( dirs_county_url( $nbcty, (string) ( $r['country'] ?? '' ) ) ) . '">' . esc_html( 'More ' . dirs_n( 'many' ) . ' in ' . $nbcty ) . ' ›</a></p>';
+	}
 	$has_geo = dirs_pin_shown( $r ); // 0.3.6: false for a medium / low / unchecked pin in venue.pin_strict_countries (NI)
-	$pinnote = 'Pin position is approximate.';
+	// 0.3.7: a confirmed pin says where it came from (venue.pin_notes); only a genuinely approximate pin says "approximate"
+	$pinnote = (string) ( dirs_cfg( 'venue.pin_notes', array() )[ dirs_v( $r, 'pin_source' ) ] ?? 'Pin checked against an official source.' );
 	$pinlink = '';
 	if ( ! dirs_pin_confirmed( $r ) ) {
 		// Approximate pin = no maps link at all. Point to the listing's own website instead (never a personal contact).
@@ -830,8 +854,8 @@ function dirs_render_venue() {
 				</div>
 				<aside class="ds-vside" aria-label="Key facts and contact"><?php echo $kfh . $cth . dirs_weather_box( $r ); // phpcs:ignore ?></aside>
 			</div>
-			<?php if ( $nbh ) : ?>
-			<section class="ds-sec ds-nearby" aria-labelledby="ds-nb-h"><h2 id="ds-nb-h"><?php echo esc_html( 'Nearby ' . dirs_n( 'many' ) . ' (by distance)' ); ?></h2><p class="ds-sub"><?php echo esc_html( 'Closest ' . dirs_n( 'many' ) . ' by straight-line distance, any owner.' ); ?></p><ol class="ds-nbs"><?php echo $nbh; // phpcs:ignore ?></ol></section>
+			<?php if ( $nbh || $nbmore ) : ?>
+			<section class="ds-sec ds-nearby" aria-labelledby="ds-nb-h"><h2 id="ds-nb-h"><?php echo esc_html( 'Nearby ' . dirs_n( 'many' ) . ' (by distance)' ); ?></h2><p class="ds-sub"><?php echo esc_html( $nbsub ); ?></p><?php echo $nbh ? '<ol class="ds-nbs">' . $nbh . '</ol>' : ''; // phpcs:ignore ?><?php echo $nbmore; // phpcs:ignore ?></section>
 			<?php endif; ?>
 		</div>
 		<?php echo $mbar; // phpcs:ignore ?>

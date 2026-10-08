@@ -10,4 +10,4 @@ Points feed,,,,,,,/wp-json/dirs/v1/points,Royal County Down Test Links && Harlec
 "Points feed, County Down",,,,,,,/wp-json/dirs/v1/points?county=County+Down,Royal County Down Test Links,Carnalea,,filtered map points too
 GD markers feed,,,,,,,/wp-json/geodir/v2/markers/?post_type=gd_place,54.2167,"54.5973 && 54.3503 && 54.3438 && 54.66""",,GeoDirectory map markers: no hidden NI pins
 GD places API,,,,,,,/wp-json/geodir/v2/places?per_page=50,54.2167,54.5973 && 54.3503 && 54.3438,,GeoDirectory REST: no coordinates for a hidden pin
-Footer credits,,,contains Sport Northern Ireland Active Places NI data && contains LPS Intellectual Property © Crown copyright and database right 2025,,,,/,open-government-licence/version/3/,,,OGL attributions: Sport NI and LPS (OSNI) statements
+Footer credits,,,contains Sport Northern Ireland Active Places NI data && Contains LPS Intellectual Property © Crown copyright and database right. This information is licensed under the terms of the Open Government Licence,database right 2025,,,/,open-government-licence/version/3/,,,OGL attributions: Sport NI and LPS (OSNI) statements
