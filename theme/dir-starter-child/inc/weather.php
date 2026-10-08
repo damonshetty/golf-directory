@@ -118,8 +118,11 @@ function dirs_weather_pressure( $j ) {
 
 /** HTML weather box for a venue row, or '' if no coords / fetch failed. */
 function dirs_weather_box( $r ) {
-	if ( ! dirs_cfg( 'weather.enabled', true ) || ! is_numeric( $r['latitude'] ?? '' ) || ! is_numeric( $r['longitude'] ?? '' ) ) {
+	if ( ! is_numeric( $r['latitude'] ?? '' ) || ! is_numeric( $r['longitude'] ?? '' ) ) {
 		return '';
+	}
+	if ( ! dirs_cfg( 'weather.enabled', false ) ) { // 0.3.3: off by default (no outside call); optional Met Office link
+		return dirs_weather_link_box( $r );
 	}
 	$lat = (float) $r['latitude'];
 	$lon = (float) $r['longitude'];
@@ -146,6 +149,53 @@ function dirs_weather_box( $r ) {
 		. ( dirs_cfg( 'weather.show_pressure', false ) ? dirs_weather_pressure_html( $fx['pressure'] ?? null ) : '' )
 		. '<ul class="ds-wx-days">' . $lis . '</ul>'
 		. '<p class="ds-meta">3-day forecast from <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo<span class="ds-sr"> (opens in a new tab)</span></a>, cached on our server. Check conditions before you travel.</p>'
+		. '</section>';
+}
+
+/** Geohash of a point (Met Office forecast URLs take one and open the nearest forecast site). */
+function dirs_geohash( $lat, $lon, $len = 9 ) {
+	$b32 = '0123456789bcdefghjkmnpqrstuvwxyz';
+	$la  = array( -90.0, 90.0 );
+	$lo  = array( -180.0, 180.0 );
+	$out = '';
+	$bit = 0;
+	$ch  = 0;
+	$even = true;
+	while ( strlen( $out ) < $len ) {
+		if ( $even ) {
+			$mid = ( $lo[0] + $lo[1] ) / 2;
+			if ( $lon > $mid ) { $ch = ( $ch << 1 ) | 1; $lo[0] = $mid; } else { $ch <<= 1; $lo[1] = $mid; }
+		} else {
+			$mid = ( $la[0] + $la[1] ) / 2;
+			if ( $lat > $mid ) { $ch = ( $ch << 1 ) | 1; $la[0] = $mid; } else { $ch <<= 1; $la[1] = $mid; }
+		}
+		$even = ! $even;
+		if ( 5 === ++$bit ) {
+			$out .= $b32[ $ch ];
+			$bit  = 0;
+			$ch   = 0;
+		}
+	}
+	return $out;
+}
+
+/**
+ * 0.3.3: while live weather is off, a plain link to the Met Office forecast for the listing's pin (no data fetched,
+ * nothing loaded from the Met Office). Config weather.fallback = '' shows nothing.
+ */
+function dirs_weather_link_box( $r ) {
+	$lat = (float) $r['latitude'];
+	$lon = (float) $r['longitude'];
+	if ( 'metoffice' !== dirs_cfg( 'weather.fallback', '' ) || ( abs( $lat ) < 0.01 && abs( $lon ) < 0.01 ) ) {
+		return '';
+	}
+	$town = function_exists( 'dirs_row_town' ) ? (string) dirs_row_town( $r ) : '';
+	$town = '' !== $town ? $town : html_entity_decode( (string) ( $r['title'] ?? '' ), ENT_QUOTES );
+	$url  = 'https://weather.metoffice.gov.uk/forecast/' . dirs_geohash( $lat, $lon );
+	$txt  = sprintf( (string) dirs_cfg( 'weather.fallback_text', 'Met Office forecast near %s' ), $town );
+	return '<section class="ds-box ds-wx ds-wx-link" data-ds="weather-link" aria-labelledby="ds-wx-h">'
+		. '<h2 id="ds-wx-h">' . ( function_exists( 'dirs_icon' ) ? dirs_icon( 'clock' ) : '' ) . 'Weather</h2>'
+		. '<p><a href="' . esc_url( $url ) . '" rel="noopener" target="_blank">' . esc_html( $txt ) . '<span class="ds-sr"> (opens in a new tab)</span></a></p>'
 		. '</section>';
 }
 

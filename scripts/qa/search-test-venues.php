@@ -83,6 +83,11 @@ foreach ( array( 'Aireborough Parkland Golf Club (TEST)', 'Kirkstall Pay and Pla
 		$wpdb->update( $wpdb->prefix . 'geodir_gd_place_detail', array( 'prices_checked' => $today, 'price_season' => '2026 season' ), array( 'post_id' => (int) $wl[0] ) );
 	}
 }
+// 0.3.3: ratings print without a sentence full stop ("71.2", not "71.2."); opening hours keep their line breaks.
+$ab = get_posts( array( 'post_type' => $pt, 'post_status' => 'any', 'title' => 'Aireborough Parkland Golf Club (TEST)', 'fields' => 'ids', 'numberposts' => 1 ) );
+if ( $ab ) {
+	$wpdb->update( $wpdb->prefix . 'geodir_gd_place_detail', array( 'course_rating' => '71.2', 'slope_rating' => '132', 'open_hours' => "Mon-Fri 8am-6pm\nSat-Sun 7am-6pm" ), array( 'post_id' => (int) $ab[0] ) );
+}
 foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE '\_transient\_dirs\_%' OR option_name LIKE '\_transient\_timeout\_dirs\_%' OR option_name LIKE 'dirs\_sidx%' OR option_name LIKE 'dirs\_search\_%' OR option_name LIKE 'dirs\_club\_%'" ) as $o ) {
 	delete_option( $o );
 }

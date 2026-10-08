@@ -13,7 +13,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'DIRS_VER', '0.3.2' );
+define( 'DIRS_VER', '0.3.3' );
 define( 'DIRS_DIR', get_stylesheet_directory() );
 define( 'DIRS_URI', get_stylesheet_directory_uri() );
 

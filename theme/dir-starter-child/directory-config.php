@@ -292,8 +292,8 @@ return array(
 			'dress_code'  => array( 'Dress code', 'shirt' ),
 			'visitor_times' => array( 'Visitor times', 'clock' ),
 			// 0.3.1: from the club's own scorecard / course page only (several tees: "71.2 (white), 69.8 (yellow)").
-			'course_rating' => array( 'Course rating', 'flag' ),
-			'slope_rating'  => array( 'Slope rating', 'flag' ),
+			'course_rating' => array( 'Course rating', 'flag', '%s' ), // 0.3.3: short value (no sentence full stop)
+			'slope_rating'  => array( 'Slope rating', 'flag', '%s' ),
 			'society_deals' => array( 'Societies and groups', 'club' ), // in the club's words, with its date
 		),
 		'onsite'        => array(                     // "On site" yes/no rows: field => label (value 'yes' / 'no' / '' unknown; 'members' = members only)
@@ -394,8 +394,13 @@ return array(
 	),
 
 	/* ---------------------------------------------------------------- weather */
+	// 0.3.3: live forecasts OFF. Open-Meteo's free API is non-commercial; switch on only after Damon approves a paid /
+	// commercial plan. While off, no weather service is called; listings show a plain link to the Met Office forecast
+	// for the pin instead ('fallback' => 'metoffice'; '' shows nothing).
 	'weather' => array(
-		'enabled'        => true,
+		'enabled'        => false,
+		'fallback'       => 'metoffice',
+		'fallback_text'  => 'Met Office forecast near %s',
 		'heading'        => 'Weather this week',
 		'show_pressure'  => false,                    // barometric trend (useful for some outdoor activities)
 		'show_wind'      => true,

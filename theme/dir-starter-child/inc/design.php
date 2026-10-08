@@ -128,6 +128,7 @@ add_filter( 'dirs_config', function ( $c ) {
 		array( 'Crazy golf', array( 'kind' => array( 'crazy' ) ) ),
 	);
 	$c['weather']['enabled'] = false; // placeholder instead (see the output filter below)
+	$c['weather']['fallback'] = ''; // 0.3.3: no Met Office link box as well as the placeholder (one weather box)
 	return $c;
 }, 20 );
 

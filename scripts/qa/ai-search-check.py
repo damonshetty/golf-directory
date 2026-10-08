@@ -10,7 +10,9 @@ Checks
   listing pages:      exactly ONE JSON-LD block = @graph [ venue (GolfCourse | SportsActivityLocation | LocalBusiness),
                       BreadcrumbList ]; name = <h1>; url = the page; telephone / email / postcode / street / sameAs /
                       priceRange amounts / description / breadcrumb names are all visible on the page; geo only with a
-                      Directions link; summary line, "Checked on <date> on ..." with a link, and Key facts in the raw HTML
+                      Directions link; summary line, "Checked on <date> on ..." with a link, and the Key facts box
+                      (data-ds="key-facts", so skins may rename its heading) in the raw HTML; ratings without a trailing full
+                      stop; no live weather service (Open-Meteo) while weather is off; any weather link goes to the Met Office
   county / town hubs: FAQPage JSON-LD only together with the visible Q&A section, every question and answer text
                       visible verbatim; listing cards in the raw HTML
   robots.txt:         search engines + AI search bots allowed, AI training + SEO scrapers blocked (urllib.robotparser),
@@ -23,6 +25,7 @@ import argparse, html, json, re, subprocess, sys, urllib.error, urllib.request, 
 from urllib.parse import urljoin, urlparse
 
 UA = 'dirs-qa-search'
+ARGS = None
 VENUE_TYPES = {'GolfCourse', 'SportsActivityLocation', 'LocalBusiness'}
 KNOWN_TYPES = VENUE_TYPES | {'BreadcrumbList', 'ListItem', 'PostalAddress', 'GeoCoordinates', 'ItemList', 'WebSite', 'SearchAction',
                              'EntryPoint', 'Place', 'FAQPage', 'Question', 'Answer', 'OpeningHoursSpecification'}
@@ -154,7 +157,13 @@ def check_listing(url, b):
         check(re.match(r'(Checked on|Confirmed in writing by the \w+ on) \d{1,2} [A-Z][a-z]+ 20\d\d', t), f'{url}: checked line reads {t!r}')
         if t.startswith('Checked on'):
             check('<a href="http' in m.group(1), f'{url}: checked line does not link its source')
-    check('id="ds-kf-h"' in b, f'{url}: Key facts missing from raw HTML')
+    check('data-ds="key-facts"' in b, f'{url}: Key facts box (data-ds="key-facts") missing from raw HTML')
+    for lab, val in re.findall(r'((?:Course|Slope) rating)</dt><dd>([^<]*)</dd>', b):
+        check(not val.strip().endswith('.'), f'{url}: {lab} printed as {val!r}')
+    if not ARGS.weather_live:
+        check('open-meteo' not in b.lower(), f'{url}: calls / credits Open-Meteo while live weather is off')
+    for wl in re.findall(r'data-ds="weather-link".*?href="([^"]+)"', b, re.S):
+        check(re.match(r'https://weather\.metoffice\.gov\.uk/forecast/[0-9b-hjkmnp-z]{9}$', wl), f'{url}: weather link {wl!r}')
 
 
 def check_hub(url, b, min_listings):
@@ -187,7 +196,10 @@ def main():
     ap.add_argument('--guide-missing', nargs='*', default=[], help='slug: guide must 404')
     ap.add_argument('--expect-faq', nargs='*', default=[], help='hub paths that must have FAQs')
     ap.add_argument('--thin-min', type=int, default=3)
+    ap.add_argument('--weather-live', action='store_true', help='live weather approved and on (skip the Open-Meteo check)')
     a = ap.parse_args()
+    global ARGS
+    ARGS = a
     base = a.base.rstrip('/')
 
     # Listing URLs

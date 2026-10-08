@@ -206,3 +206,19 @@ Decided 8 Oct, Damon may object (plan: "Filters and AI search readiness", "Visit
   one block per listing, schema.org types, FAQ text = visible text, summaries, checked line, llms.txt, robots.txt, guide
   live / 404). `scripts/qa/guides-test.php` adds TEST guides (`delete` removes them). All pass on the clone: older sets
   233, kinds-030 49, ai-032 26, ai-search-check 2462 checks.
+
+## 0.3.3 (8 Oct 2026): small fixes found by the branding job
+- **Ratings:** course and slope ratings print as short values with their decimals ("71.2", "132"), no sentence full stop
+  (config `venue.facts` format `%s`; `dirs_decimals()`).
+- **Opening hours** keep their line breaks: each stored line is cleaned and escaped, joined with `<br>` (`dirs_hours_lines()`);
+  the strip shows the first line; closure sentences and schema `openingHours` treat a line break as a separator.
+- **Version:** style.css and DIRS_VER now 0.3.3 in the repo and the deployed theme; check with `bash scripts/qa/version-check.sh`
+  (repo, deployed copy and WordPress must agree; asset `?ver=` is the file time, not the version).
+- **Weather:** live forecasts are OFF by default (`weather.enabled` false; Open-Meteo's free API is non-commercial). Turn on
+  only after Damon approves a paid / commercial plan. While off, nothing is fetched and the listing shows a plain link to the
+  Met Office forecast for the pin (`weather.fallback` = 'metoffice', geohash URL; '' shows nothing). The design skins keep
+  their own placeholder only (one line in inc/design.php sets `fallback` to '').
+- **Checker:** the Key facts box has `data-ds="key-facts"`; `ai-search-check.py` keys off that (skins rename the heading),
+  and also checks ratings, no Open-Meteo while weather is off (`--weather-live` skips that), and the Met Office link form.
+- Tests: `scripts/qa/search-tests-fix-033.csv` (5; run with TEST courses + venues). TEST venues fixture now gives Aireborough
+  ratings and two-line hours. All pass on the golf_qa copy: 233 + 49 + 26 + 5, ai-search-check 2537 checks.

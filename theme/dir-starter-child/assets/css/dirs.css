@@ -1351,3 +1351,7 @@ a.ds-chip.k:hover,a.ds-chip.k:focus-visible{border-color:var(--ds-line);text-dec
 .ds-gfact{margin:6px 0 0!important;font-size:15px}
 @media (max-width:600px){.ds-summary{font-size:15px}.ds-faq h2{font-size:19px}}
 .ds-guide .ds-top{flex-wrap:wrap}.ds-guide .ds-top h2{min-width:0;overflow-wrap:anywhere}
+
+/* 0.3.3: Met Office link while live weather is off; opening hours lines */
+.ds-wx-link a{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.ds-wx-link p{margin:0!important}

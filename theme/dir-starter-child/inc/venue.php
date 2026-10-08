@@ -57,6 +57,24 @@ function dirs_subunits( $r ) {
 	return '' === $raw ? array() : array_values( array_filter( array_map( 'trim', preg_split( '/[\n;]+|,(?![^()]*\))/', $raw ) ) ) );
 }
 
+/** 0.3.3: '71.2' -> 1, '132' -> 0 (decimals as stored, max 2). */
+function dirs_decimals( $v ) {
+	$v = trim( (string) $v );
+	return false === strpos( $v, '.' ) ? 0 : min( 2, strlen( substr( $v, strpos( $v, '.' ) + 1 ) ) );
+}
+
+/** 0.3.3: opening hours as display lines: the stored line breaks are kept, each line cleaned of research wording. */
+function dirs_hours_lines( $txt ) {
+	$out = array();
+	foreach ( preg_split( '/\r\n|\r|\n/', (string) $txt ) as $line ) {
+		$line = trim( dirs_clean_research( wp_strip_all_tags( $line ) ) );
+		if ( '' !== $line ) {
+			$out[] = $line;
+		}
+	}
+	return $out;
+}
+
 /* ---------- closures ---------- */
 /** Sentences from stored text that report a closure (quoted as stored, never rewritten). */
 function dirs_venue_closures( $r ) {
@@ -67,7 +85,7 @@ function dirs_venue_closures( $r ) {
 		if ( '' === $k || ! isset( $r[ $k ] ) ) {
 			continue;
 		}
-		foreach ( preg_split( '/(?<=[.;!])\s+/u', wp_strip_all_tags( (string) $r[ $k ] ) ) as $s ) {
+		foreach ( preg_split( '/(?<=[.;!])\s+|\s*\n\s*/u', wp_strip_all_tags( (string) $r[ $k ] ) ) as $s ) { // 0.3.3: a line break ends a sentence too
 			$s = trim( $s );
 			if ( '' === $s ) {
 				continue;
@@ -274,7 +292,8 @@ function dirs_venue_crumbs( $r ) {
  * "Mon-Sat 8am-5pm; Sun 7am-5pm", "7am-7pm daily". Anything with seasons, dusk, exceptions or notes returns ''.
  */
 function dirs_opening_hours_ld( $txt ) {
-	$txt = trim( (string) $txt );
+	$txt = trim( (string) preg_replace( '/\s*[\r\n]+\s*/', '; ', trim( (string) $txt ) ) ); // 0.3.3: one rule per line
+	$txt = preg_replace( '/;\s*;/', ';', rtrim( $txt, '; ' ) );
 	if ( '' === $txt || preg_match( '/dusk|dawn|sun(?:rise|set)|dark|summer|winter|season|close|except|gate|café|cafe|shop|\(|[A-Z][a-z]{2}\s*[-–]\s*(?:Oct|Sep|Mar|Apr)/i', $txt ) ) {
 		return '';
 	}
@@ -543,7 +562,7 @@ function dirs_render_venue() {
 		$strip[] = count( $subs ) . ' ' . $su[1];
 	}
 	if ( '' !== dirs_v( $r, 'open_hours' ) && ! $cfull ) {
-		$strip[] = trim( explode( ';', dirs_clean_research( dirs_v( $r, 'open_hours' ) ) )[0] );
+		$strip[] = trim( explode( ';', (string) ( dirs_hours_lines( dirs_v( $r, 'open_hours' ) )[0] ?? '' ) )[0] );
 	}
 
 	/* chips: closure, status badge, type, config chips */
@@ -674,14 +693,16 @@ function dirs_render_venue() {
 		if ( dirs_has( $r[ $f ] ?? '' ) && ! in_array( $f, $golf_only, true ) ) { // 0.3.0: no par / dress code on a driving range
 			// array( label, icon[, format] ): with a format ('%s yards') the value is a short value, not a sentence
 			$fv  = trim( (string) $r[ $f ] );
-			$fv  = isset( $x[2] ) ? sprintf( $x[2], is_numeric( $fv ) ? number_format_i18n( (float) $fv ) : str_replace( ',', ', ', $fv ) ) : dirs_note_text( $fv );
+			$fv  = isset( $x[2] ) ? sprintf( $x[2], is_numeric( $fv ) ? number_format_i18n( (float) $fv, dirs_decimals( $fv ) ) : str_replace( ',', ', ', $fv ) ) : dirs_note_text( $fv ); // 0.3.3: '71.2' keeps its decimal
 			$kl .= dirs_kl_item( $x[1] ?? 'rules', $x[0], esc_html( $fv ) );
 		}
 	}
 	if ( '' !== dirs_v( $r, 'open_hours' ) ) {
-		$oh  = dirs_clean_research( dirs_v( $r, 'open_hours' ) );
-		$oh  = $cfull && '' !== trim( $oh ) ? 'Closed at present (see the notice above). Usual hours: ' . $oh : $oh;
-		$kl .= dirs_kl_item( 'clock', 'Open times', esc_html( $oh ) );
+		$ohl = dirs_hours_lines( dirs_v( $r, 'open_hours' ) ); // 0.3.3: one line per stored line, each escaped
+		if ( $ohl ) {
+			$ohl[0] = $cfull ? 'Closed at present (see the notice above). Usual hours: ' . $ohl[0] : $ohl[0];
+			$kl    .= dirs_kl_item( 'clock', 'Open times', '<span class="ds-hours">' . implode( '<br>', array_map( 'esc_html', $ohl ) ) . '</span>' );
+		}
 	}
 	$grp = dirs_v( $r, 'group' );
 	if ( '' !== $grp && html_entity_decode( $grp ) !== $name ) {
@@ -689,7 +710,7 @@ function dirs_render_venue() {
 		$kl .= dirs_kl_item( 'club', dirs_ucfirst( $gw[0] ) . ' or owner', esc_html( $grp ) );
 	}
 	$kl  .= dirs_kl_item( 'rules', $trust ? 'Last checked' : 'Something out of date?', ( $trust ? esc_html( (string) dirs_venue_checked_parts( $r )['date'] ) . '<br>' : '' ) . '<a class="ds-rlink2" href="' . esc_url( dirs_report_url( $id ) ) . '">Report a change</a>' );
-	$kfh  = '<section class="ds-box ds-kf" aria-labelledby="ds-kf-h"><h2 id="ds-kf-h">' . dirs_icon( 'ticket' ) . 'Key facts</h2><div class="ds-kfin">' . $ph . '</div><dl class="ds-kl">' . $kl . '</dl></section>';
+	$kfh  = '<section class="ds-box ds-kf" data-ds="key-facts" aria-labelledby="ds-kf-h"><h2 id="ds-kf-h">' . dirs_icon( 'ticket' ) . 'Key facts</h2><div class="ds-kfin">' . $ph . '</div><dl class="ds-kl">' . $kl . '</dl></section>';
 
 	/* contact */
 	$addr = implode( ', ', array_filter( array_map( 'trim', array_map( 'strval', array( $r['street'] ?? '', $r['city'] ?? '', $r['zip'] ?? '' ) ) ) ) );
