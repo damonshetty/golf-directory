@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="UK Golf Map logo"><rect width="96" height="96" rx="22" fill="#0e1a16"/>
+<path d="M48 84S22 57 22 39a26 26 0 0 1 52 0c0 18-26 45-26 45z" fill="#ffffff"/>
+<path d="M44 55V24" stroke="#0e1a16" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M46 23l17 6.5-17 6.5z" fill="#f2c230" stroke="#0e1a16" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M36 55h16" stroke="#0b6b3a" stroke-width="3.6" stroke-linecap="round"/></svg>

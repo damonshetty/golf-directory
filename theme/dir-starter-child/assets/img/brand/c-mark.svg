@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="Visitor Golf logo"><circle cx="48" cy="48" r="48" fill="#2c5a45"/>
+<g fill="none" stroke="#e3d6b6" stroke-width="2" opacity=".55"><path d="M6 60c14-8 26-2 38-6s22-16 46-10"/><path d="M8 72c16-6 30 0 44-4s22-12 38-8"/><path d="M14 84c14-4 28 0 40-2s18-8 28-6"/><path d="M4 46c12-6 24-6 34-10s20-14 34-14 16 4 20 8"/></g>
+<path d="M50 70V20" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<path d="M52 19l24 9-24 9z" fill="#c4472f"/>
+<ellipse cx="50" cy="71" rx="7" ry="2.6" fill="#f1ebdd"/></svg>
