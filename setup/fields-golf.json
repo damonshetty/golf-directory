@@ -601,6 +601,7 @@
    "official_map : Official map link",
    "owner : The owner",
    "os_access_point : OS open data access point (checked against the official postcode)",
+   "sportni_checked : Sport NI Active Places NI point (OGL), checked against the official address and OSNI Open Data (Northern Ireland only)",
    "postcode : From postcode (approximate)",
    "osm_approximate : Approximate (OpenStreetMap)"
   ]

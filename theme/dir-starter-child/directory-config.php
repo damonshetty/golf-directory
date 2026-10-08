@@ -276,7 +276,18 @@ return array(
 		'jsonld_type'   => 'GolfCourse',              // schema.org type (SportsActivityLocation for most others)
 		// pin_source values that unlock the Directions button. 0.2.1 (decided 8 Oct 2026, Damon may object): 'os_access_point'
 		// (OS Open Greenspace vehicle entrance, cross-checked against the club's official postcode) unlocks it too.
-		'pin_confirmed' => array( 'official_site', 'official_map', 'owner', 'os_access_point' ),
+		// 0.3.6 (decided 8 Oct 2026, Damon may object): 'sportni_checked' (Sport NI Active Places NI point, OGL, checked
+		// against the club's official address and OSNI Open Data) is HIGH confidence too, for Northern Ireland only.
+		'pin_confirmed' => array( 'official_site', 'official_map', 'owner', 'os_access_point', 'sportni_checked' ),
+		// Sources that only count in some countries (a Sport NI point outside Northern Ireland, or an OS Great Britain
+		// access point in Northern Ireland, is a data error and is treated as unchecked there).
+		'pin_country_only' => array(
+			'sportni_checked' => array( 'Northern Ireland' ),
+			'os_access_point' => array( 'England', 'Scotland', 'Wales' ),
+		),
+		// 0.3.6: in these countries a pin is shown at all (maps, nearby map, Directions) only when it is confirmed above;
+		// medium / low / unchecked pins stay hidden. Elsewhere an approximate pin shows with "Pin position is approximate".
+		'pin_strict_countries' => array( 'Northern Ireland' ),
 		'strip'         => array(                     // short facts under the title: field => format ('%s' = value)
 			'holes'  => '%s holes',
 			'par'    => 'Par %s',
@@ -701,7 +712,8 @@ return array(
 	'credits' => array(
 		'map'      => 'Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL)',
 		'postcode' => 'Contains OS data © Crown copyright and database right; contains Royal Mail data © Royal Mail copyright and database right; source: Office for National Statistics licensed under the Open Government Licence v3.0',
-		'places'   => 'Place names and town centres © OpenStreetMap contributors (ODbL); Northern Ireland place names contain public sector information licensed under the Open Government Licence v3.0 (© Crown copyright, OSNI)',
+		'places'   => 'Place names and town centres © OpenStreetMap contributors (ODbL); Northern Ireland place names and address checks: contains LPS Intellectual Property © Crown copyright and database right 2025, licensed under the terms of the Open Government Licence (<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a>; OSNI Open Data)',
+		'pins_ni'  => 'Northern Ireland map pins: contains Sport Northern Ireland Active Places NI data, licensed under the Open Government Licence (<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a>)',
 		'weather'  => 'Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0)',
 	),
 	'legal'   => array(

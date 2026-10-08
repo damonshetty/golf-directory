@@ -191,7 +191,8 @@ function dirs_weather_link_box( $r ) {
 	}
 	$town = function_exists( 'dirs_row_town' ) ? (string) dirs_row_town( $r ) : '';
 	$town = '' !== $town ? $town : html_entity_decode( (string) ( $r['title'] ?? '' ), ENT_QUOTES );
-	$url  = 'https://weather.metoffice.gov.uk/forecast/' . dirs_geohash( $lat, $lon );
+	// 0.3.6: a hidden (unchecked NI) pin only gives a ~5 km area, so the link never reveals the unchecked point
+	$url  = 'https://weather.metoffice.gov.uk/forecast/' . dirs_geohash( $lat, $lon, ( ! function_exists( 'dirs_pin_shown' ) || dirs_pin_shown( $r ) ) ? 9 : 5 );
 	$txt  = sprintf( (string) dirs_cfg( 'weather.fallback_text', 'Met Office forecast near %s' ), $town );
 	return '<section class="ds-box ds-wx ds-wx-link" data-ds="weather-link" aria-labelledby="ds-wx-h">'
 		. '<h2 id="ds-wx-h">' . ( function_exists( 'dirs_icon' ) ? dirs_icon( 'clock' ) : '' ) . 'Weather</h2>'

@@ -159,7 +159,7 @@ function dirs_venue_nearby( $r, $n = 4 ) {
 	$la  = (float) $r['latitude'];
 	$lo  = (float) $r['longitude'];
 	$sql = $wpdb->prepare(
-		'SELECT d.*, p.post_content, ( 3958.8 * 2 * ASIN( SQRT( POWER( SIN( RADIANS( d.latitude - %f ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( d.latitude ) ) * POWER( SIN( RADIANS( d.longitude - %f ) / 2 ), 2 ) ) ) ) AS mi FROM ' . dirs_join() . ' WHERE d.post_id <> %d AND d.latitude <> \'\' ORDER BY mi ASC LIMIT %d',
+		'SELECT d.*, p.post_content, ( 3958.8 * 2 * ASIN( SQRT( POWER( SIN( RADIANS( d.latitude - %f ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( d.latitude ) ) * POWER( SIN( RADIANS( d.longitude - %f ) / 2 ), 2 ) ) ) ) AS mi FROM ' . dirs_join() . ' WHERE d.post_id <> %d AND d.latitude <> \'\'' . dirs_pin_shown_sql( 'd' ) . ' ORDER BY mi ASC LIMIT %d', // 0.3.6: no hidden NI pins on the nearby map
 		$la, $la, $lo, (int) $r['post_id'], $n
 	);
 	return $wpdb->get_results( $sql, ARRAY_A );
@@ -760,7 +760,8 @@ function dirs_render_venue() {
 		$mnear[] = array( (float) $n['latitude'], (float) $n['longitude'], $nt, $nurl, $num );
 	}
 
-	$has_geo = is_numeric( $r['latitude'] ?? '' ) && is_numeric( $r['longitude'] ?? '' );
+	$has_lat = is_numeric( $r['latitude'] ?? '' ) && is_numeric( $r['longitude'] ?? '' );
+	$has_geo = dirs_pin_shown( $r ); // 0.3.6: false for a medium / low / unchecked pin in venue.pin_strict_countries (NI)
 	$pinnote = 'Pin position is approximate.';
 	$pinlink = '';
 	if ( ! dirs_pin_confirmed( $r ) ) {
@@ -778,6 +779,10 @@ function dirs_render_venue() {
 			. '<div class="ds-mleg"><span><i class="m1"></i>' . esc_html( $name ) . '</span>' . ( $mnear ? '<span><i class="m2"></i>' . esc_html( 'Nearby ' . dirs_n( 'many' ) . ' (numbered as below)' ) . '</span>' : '' ) . '</div>'
 			. '<p class="ds-meta">' . esc_html( $pinnote ) . '</p>' . $pinlink . ( $dir ? '<a class="ds-btn" href="' . esc_url( $dir ) . '" rel="noopener" target="_blank">' . dirs_icon( 'pin' ) . 'Directions<span class="ds-sr"> (Google Maps, opens in a new tab)</span></a>' : '' )
 			. '<script type="application/json" id="ds-vmapdata">' . wp_json_encode( array( 'main' => array( (float) $r['latitude'], (float) $r['longitude'], $name ), 'near' => $mnear ), DIRS_JSON_SCRIPT ) . '</script></section>';
+	}
+	if ( $has_lat && ! $has_geo ) { // 0.3.6: no map, no pin, no directions until the pin is checked
+		$loch = '<section class="ds-box" aria-labelledby="ds-loc-h"><h2 id="ds-loc-h">' . dirs_icon( 'pin' ) . 'Location</h2>'
+			. '<p class="ds-meta ds-nopin">' . esc_html( 'We don’t show a map pin for this ' . dirs_n( 'one' ) . ' yet: its position has not been checked against the official address.' ) . '</p>' . $pinlink . '</section>';
 	}
 
 	/* reviews (GeoDirectory's own reviews + form, printed once) */

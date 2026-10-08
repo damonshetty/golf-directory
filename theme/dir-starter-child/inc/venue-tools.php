@@ -47,10 +47,82 @@ function dirs_checked_label( $id ) {
 }
 
 /* ---------------- Directions ---------------- */
-/** Directions only to a pin whose source is in config venue.pin_confirmed (official map, official postcode, owner ...). */
+/**
+ * Directions only to a pin whose source is in config venue.pin_confirmed (official map, official postcode, owner ...).
+ * 0.3.6: a source listed in venue.pin_country_only counts only in that country (sportni_checked: Northern Ireland).
+ */
 function dirs_pin_confirmed( $r ) {
-	return is_numeric( $r['latitude'] ?? '' ) && is_numeric( $r['longitude'] ?? '' ) && (float) $r['latitude'] && in_array( dirs_v( $r, 'pin_source' ), (array) dirs_cfg( 'venue.pin_confirmed', array() ), true );
+	if ( ! is_numeric( $r['latitude'] ?? '' ) || ! is_numeric( $r['longitude'] ?? '' ) || ! (float) $r['latitude'] ) {
+		return false;
+	}
+	$src = dirs_v( $r, 'pin_source' );
+	if ( ! in_array( $src, (array) dirs_cfg( 'venue.pin_confirmed', array() ), true ) ) {
+		return false;
+	}
+	$only = (array) dirs_cfg( 'venue.pin_country_only', array() );
+	return ! isset( $only[ $src ] ) || in_array( strtolower( trim( (string) ( $r['country'] ?? '' ) ) ), array_map( 'strtolower', (array) $only[ $src ] ), true );
 }
+
+/** 0.3.6: may this listing's pin appear at all (maps, nearby map)? In venue.pin_strict_countries only a confirmed pin. */
+function dirs_pin_shown( $r ) {
+	if ( ! is_numeric( $r['latitude'] ?? '' ) || ! is_numeric( $r['longitude'] ?? '' ) ) {
+		return false;
+	}
+	$strict = array_map( 'strtolower', (array) dirs_cfg( 'venue.pin_strict_countries', array() ) );
+	return ! in_array( strtolower( trim( (string) ( $r['country'] ?? '' ) ) ), $strict, true ) || dirs_pin_confirmed( $r );
+}
+
+/** SQL for "this row's pin is confirmed" (detail table alias $a), the twin of dirs_pin_confirmed(); '0' if none can be. */
+function dirs_pin_confirmed_sql( $a = 'd' ) {
+	$a  = preg_replace( '/\W/', '', $a );
+	$ps = (string) dirs_field( 'pin_source' );
+	if ( '' === $ps || ! dirs_col( $ps ) ) {
+		return '0';
+	}
+	$only = (array) dirs_cfg( 'venue.pin_country_only', array() );
+	$ok   = array();
+	foreach ( (array) dirs_cfg( 'venue.pin_confirmed', array() ) as $src ) {
+		$ok[] = isset( $only[ $src ] )
+			? "( {$a}.`$ps` = '" . esc_sql( $src ) . "' AND {$a}.country IN ('" . implode( "','", array_map( 'esc_sql', (array) $only[ $src ] ) ) . "') )"
+			: "{$a}.`$ps` = '" . esc_sql( $src ) . "'";
+	}
+	return $ok ? "( {$a}.latitude <> '' AND ( " . implode( ' OR ', $ok ) . ' ) )' : '0';
+}
+
+/** SQL twin of dirs_pin_shown() for the detail table alias $a: " AND (...)", or '' when no country is strict. */
+function dirs_pin_shown_sql( $a = 'd' ) {
+	$strict = array_filter( (array) dirs_cfg( 'venue.pin_strict_countries', array() ) );
+	if ( ! $strict ) {
+		return '';
+	}
+	$a = preg_replace( '/\W/', '', $a );
+	return " AND ( {$a}.country NOT IN ('" . implode( "','", array_map( 'esc_sql', $strict ) ) . "') OR " . dirs_pin_confirmed_sql( $a ) . ' )';
+}
+/** 0.3.6: GeoDirectory's own REST API (/wp-json/geodir/v2/places) gives no coordinates for a hidden pin either. */
+add_filter( 'rest_prepare_' . dirs_cfg( 'site.post_type', 'gd_place' ), function ( $res, $post ) {
+	if ( ! $res instanceof WP_REST_Response || ! $post ) {
+		return $res;
+	}
+	global $wpdb;
+	$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . dirs_table() . ' WHERE post_id = %d', (int) $post->ID ), ARRAY_A ); // phpcs:ignore
+	if ( $row && ! dirs_pin_shown( $row ) ) {
+		$d = $res->get_data();
+		foreach ( array( 'latitude', 'longitude', 'mapview', 'mapzoom' ) as $k ) {
+			unset( $d[ $k ] );
+		}
+		$res->set_data( $d );
+	}
+	return $res;
+}, 20, 2 );
+
+/** 0.3.6: and none in GeoDirectory's own map markers feed (/wp-json/geodir/v2/markers). */
+add_filter( 'geodir_rest_markers_query_where', function ( $where, $request ) {
+	if ( (string) ( $request['post_type'] ?? '' ) === (string) dirs_cfg( 'site.post_type', 'gd_place' ) && function_exists( 'dirs_pin_shown_sql' ) ) {
+		$where .= dirs_pin_shown_sql( 'pd' );
+	}
+	return $where;
+}, 20, 2 );
+
 /** Label for a stored select value from the GeoDirectory field's own options ("not_required" -> "Not required"). */
 function dirs_field_option_label( $field, $value ) {
 	static $opts = array();

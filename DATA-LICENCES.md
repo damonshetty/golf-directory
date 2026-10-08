@@ -9,7 +9,9 @@ these credits. Keep them when you change the design.
 | GB postcode district and sector centres | `theme/dir-starter-child/inc/data/uk-postcode-centroids.php` | Open Government Licence v3.0 (ONS Postcode Directory; OS and Royal Mail data) | "Contains OS data © Crown copyright and database right; contains Royal Mail data © Royal Mail copyright and database right; contains National Statistics data © Crown copyright and database right" |
 | Northern Ireland (BT) postcodes | **not shipped**; optional `inc/data/ni-postcode-centroids.php` (git-ignored) | Land & Property Services (LPS) Intellectual Property – **not OGL**. Commercial use needs an LPS licence | As the LPS licence says |
 | Wales / Scotland / NI place names, aliases and centres | `theme/dir-starter-child/inc/data/uk-places-nations.php` | © OpenStreetMap contributors, ODbL 1.0 | "© OpenStreetMap contributors" with a link to https://www.openstreetmap.org/copyright |
-| Northern Ireland towns and villages (place search) | `theme/dir-starter-child/inc/data/ni-places-osni.php` | Open Government Licence v3.0 (OSNI Open Data – Gazetteer Place Names and county boundaries, via OpenDataNI) | "Contains public sector information licensed under the Open Government Licence v3.0" (© Crown copyright, OSNI) – in `credits.places` |
+| Northern Ireland towns and villages (place search) | `theme/dir-starter-child/inc/data/ni-places-osni.php` | Open Government Licence v3.0 (OSNI Open Data – Gazetteer Place Names and county boundaries, via OpenDataNI) | LPS's own statement (0.3.6): "Contains LPS Intellectual Property © Crown copyright and database right 2025. This information is licensed under the terms of the Open Government Licence" with a link to the OGL – in `credits.places` |
+| Northern Ireland map pins (0.3.6, `pin_source = sportni_checked`) | listing data (imported from `/workspace/golf/master`, not shipped in the theme): the facility point from **Sport NI Active Places NI – Sports Facilities Database** (OpenDataNI, 2017 release), kept only after it was checked against the club's official address and OSNI Open Data | Open Government Licence v3.0 (Sport Northern Ireland). The dataset gives no attribution statement of its own, so the OGL default applies | "Contains Sport Northern Ireland Active Places NI data, licensed under the Open Government Licence (OGL v3.0)" – in `credits.pins_ni` |
+| OSNI Open Data used for the NI pin and address checks | not shipped (checks are done in the master pipeline) | Open Government Licence v3.0 (Land & Property Services, OSNI) | Same LPS statement as above (it is in `credits.places`). LPS also asks that any sub-licence carries the same acknowledgement and that we never suggest LPS endorses the site. Only datasets marked OGL may be used: other OSNI / LPS mapping (and BT postcodes) needs an LPS licence |
 | UK cities, towns and villages with their centres (0.3.4 "near" search, city guides) | `theme/dir-starter-child/inc/data/uk-towns-osm.php` (16,915 places: OSM `place=city/town/village` nodes, Overpass export 8 Oct 2026) | © OpenStreetMap contributors, ODbL 1.0. The file is a derived database: if it (or a table made from it) is published or handed on, it stays under the ODbL. It is kept separate from the listings table; listings never take OSM pins | "© OpenStreetMap contributors" linked to https://www.openstreetmap.org/copyright – in `credits.places` |
 | Map tiles and the map itself | runtime (Leaflet + OSM tiles) | ODbL data; tiles under the OSM Tile Usage Policy | Leaflet adds the attribution; keep it visible |
 | Weather box | runtime (Open-Meteo API, cached 3 h on the server) | CC BY 4.0; **free tier is non-commercial only** | "Weather data by Open-Meteo.com" (shown in the box and footer) |
@@ -96,3 +98,14 @@ does work (the town tables above).
 - Other directories, aggregators, review sites and booking platforms are **leads only** (`trackers/leads.csv`). Never
   copy their text, photos, prices or reviews.
 - No personal data in listings: business contact details only (no private names, home addresses, personal numbers).
+
+### Northern Ireland pins (0.3.6)
+- A listing in Northern Ireland shows a map pin (venue map, nearby map, list maps, the `dirs/v1/points` feed, GeoDirectory's
+  own `geodir/v2/markers` and `geodir/v2/places` REST output) **only** when its `pin_source` is in `venue.pin_confirmed`:
+  `sportni_checked`, `official_site`, `official_map` or `owner`. Medium / low / unchecked pins (`postcode`,
+  `osm_approximate`, empty, or `os_access_point`, which is OS Great Britain data and cannot be right in NI) show no pin, no
+  Directions and no coordinates; the page says the position has not been checked yet and links the club's own website.
+  The Met Office link for such a listing uses a 5-character geohash (about a 5 km area) instead of the exact point.
+- `sportni_checked` counts only in Northern Ireland (`venue.pin_country_only`); elsewhere it is treated as approximate.
+- Credit year: "2025" is the release year of the OSNI Gazetteer Place Names file we used (OpenDataNI, Oct 2025). Update it
+  in `credits.places` when the OSNI data is refreshed.

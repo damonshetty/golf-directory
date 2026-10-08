@@ -163,7 +163,8 @@ def check_listing(url, b):
     if not ARGS.weather_live:
         check('open-meteo' not in b.lower(), f'{url}: calls / credits Open-Meteo while live weather is off')
     for wl in re.findall(r'data-ds="weather-link".*?href="([^"]+)"', b, re.S):
-        check(re.match(r'https://weather\.metoffice\.gov\.uk/forecast/[0-9b-hjkmnp-z]{9}$', wl), f'{url}: weather link {wl!r}')
+        # 0.3.6: 9-character geohash for a shown pin; 5 (a ~5 km area) for a hidden, unchecked Northern Ireland pin
+        check(re.match(r'https://weather\.metoffice\.gov\.uk/forecast/[0-9b-hjkmnp-z]{9}$', wl) or ('ds-nopin' in b and re.match(r'https://weather\.metoffice\.gov\.uk/forecast/[0-9b-hjkmnp-z]{5}$', wl)), f'{url}: weather link {wl!r}')
 
 
 def check_hub(url, b, min_listings):

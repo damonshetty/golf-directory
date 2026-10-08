@@ -1,0 +1,13 @@
+query,near,expect,expect_text,reject_text,expect_title,expect_first,url,expect_page,reject_page,expect_status,notes
+RCD page (sportni_checked),,,,,,,/places/royal-county-down-test-links-test/,ds-vmapdata && google.com/maps/dir && GeoCoordinates && 54.2167,ds-nopin,,"0.3.6: Sport NI pin checked against the official address + OSNI = HIGH: map pin, Directions, geo"
+RCD nearby map,,,,,,,/places/royal-county-down-test-links-test/,,"belfast-parkland-golf-club-test && carnalea-golf-club-test && armagh-city-golf-club-test && 54.5973 && 54.66,",,hidden NI neighbours are not on its nearby map or list
+Belfast Parkland page (postcode),,,We don’t show a map pin for this course yet,,,,/places/belfast-parkland-golf-club-test/,"ds-nopin && forecast/gcey9""",ds-vmapdata && google.com/maps/dir && GeoCoordinates && 54.5973,,"unchecked NI pin: no map, no Directions, no coordinates; Met Office link only to a ~5 km area"
+Armagh page (os_access_point in NI),,,,,,,/places/armagh-city-golf-club-test/,ds-nopin,ds-vmapdata && google.com/maps/dir && GeoCoordinates && 54.3503,,an OS (Great Britain) access point cannot be right in NI: treated as unchecked
+Enniskillen page (osm_approximate),,,,,,,/places/enniskillen-lakeside-golf-test/,ds-nopin,ds-vmapdata && google.com/maps/dir && GeoCoordinates && 54.3438,,LOW (OpenStreetMap) NI pin hidden
+Sevenoaks page (sportni_checked in England),,,,,,,/places/sevenoaks-heath-golf-club-test/,"ds-vmapdata && approximate, so we don",google.com/maps/dir && GeoCoordinates && ds-nopin,,"a Sport NI value outside NI is a data error: approximate pin, no Directions (GB rule unchanged)"
+Harlech page (os_access_point in Wales),,,,,,,/places/harlech-links-golf-club-test/,ds-vmapdata && google.com/maps/dir,ds-nopin,,GB access point still unlocks Directions
+Points feed,,,,,,,/wp-json/dirs/v1/points,Royal County Down Test Links && Harlech Links,Belfast Parkland && Carnalea && Armagh City && Enniskillen Lakeside && Belfast Pitch && Foyle Golf && Omagh Test,,site map points: hidden NI pins left out
+"Points feed, County Down",,,,,,,/wp-json/dirs/v1/points?county=County+Down,Royal County Down Test Links,Carnalea,,filtered map points too
+GD markers feed,,,,,,,/wp-json/geodir/v2/markers/?post_type=gd_place,54.2167,"54.5973 && 54.3503 && 54.3438 && 54.66""",,GeoDirectory map markers: no hidden NI pins
+GD places API,,,,,,,/wp-json/geodir/v2/places?per_page=50,54.2167,54.5973 && 54.3503 && 54.3438,,GeoDirectory REST: no coordinates for a hidden pin
+Footer credits,,,contains Sport Northern Ireland Active Places NI data && contains LPS Intellectual Property © Crown copyright and database right 2025,,,,/,open-government-licence/version/3/,,,OGL attributions: Sport NI and LPS (OSNI) statements

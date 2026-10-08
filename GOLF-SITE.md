@@ -292,3 +292,33 @@ Each item below: **decided 8 Oct, Damon may object.**
   not Harlech; links rows are Harlech only), ai-search-check with guides 2431; xss-check 373 requests × 2 designs, 0
   problems; screenshots at 390 and 1440 px (`/workspace/golf/qa-shots/fix-035/`, no sideways scroll, no dialogs fired).
   Version 0.3.5.
+
+## 0.3.6 (8 Oct 2026): Sport NI pins, strict Northern Ireland pin rule
+- New `pin_source` value **`sportni_checked`**: the Sport NI Active Places NI point (OpenDataNI, OGL), checked against
+  the club's official address and OSNI Open Data. HIGH confidence like `os_access_point`: map pin, Directions, schema
+  geo (`venue.pin_confirmed`; field option in `setup/fields-golf.json`, applied with make-fields.php `update`).
+- **Northern Ireland pins** (`venue.pin_strict_countries`): an NI listing's pin appears only when it is confirmed.
+  Medium / low / unchecked NI pins show no map, no Directions, no coordinates anywhere: venue page (the Location box says
+  "We don’t show a map pin for this course yet: its position has not been checked against the official address" and
+  links the club website), nearby lists/maps (`dirs_venue_nearby`), list and club maps (`dirs/v1/points`), guides
+  (`dirs_pin_confirmed_sql`), and GeoDirectory's own REST output (`geodir/v2/markers`, `geodir/v2/places`). Helpers:
+  `dirs_pin_shown()`, `dirs_pin_shown_sql()`, `dirs_pin_confirmed_sql()` in `inc/venue-tools.php`.
+  Great Britain is unchanged (approximate pins show with "Pin position is approximate").
+- Decided 8 Oct, Damon may object:
+  - `venue.pin_country_only`: `sportni_checked` counts only in Northern Ireland and `os_access_point` (OS Great Britain
+    data) only in England, Scotland and Wales; anywhere else it is treated as unchecked.
+  - A hidden NI pin's Met Office link uses a 5-character geohash (about 5 km) so it never gives away the unchecked point.
+  - Nearby lists leave out NI listings with hidden pins (their distance would come from the unchecked point). With few
+    checked NI pins, an NI page's "nearby" can be across the sea until more pins are checked.
+- **Credits** (`credits.places`, new `credits.pins_ni`, `DATA-LICENCES.md`): LPS's own statement "Contains LPS
+  Intellectual Property © Crown copyright and database right 2025 … Open Government Licence" (2025 = the OSNI release
+  used) and "Contains Sport Northern Ireland Active Places NI data, licensed under the Open Government Licence (OGL v3.0)".
+  Link text is short ("OGL v3.0") so the footer wraps cleanly on phones.
+- **Tests:** new `search-tests-pins-036.csv` (12, run with courses + venues): Royal County Down fixture =
+  `sportni_checked` (map, Directions, geo); Belfast Parkland (postcode), Armagh (`os_access_point` in NI), Enniskillen
+  (`osm_approximate`) hidden; Sevenoaks (`sportni_checked` in England) approximate, no Directions; Harlech still unlocked;
+  points feed, County Down feed, GeoDirectory markers and places API; footer credits. `ai-search-check.py` accepts the
+  5-character Met Office link only on a hidden-pin page. All sets: older 233, kinds 49, ai-032 26, fix-033 5, near 53,
+  fix-035 15, pins 12, ai-search-check 2325; guides 13, guides-check, ai-search-check with guides 2434; xss-check 373 × 2
+  designs, 0 problems. Screenshots 390 / 1440 px: `/workspace/golf/qa-shots/pins-036/` (no sideways scroll).
+  Version 0.3.6.

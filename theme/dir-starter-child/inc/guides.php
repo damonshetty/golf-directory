@@ -164,9 +164,8 @@ function dirs_guide_rows( $def ) {
 	if ( $near ) {
 		$sel .= $wpdb->prepare( ", ( 3958.8 * 2 * ASIN( SQRT( POWER( SIN( RADIANS( {$t}.latitude - %f ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( {$t}.latitude ) ) * POWER( SIN( RADIANS( {$t}.longitude - %f ) / 2 ), 2 ) ) ) ) AS mi", (float) $near[0], (float) $near[0], (float) $near[1] );
 		// exact pins only: an approximate (postcode / OpenStreetMap) pin could be miles out
-		$ps   = dirs_field( 'pin_source' );
-		$ok   = array_map( 'esc_sql', (array) dirs_cfg( 'venue.pin_confirmed', array() ) );
-		$where .= ( $ok && dirs_col( $ps ) ) ? " AND {$t}.latitude <> '' AND {$t}.{$ps} IN ('" . implode( "','", $ok ) . "')" : ' AND 0';
+		// 0.3.6: same rule as the venue page (dirs_pin_confirmed_sql: a country-only source counts only in its country)
+		$where .= ' AND ' . dirs_pin_confirmed_sql( $t );
 	}
 	$sort = (string) ( $def['sort'] ?? ( $near ? 'dist' : 'az' ) );
 	if ( 'fact' === $sort && '' !== $fact ) {

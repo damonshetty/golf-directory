@@ -82,7 +82,7 @@ function dirs_is_closed( $r ) {
 }
 
 function dirs_flush_cache() {
-	foreach ( array( 'dirs_home_data_v1', 'dirs_map_points_v1', 'dirs_home_data_v2', 'dirs_home_data_v3', 'dirs_map_points_v2', 'dirs_club_groups_v1', 'dirs_club_sidx_v1', 'dirs_sidx_sig', 'dirs_cols', 'dirs_sp_popular', 'dirs_closed_ids', 'dirs_guides_v1' ) as $k ) {
+	foreach ( array( 'dirs_home_data_v1', 'dirs_map_points_v1', 'dirs_map_points_v3', 'dirs_home_data_v2', 'dirs_home_data_v3', 'dirs_map_points_v2', 'dirs_club_groups_v1', 'dirs_club_sidx_v1', 'dirs_sidx_sig', 'dirs_cols', 'dirs_sp_popular', 'dirs_closed_ids', 'dirs_guides_v1' ) as $k ) {
 		delete_transient( $k );
 	}
 }
@@ -184,15 +184,15 @@ function dirs_map_point( $r ) {
 	return array( round( (float) $r['latitude'], 5 ), round( (float) $r['longitude'], 5 ), html_entity_decode( $r['post_title'], ENT_QUOTES ), get_permalink( $r['ID'] ), (string) $r['city'], (int) $r['ID'], (string) ( dirs_kind( $pk )['marker'] ?? '' ) );
 }
 function dirs_map_points() {
-	$cached = get_transient( 'dirs_map_points_v2' );
+	$cached = get_transient( 'dirs_map_points_v3' );
 	if ( is_array( $cached ) ) {
 		return $cached;
 	}
 	global $wpdb;
 	$J    = dirs_join();
-	$rows = $wpdb->get_results( "SELECT p.ID, p.post_title, d.latitude, d.longitude, d.city, d.post_category, d.default_category FROM $J WHERE d.latitude <> '' AND d.longitude <> ''", ARRAY_A ); // phpcs:ignore
+	$rows = $wpdb->get_results( "SELECT p.ID, p.post_title, d.latitude, d.longitude, d.city, d.post_category, d.default_category FROM $J WHERE d.latitude <> '' AND d.longitude <> ''" . dirs_pin_shown_sql( 'd' ), ARRAY_A ); // phpcs:ignore 0.3.6: hidden NI pins left out
 	$out  = array_map( 'dirs_map_point', (array) $rows );
-	set_transient( 'dirs_map_points_v2', $out, 12 * HOUR_IN_SECONDS );
+	set_transient( 'dirs_map_points_v3', $out, 12 * HOUR_IN_SECONDS );
 	return $out;
 }
 
@@ -231,7 +231,7 @@ function dirs_map_points_filtered( $req ) {
 		return dirs_map_points();
 	}
 	global $wpdb;
-	$rows = $wpdb->get_results( 'SELECT p.ID, p.post_title, d.latitude, d.longitude, d.city, d.post_category, d.default_category FROM ' . dirs_join() . " WHERE d.latitude <> '' AND d.longitude <> ''" . dirs_filter_sql( $f, 'd' ) . $extra, ARRAY_A ); // phpcs:ignore
+	$rows = $wpdb->get_results( 'SELECT p.ID, p.post_title, d.latitude, d.longitude, d.city, d.post_category, d.default_category FROM ' . dirs_join() . " WHERE d.latitude <> '' AND d.longitude <> ''" . dirs_pin_shown_sql( 'd' ) . dirs_filter_sql( $f, 'd' ) . $extra, ARRAY_A ); // phpcs:ignore
 	return array_map( 'dirs_map_point', (array) $rows );
 }
 
