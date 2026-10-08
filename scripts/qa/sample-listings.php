@@ -14,6 +14,8 @@ if ( in_array( 'delete', $args, true ) ) {
 	foreach ( get_posts( array( 'post_type' => $pt, 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'all' ) ) as $p ) {
 		if ( false !== strpos( $p->post_title, '(TEST)' ) ) {
 			wp_delete_post( $p->ID, true );
+			// GeoDirectory can leave the detail row behind when deleting from WP-CLI: remove it too.
+			$GLOBALS['wpdb']->delete( $GLOBALS['wpdb']->prefix . 'geodir_' . $pt . '_detail', array( 'post_id' => $p->ID ) );
 			echo "Deleted {$p->ID} {$p->post_title}\n";
 		}
 	}

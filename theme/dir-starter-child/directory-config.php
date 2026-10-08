@@ -23,8 +23,8 @@ return array(
 
 	/* ---------------------------------------------------------------- site */
 	'site'    => array(
-		'name'          => 'Golf Directory',            // used when Settings > General > Site title is empty
-		'short_name'    => 'Golf Directory',            // web app manifest / favicon title
+		'name'          => 'UK Golf Directory',         // working name (no domain yet); used when Settings > General > Site title is empty
+		'short_name'    => 'UK Golf',            // web app manifest / favicon title
 		'tagline'       => 'Golf courses across the UK, checked against each club’s own website',
 		'user_agent'    => 'DirectoryStarter/0.1',      // sent to Open-Meteo / postcodes.io (home URL is appended)
 		'currency'      => '£',
@@ -32,7 +32,7 @@ return array(
 		'theme_color'   => '#1f6f43',
 		// report-a-change mail: define( 'DIRS_REPORT_EMAIL', '...' ) in wp-config.php (kept out of git); else the admin email
 		'post_type'     => 'gd_place',                  // GeoDirectory post type the theme renders
-		'logo_text'     => 'Golf Directory',            // header wordmark when there is no logo image (assets/img/logo.svg)
+		'logo_text'     => 'UK Golf Directory',            // header wordmark when there is no logo image (assets/img/logo.svg)
 	),
 
 	/* ---------------------------------------------------------------- nouns */
@@ -72,6 +72,7 @@ return array(
 	// Theme role => GeoDirectory field (column in {prefix}geodir_gd_place_detail). Leave '' to switch a feature off.
 	'fields'  => array(
 		'access'        => 'access_type',        // drives the status badge and the "Visitors" chips
+		'status'        => 'course_status',      // open / temporarily_closed / permanently_closed; a closure here wins over 'closures'
 		'subunits'      => 'course_names',        // one per line or comma separated: "Championship (18 holes)"
 		'subunit_count' => 'course_count',
 		'group'         => 'club_or_owner',       // group hub pages + "Also run by this club"
@@ -85,6 +86,8 @@ return array(
 		'rules'         => 'visitor_rules',
 		'source_url'    => 'source_url',
 		'last_checked'  => 'last_checked',        // YYYY-MM-DD of the last OFFICIAL-source check (never the edit date)
+		'prices_checked'=> 'prices_checked',      // YYYY-MM-DD the green fees were read on the club's own price list
+		'price_season'  => 'price_season',        // the club's own label for the price period ("2026 summer rates")
 		'pin_source'    => 'pin_source',          // directions link only when this is one of 'venue.pin_confirmed'
 		'research'      => 'research_notes',      // admin only, never printed
 	),
@@ -98,6 +101,7 @@ return array(
 		'moorland'  => array( 'Moorland', 'moorland', 'moorland courses', 'hill' ),
 		'downland'  => array( 'Downland', 'downland', 'downland courses', 'hill' ),
 		'pitch'     => array( 'Par 3 / pitch and putt', 'par-3', 'par 3 and pitch and putt courses', 'flag' ),
+		'clifftop'  => array( 'Clifftop', 'clifftop', 'clifftop courses', 'wave' ),
 	),
 
 	/* ---------------------------------------------------------------- prices */
@@ -162,6 +166,10 @@ return array(
 				'lessons'       => array( 'Lessons', null, 'lessons' ),
 				'bar_food'      => array( 'Bar / food', null, 'bar and food' ),
 				'accommodation' => array( 'Places to stay', null, 'places to stay' ),
+				'par3_course'   => array( 'Par 3 / academy course', null, 'a par 3 or academy course' ),
+				'footgolf'      => array( 'Footgolf', null, 'footgolf' ),
+				'adventure_golf'=> array( 'Adventure golf', null, 'adventure golf' ),
+				'simulators'    => array( 'Golf simulators', null, 'golf simulators' ),
 			),
 			'indexable' => true,
 		),
@@ -175,6 +183,12 @@ return array(
 		'pay_and_play'       => array( 'open', 'Pay and play', 'Pay and play: no membership needed' ),
 		'visitors_some_days' => array( 'partial', 'Visitors some days', 'Visitors on set days or times only' ),
 		'members_guests'     => array( 'members', 'Members and guests', 'Members and their guests only' ),
+		'members_only'       => array( 'members', 'Members only', 'Members only: the club does not publish visitor access' ),
+	),
+	// Explicit closures from the course_status field (fields.status): value => array( chip, sentence shown on the page ).
+	'course_status' => array(
+		'temporarily_closed' => array( 'Temporarily closed', 'The club says the course is temporarily closed.' ),
+		'permanently_closed' => array( 'Permanently closed', 'The course has closed permanently.' ),
 	),
 	'closures' => array(
 		// Regex (case-insensitive) on the description, price notes and opening hours that means "closed now".
@@ -201,6 +215,7 @@ return array(
 			'holes'       => array( 'Holes', 'flag', '%s' ),
 			'par'         => array( 'Par', 'flag', '%s' ),
 			'yardage'     => array( 'Length', 'ruler', '%s yards' ),
+			'handicap_limit' => array( 'Maximum handicap', 'card', '%s' ),
 			'dress_code'  => array( 'Dress code', 'shirt' ),
 			'visitor_times' => array( 'Visitor times', 'clock' ),
 		),
@@ -215,6 +230,10 @@ return array(
 			'bar_food'      => 'Bar / food',
 			'accommodation' => 'Places to stay',
 			'disabled_access' => 'Disabled access',
+			'par3_course'   => 'Par 3 / academy course',
+			'footgolf'      => 'Footgolf',
+			'adventure_golf'=> 'Adventure golf',
+			'simulators'    => 'Golf simulators',
 		),
 		'rules_heading' => 'Visitor rules',
 		'gaps_line'     => 'Not published by the club yet: %s. Ask the club before you travel.',
@@ -227,6 +246,7 @@ return array(
 		'Green fee from'     => '@price',
 		'Holes'              => 'holes',
 		'Handicap certificate' => 'handicap_certificate',
+		'Maximum handicap'   => 'handicap_limit',
 		'Facilities'         => '@onsite',
 		'Book online'        => '@book',
 	),
@@ -284,11 +304,18 @@ return array(
 			'buggy'            => array( 'fac', 'buggy_hire' ),
 			'buggies'          => array( 'fac', 'buggy_hire' ),
 			'lessons'          => array( 'fac', 'lessons' ),
+			'clifftop'         => array( 'type', 'clifftop' ),
+			'footgolf'         => array( 'fac', 'footgolf' ),
+			'foot golf'        => array( 'fac', 'footgolf' ),
+			'adventure golf'   => array( 'fac', 'adventure_golf' ),
+			'crazy golf'       => array( 'fac', 'adventure_golf' ),
+			'mini golf'        => array( 'fac', 'adventure_golf' ),
+			'simulator'        => array( 'fac', 'simulators' ),
 		),
 		// Words dropped from a typed search after the intent is read ("golf courses near me").
 		'filler'    => array( 'golf', 'golfing', 'course', 'courses', 'club', 'clubs', 'gc', 'in', 'at', 'the', 'a', 'and', 'with', 'for', 'best', 'top', 'uk' ),
 		// Extra words the typo corrector knows (besides listing names and places).
-		'vocab'     => array( 'golf', 'links', 'parkland', 'heathland', 'moorland', 'downland', 'twilight', 'buggy', 'range', 'handicap', 'visitors' ),
+		'vocab'     => array( 'golf', 'links', 'parkland', 'heathland', 'moorland', 'downland', 'twilight', 'buggy', 'range', 'handicap', 'visitors', 'clifftop', 'footgolf', 'adventure', 'simulator' ),
 		// Generic words in sub-unit names that must not match on their own ("Old Course" should not match every "Course").
 		'subunit_generic' => array( 'course', 'old', 'new', 'east', 'west', 'north', 'south', 'championship', 'academy', 'the', 'nine', 'holes' ),
 		// Quick chips under the search box: array( label, query args )

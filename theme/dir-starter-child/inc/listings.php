@@ -429,7 +429,7 @@ function dirs_result_card( $r, $num, $c ) {
 	}
 	foreach ( (array) dirs_cfg( 'venue.strip', array() ) as $fk => $fmt ) {
 		if ( dirs_has( $r[ $fk ] ?? '' ) ) {
-			$facts .= '<div><dd>' . esc_html( sprintf( $fmt, trim( (string) $r[ $fk ] ) ) ) . '</dd></div>';
+			$facts .= '<div><dd>' . esc_html( sprintf( $fmt, dirs_strip_val( $r[ $fk ] ) ) ) . '</dd></div>';
 		}
 	}
 	$dist = '';

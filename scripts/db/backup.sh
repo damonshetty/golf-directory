@@ -8,7 +8,7 @@
 . "$(dirname "$0")/../lib.sh"
 KEEP=${KEEP:-30}
 mkdir -p "$BACKUP_DIR"; chmod 700 "$BACKUP_DIR"
-TS=$(date +%Y%m%d-%H%M)
+TS=$(date +%Y%m%d-%H%M%S)   # seconds: two dumps in one minute must not overwrite each other
 OUT="$BACKUP_DIR/$DB_NAME-$TS.sql.gz"
 log "Dumping $DB_NAME -> $OUT"
 ( umask 077; sudo mariadb-dump --single-transaction --quick --default-character-set=utf8mb4 --routines "$DB_NAME" | gzip -6 > "$OUT" )

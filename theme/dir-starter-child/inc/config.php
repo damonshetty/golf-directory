@@ -87,3 +87,14 @@ function dirs_user_agent() {
 function dirs_ucfirst( $s ) {
 	return mb_strtoupper( mb_substr( (string) $s, 0, 1 ) ) . mb_substr( (string) $s, 1 );
 }
+
+/** Short strip value: a stored multiselect number list "9,18" reads "9 and 18" ("9, 12 and 18"); anything else as stored. */
+function dirs_strip_val( $v ) {
+	$v = trim( (string) $v );
+	if ( preg_match( '/^\d+(\s*,\s*\d+)+$/', $v ) ) {
+		$p    = array_map( 'trim', explode( ',', $v ) );
+		$last = array_pop( $p );
+		return implode( ', ', $p ) . ' and ' . $last;
+	}
+	return $v;
+}

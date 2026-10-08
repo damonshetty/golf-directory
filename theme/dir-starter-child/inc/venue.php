@@ -93,6 +93,18 @@ function dirs_closure_info( $r ) {
 	}
 	$sent = dirs_venue_closures( $r );
 	$info = null;
+	// An explicit status field (config fields.status + 'course_status' labels) wins over the text regex.
+	$sv = dirs_v( $r, 'status' );
+	$sl = (array) dirs_cfg( 'course_status', array() );
+	if ( '' !== $sv && isset( $sl[ $sv ] ) ) {
+		$perm = 'permanently_closed' === $sv;
+		$from = ( preg_match( '/^\d{4}-\d\d-\d\d/', dirs_v( $r, 'last_checked' ) ) ) ? substr( dirs_v( $r, 'last_checked' ), 0, 10 ) : '';
+		$info = array( 'scope' => 'full', 'chip' => (string) $sl[ $sv ][0], 'sentences' => array_values( array_unique( array_merge( array( (string) $sl[ $sv ][1] ), array_column( $sent, 0 ) ) ) ), 'from' => $from, 'permanent' => $perm );
+		if ( $key ) {
+			$cache[ $key ] = $info;
+		}
+		return $info;
+	}
 	if ( $sent ) {
 		$full = in_array( 'full', array_column( $sent, 1 ), true );
 		$text = implode( ' ', array_column( $sent, 0 ) );
@@ -221,7 +233,7 @@ function dirs_venue_description() {
 	}
 	foreach ( (array) dirs_cfg( 'venue.strip', array() ) as $f => $fmt ) {
 		if ( dirs_has( $r[ $f ] ?? '' ) ) {
-			$s .= ' ' . sprintf( $fmt, trim( (string) $r[ $f ] ) ) . '.';
+			$s .= ' ' . sprintf( $fmt, dirs_strip_val( $r[ $f ] ) ) . '.';
 		}
 	}
 	$yes = array();
@@ -451,7 +463,7 @@ function dirs_render_venue() {
 	}
 	foreach ( (array) dirs_cfg( 'venue.strip', array() ) as $f => $fmt ) {
 		if ( dirs_has( $r[ $f ] ?? '' ) ) {
-			$strip[] = sprintf( $fmt, trim( (string) $r[ $f ] ) );
+			$strip[] = sprintf( $fmt, dirs_strip_val( $r[ $f ] ) );
 		}
 	}
 	$subs = dirs_subunits( $r );
@@ -559,6 +571,16 @@ function dirs_render_venue() {
 		}
 	}
 	$ph = '' !== $ph ? '<table class="ds-pt"><caption class="ds-sr">Prices</caption><tbody>' . $ph . '</tbody></table>' : '<p class="ds-np">' . esc_html( (string) dirs_cfg( 'copy.no_price', 'Prices: see website' ) ) . '</p>';
+	// Dated prices: "Green fees checked 8 October 2026 · 2026 summer rates" (config fields.prices_checked / price_season).
+	if ( dirs_venue_prices( $r ) ) {
+		$pc  = dirs_v( $r, 'prices_checked' );
+		$pcl = preg_match( '/^\d{4}-\d\d-\d\d$/', $pc ) ? wp_date( 'j F Y', strtotime( $pc . ' 12:00:00' ) ) : '';
+		$pss = dirs_v( $r, 'price_season' );
+		$pbits = array_filter( array( $pcl ? 'Green fees checked ' . $pcl : '', $pss ) );
+		if ( $pbits ) {
+			$ph .= '<p class="ds-meta ds-pdate">' . esc_html( implode( ' · ', $pbits ) ) . '</p>';
+		}
+	}
 	if ( '' !== dirs_book( $r ) ) {
 		$ph .= '<dl class="ds-acc"><dt>Access</dt><dd>' . esc_html( (string) ( dirs_cfg( 'status', array() )[ dirs_v( $r, 'access' ) ][2] ?? dirs_book( $r ) ) ) . '</dd></dl>';
 	}

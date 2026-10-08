@@ -4,15 +4,30 @@
   "frontend_title": "Visitors",
   "field_type": "select",
   "field_icon": "fas fa-door-open",
-  "frontend_desc": "Who can play, as the club states it.",
+  "frontend_desc": "Who can play, as the club states it. Members only = no visitor or guest access published.",
   "sort_order": 1,
   "data_type": "VARCHAR",
   "option_values": [
    "visitors_welcome : Visitors welcome",
    "pay_and_play : Pay and play",
    "visitors_some_days : Visitors on some days only",
-   "members_guests : Members and guests only"
+   "members_guests : Members and guests only",
+   "members_only : Members only"
   ]
+ },
+ {
+  "htmlvar_name": "course_status",
+  "frontend_title": "Course status",
+  "field_type": "select",
+  "field_icon": "fas fa-info-circle",
+  "frontend_desc": "Only set a closure when the club’s own site or an official notice says so. Empty = open as far as we know.",
+  "data_type": "VARCHAR",
+  "option_values": [
+   "open : Open",
+   "temporarily_closed : Temporarily closed",
+   "permanently_closed : Permanently closed"
+  ],
+  "sort_order": 2
  },
  {
   "htmlvar_name": "club_or_owner",
@@ -20,7 +35,7 @@
   "field_type": "text",
   "field_icon": "fas fa-users",
   "frontend_desc": "The club, company or council that runs the course.",
-  "sort_order": 2
+  "sort_order": 3
  },
  {
   "htmlvar_name": "county",
@@ -28,7 +43,7 @@
   "field_type": "text",
   "field_icon": "fas fa-map",
   "frontend_desc": "Filled from the GeoDirectory region when left empty.",
-  "sort_order": 3
+  "sort_order": 4
  },
  {
   "htmlvar_name": "holes",
@@ -36,10 +51,11 @@
   "field_type": "multiselect",
   "field_icon": "fas fa-flag",
   "frontend_desc": "Course lengths offered.",
-  "sort_order": 4,
+  "sort_order": 5,
   "data_type": "VARCHAR",
   "option_values": [
    "9 : 9 holes",
+   "12 : 12 holes",
    "18 : 18 holes"
   ]
  },
@@ -49,7 +65,7 @@
   "field_type": "text",
   "field_icon": "fas fa-flag",
   "frontend_desc": "",
-  "sort_order": 5,
+  "sort_order": 6,
   "data_type": "INT"
  },
  {
@@ -58,7 +74,7 @@
   "field_type": "text",
   "field_icon": "fas fa-ruler-horizontal",
   "frontend_desc": "From the club scorecard (white / medal tees).",
-  "sort_order": 6,
+  "sort_order": 7,
   "data_type": "VARCHAR"
  },
  {
@@ -67,7 +83,7 @@
   "field_type": "text",
   "field_icon": "fas fa-list-ol",
   "frontend_desc": "",
-  "sort_order": 7,
+  "sort_order": 8,
   "data_type": "INT"
  },
  {
@@ -76,7 +92,7 @@
   "field_type": "textarea",
   "field_icon": "fas fa-list",
   "frontend_desc": "One per line, e.g. \"Championship (18 holes)\".",
-  "sort_order": 8,
+  "sort_order": 9,
   "data_type": "TEXT"
  },
  {
@@ -85,7 +101,7 @@
   "field_type": "select",
   "field_icon": "fas fa-id-card",
   "frontend_desc": "Whether visitors must show a handicap.",
-  "sort_order": 9,
+  "sort_order": 10,
   "data_type": "VARCHAR",
   "option_values": [
    "not_required : Not needed",
@@ -94,12 +110,21 @@
   ]
  },
  {
+  "htmlvar_name": "handicap_limit",
+  "frontend_title": "Maximum handicap",
+  "field_type": "text",
+  "field_icon": "fas fa-id-card",
+  "frontend_desc": "Visitor handicap limit in the club’s own words, e.g. \"28 men, 36 women\". Leave empty when not stated.",
+  "data_type": "VARCHAR",
+  "sort_order": 11
+ },
+ {
   "htmlvar_name": "dress_code",
   "frontend_title": "Dress code",
   "field_type": "textarea",
   "field_icon": "fas fa-tshirt",
   "frontend_desc": "In the club’s own words, shortened.",
-  "sort_order": 10,
+  "sort_order": 12,
   "data_type": "TEXT"
  },
  {
@@ -108,7 +133,7 @@
   "field_type": "textarea",
   "field_icon": "fas fa-clock",
   "frontend_desc": "Days / tee times visitors can play.",
-  "sort_order": 11,
+  "sort_order": 13,
   "data_type": "TEXT"
  },
  {
@@ -117,7 +142,7 @@
   "field_type": "textarea",
   "field_icon": "fas fa-clipboard-list",
   "frontend_desc": "Other rules for visitors (soft spikes, booking ahead, max group size).",
-  "sort_order": 12,
+  "sort_order": 14,
   "data_type": "TEXT"
  },
  {
@@ -126,7 +151,7 @@
   "field_type": "text",
   "field_icon": "fas fa-pound-sign",
   "frontend_desc": "",
-  "sort_order": 13,
+  "sort_order": 15,
   "data_type": "FLOAT",
   "decimal_point": 2,
   "extra": {
@@ -146,7 +171,7 @@
   "field_type": "text",
   "field_icon": "fas fa-pound-sign",
   "frontend_desc": "",
-  "sort_order": 14,
+  "sort_order": 16,
   "data_type": "FLOAT",
   "decimal_point": 2,
   "extra": {
@@ -166,7 +191,7 @@
   "field_type": "text",
   "field_icon": "fas fa-pound-sign",
   "frontend_desc": "",
-  "sort_order": 15,
+  "sort_order": 17,
   "data_type": "FLOAT",
   "decimal_point": 2,
   "extra": {
@@ -186,7 +211,7 @@
   "field_type": "text",
   "field_icon": "fas fa-pound-sign",
   "frontend_desc": "",
-  "sort_order": 16,
+  "sort_order": 18,
   "data_type": "FLOAT",
   "decimal_point": 2,
   "extra": {
@@ -206,7 +231,7 @@
   "field_type": "text",
   "field_icon": "fas fa-pound-sign",
   "frontend_desc": "",
-  "sort_order": 17,
+  "sort_order": 19,
   "data_type": "FLOAT",
   "decimal_point": 2,
   "extra": {
@@ -226,8 +251,28 @@
   "field_type": "textarea",
   "field_icon": "fas fa-info-circle",
   "frontend_desc": "Dated, from the club’s own price list (e.g. \"2026 rates\").",
-  "sort_order": 18,
+  "sort_order": 20,
   "data_type": "TEXT"
+ },
+ {
+  "htmlvar_name": "price_season",
+  "frontend_title": "Green fee season",
+  "field_type": "text",
+  "field_icon": "fas fa-calendar",
+  "frontend_desc": "The period the club’s price list covers, as the club labels it, e.g. \"2026 summer rates\".",
+  "data_type": "VARCHAR",
+  "sort_order": 21
+ },
+ {
+  "htmlvar_name": "prices_checked",
+  "frontend_title": "Green fees checked",
+  "field_type": "text",
+  "field_icon": "fas fa-check-circle",
+  "frontend_desc": "YYYY-MM-DD the green fees were read on the club’s own price list (not the edit date).",
+  "data_type": "VARCHAR",
+  "validation_pattern": "\\d{4}-\\d{2}-\\d{2}",
+  "validation_msg": "Date as YYYY-MM-DD",
+  "sort_order": 22
  },
  {
   "htmlvar_name": "driving_range",
@@ -235,7 +280,7 @@
   "field_type": "select",
   "field_icon": "fas fa-bullseye",
   "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 19,
+  "sort_order": 23,
   "data_type": "VARCHAR",
   "option_values": [
    "yes : Yes",
@@ -248,7 +293,7 @@
   "field_type": "select",
   "field_icon": "fas fa-golf-ball",
   "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 20,
+  "sort_order": 24,
   "data_type": "VARCHAR",
   "option_values": [
    "yes : Yes",
@@ -261,7 +306,7 @@
   "field_type": "select",
   "field_icon": "fas fa-car",
   "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 21,
+  "sort_order": 25,
   "data_type": "VARCHAR",
   "option_values": [
    "yes : Yes",
@@ -274,7 +319,7 @@
   "field_type": "select",
   "field_icon": "fas fa-shopping-cart",
   "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 22,
+  "sort_order": 26,
   "data_type": "VARCHAR",
   "option_values": [
    "yes : Yes",
@@ -287,7 +332,7 @@
   "field_type": "select",
   "field_icon": "fas fa-golf-ball",
   "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 23,
+  "sort_order": 27,
   "data_type": "VARCHAR",
   "option_values": [
    "yes : Yes",
@@ -300,7 +345,7 @@
   "field_type": "select",
   "field_icon": "fas fa-store",
   "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 24,
+  "sort_order": 28,
   "data_type": "VARCHAR",
   "option_values": [
    "yes : Yes",
@@ -313,7 +358,7 @@
   "field_type": "select",
   "field_icon": "fas fa-chalkboard-teacher",
   "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 25,
+  "sort_order": 29,
   "data_type": "VARCHAR",
   "option_values": [
    "yes : Yes",
@@ -326,7 +371,7 @@
   "field_type": "select",
   "field_icon": "fas fa-utensils",
   "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 26,
+  "sort_order": 30,
   "data_type": "VARCHAR",
   "option_values": [
    "yes : Yes",
@@ -339,7 +384,7 @@
   "field_type": "select",
   "field_icon": "fas fa-bed",
   "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 27,
+  "sort_order": 31,
   "data_type": "VARCHAR",
   "option_values": [
    "yes : Yes",
@@ -352,7 +397,7 @@
   "field_type": "select",
   "field_icon": "fas fa-wheelchair",
   "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
-  "sort_order": 28,
+  "sort_order": 32,
   "data_type": "VARCHAR",
   "option_values": [
    "yes : Yes",
@@ -360,12 +405,64 @@
   ]
  },
  {
+  "htmlvar_name": "par3_course",
+  "frontend_title": "Par 3 / academy course",
+  "field_type": "select",
+  "field_icon": "fas fa-flag",
+  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
+  "data_type": "VARCHAR",
+  "option_values": [
+   "yes : Yes",
+   "no : No"
+  ],
+  "sort_order": 33
+ },
+ {
+  "htmlvar_name": "footgolf",
+  "frontend_title": "Footgolf",
+  "field_type": "select",
+  "field_icon": "fas fa-futbol",
+  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
+  "data_type": "VARCHAR",
+  "option_values": [
+   "yes : Yes",
+   "no : No"
+  ],
+  "sort_order": 34
+ },
+ {
+  "htmlvar_name": "adventure_golf",
+  "frontend_title": "Adventure golf",
+  "field_type": "select",
+  "field_icon": "fas fa-golf-ball",
+  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
+  "data_type": "VARCHAR",
+  "option_values": [
+   "yes : Yes",
+   "no : No"
+  ],
+  "sort_order": 35
+ },
+ {
+  "htmlvar_name": "simulators",
+  "frontend_title": "Golf simulators",
+  "field_type": "select",
+  "field_icon": "fas fa-desktop",
+  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
+  "data_type": "VARCHAR",
+  "option_values": [
+   "yes : Yes",
+   "no : No"
+  ],
+  "sort_order": 36
+ },
+ {
   "htmlvar_name": "phone",
   "frontend_title": "Phone",
   "field_type": "phone",
   "field_icon": "fas fa-phone",
   "frontend_desc": "Club / pro shop number as published (never a personal mobile).",
-  "sort_order": 29
+  "sort_order": 37
  },
  {
   "htmlvar_name": "email",
@@ -373,7 +470,7 @@
   "field_type": "email",
   "field_icon": "fas fa-envelope",
   "frontend_desc": "Official club address only.",
-  "sort_order": 30
+  "sort_order": 38
  },
  {
   "htmlvar_name": "website",
@@ -381,7 +478,7 @@
   "field_type": "url",
   "field_icon": "fas fa-globe",
   "frontend_desc": "The club’s own website.",
-  "sort_order": 31,
+  "sort_order": 39,
   "data_type": "TEXT"
  },
  {
@@ -390,7 +487,7 @@
   "field_type": "url",
   "field_icon": "fas fa-calendar-check",
   "frontend_desc": "Exact tee-time booking URL linked from the club’s own site (needs an allowlist entry to show as a button).",
-  "sort_order": 32,
+  "sort_order": 40,
   "data_type": "TEXT"
  },
  {
@@ -399,7 +496,7 @@
   "field_type": "url",
   "field_icon": "fas fa-pound-sign",
   "frontend_desc": "The club’s own visitors / green fees page.",
-  "sort_order": 33,
+  "sort_order": 41,
   "data_type": "TEXT"
  },
  {
@@ -408,7 +505,7 @@
   "field_type": "textarea",
   "field_icon": "fas fa-clock",
   "frontend_desc": "",
-  "sort_order": 34,
+  "sort_order": 42,
   "data_type": "TEXT"
  },
  {
@@ -417,7 +514,7 @@
   "field_type": "text",
   "field_icon": "fas fa-check-circle",
   "frontend_desc": "YYYY-MM-DD of the last check against the official source.",
-  "sort_order": 35,
+  "sort_order": 43,
   "data_type": "VARCHAR"
  },
  {
@@ -426,7 +523,7 @@
   "field_type": "url",
   "field_icon": "fas fa-link",
   "frontend_desc": "The official page the facts came from.",
-  "sort_order": 36,
+  "sort_order": 44,
   "data_type": "TEXT"
  },
  {
@@ -435,7 +532,7 @@
   "field_type": "select",
   "field_icon": "fas fa-tag",
   "frontend_desc": "",
-  "sort_order": 37,
+  "sort_order": 45,
   "data_type": "VARCHAR",
   "for_admin_use": 1,
   "show_in": "",
@@ -452,7 +549,7 @@
   "field_type": "select",
   "field_icon": "fas fa-map-pin",
   "frontend_desc": "",
-  "sort_order": 38,
+  "sort_order": 46,
   "data_type": "VARCHAR",
   "for_admin_use": 1,
   "show_in": "",
@@ -470,7 +567,7 @@
   "field_type": "textarea",
   "field_icon": "fas fa-sticky-note",
   "frontend_desc": "Never shown on the site.",
-  "sort_order": 39,
+  "sort_order": 47,
   "data_type": "TEXT",
   "for_admin_use": 1,
   "show_in": ""
