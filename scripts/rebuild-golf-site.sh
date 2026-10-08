@@ -27,5 +27,8 @@ grep '^ADMIN_PASS=' "$BACKUP_DIR/secrets-$SITE_SLUG.txt" | cut -d= -f2- | \
 bash scripts/setup/install-local-site.sh --theme-only
 # 0.3.0: an older dump may still have reviews / comments on: switch them off again (undecided, Damon 8 Oct 2026)
 timeout 120 sudo -u www-data wp --path="$WP_PATH" eval-file scripts/setup/reviews-off.php
+# 0.3.1: kind category renames and no WordPress sample content, for dumps older than 0.3.1
+timeout 120 sudo -u www-data wp --path="$WP_PATH" eval-file scripts/setup/kind-terms.php
+timeout 120 sudo -u www-data wp --path="$WP_PATH" eval-file scripts/setup/remove-sample-content.php
 timeout 120 sudo -u www-data wp --path="$WP_PATH" option get blog_public | grep -qx 0 && echo "Still hidden from search engines (blog_public 0)"
 curl -s -o /dev/null -w "Home: %{http_code} %{time_total}s\n" "$SITE_URL/"

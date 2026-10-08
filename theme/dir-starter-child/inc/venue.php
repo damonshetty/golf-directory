@@ -401,7 +401,7 @@ add_action( 'wp', function () {
 	add_filter( 'pre_get_document_title', 'dirs_venue_title', 2000 );
 	add_filter( 'body_class', function ( $cl ) { $cl[] = 'ds-venue-body'; return $cl; } );
 	$pk = dirs_primary_kind( dirs_venue_row() ); // 0.3.0: a driving range / crazy golf page says "venue", not "course"
-	if ( '' !== $pk && 'golf' !== $pk && 'course' !== ( dirs_kind( $pk )['one'] ?? '' ) ) {
+	if ( '' !== $pk && ! dirs_kind_is_course( $pk ) ) {
 		dirs_noun_override( 'venue', 'venues' );
 	}
 	add_action( 'wp_head', function () {
@@ -453,8 +453,11 @@ function dirs_onsite_yes( $r ) {
 		$yes[] = $it[0];
 	}
 	foreach ( (array) dirs_cfg( 'venue.onsite', array() ) as $f => $lab ) {
-		if ( 'yes' === strtolower( trim( (string) ( $r[ $f ] ?? '' ) ) ) ) {
+		$v = strtolower( trim( (string) ( $r[ $f ] ?? '' ) ) );
+		if ( 'yes' === $v ) {
 			$yes[] = $lab;
+		} elseif ( 'members' === $v ) { // 0.3.1: members-only facility (never tags a venue kind)
+			$yes[] = $lab . ' (members only)';
 		}
 	}
 	return $yes;
@@ -470,6 +473,8 @@ function dirs_onsite_html( $r, &$gaps = null ) {
 		$v = strtolower( trim( (string) ( $r[ $f ] ?? '' ) ) );
 		if ( 'yes' === $v ) {
 			$li .= '<li class="ds-f y">' . dirs_icon( 'check' ) . '<span><b>' . esc_html( $lab ) . '</b></span></li>';
+		} elseif ( 'members' === $v ) {
+			$li .= '<li class="ds-f y">' . dirs_icon( 'check' ) . '<span><b>' . esc_html( $lab ) . '</b><small>Members only</small></span></li>';
 		} elseif ( 'no' === $v ) {
 			$li .= '<li class="ds-f n">' . dirs_icon( 'close' ) . '<span><b>No ' . esc_html( strtolower( $lab ) ) . '</b></span></li>';
 		} elseif ( '' !== $v && dirs_col( $f ) ) {
@@ -534,7 +539,7 @@ function dirs_render_venue() {
 	if ( dirs_vtype( $r ) ) {
 		$chips .= '<span class="ds-chip g">' . esc_html( dirs_vtype( $r ) ) . '</span>';
 	}
-	// 0.3.0: every other activity here ("Driving range", "Footgolf / adventure golf"), each linking to its kind's page.
+	// 0.3.0: every other activity here ("Driving range", "Footgolf"), each linking to its kind's page.
 	foreach ( array_diff( dirs_row_kinds( $r ), array( dirs_primary_kind( $r ) ) ) as $k ) {
 		$chips .= '<a class="ds-chip k" href="' . esc_url( dirs_kind_url( $k ) ) . '">' . esc_html( (string) dirs_kind( $k )['chip'] ) . '</a>';
 	}

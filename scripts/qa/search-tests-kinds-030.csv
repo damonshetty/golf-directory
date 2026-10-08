@@ -1,41 +1,48 @@
 query,near,expect,expect_text,reject_text,expect_title,expect_first,url,notes,expect_page,reject_page
-driving range,,9,Leeds Driving Range Centre && Harrogate Golf Centre,Newquay Crazy Golf,Driving ranges,,,0.3.0: kind phrase -> driving ranges only,,
+driving range,,9,Leeds Driving Range Centre && Harrogate Golf Centre,Newquay Crazy Golf && Alwoodley Members,Driving ranges,,,0.3.0: kind phrase -> driving ranges only (0.3.1: members-only range not listed),,
 driving ranges,,9,Cardiff Bay Driving Range,,Driving ranges,,,0.3.0: plural,,
-driving range near Leeds,,>=3,Leeds Driving Range Centre && Kirkstall,Cardiff Bay && Sevenoaks,Driving ranges near Leeds,,,0.3.0: kind + town,,
+driving range near Leeds,,>=3,Leeds Driving Range Centre && Kirkstall,Cardiff Bay && Sevenoaks && Alwoodley Members,Driving ranges near Leeds,,,0.3.0: kind + town,,
 driving range,Leeds,>=3,Leeds Driving Range Centre,Cardiff Bay,Driving ranges near Leeds,,,0.3.0: kind + separate near box,,
 drving range,,9,Leeds Driving Range Centre,,Driving ranges,,,0.3.0: misspelling,,
 driving rnage,,9,Glasgow Golf Range,,Driving ranges,,,0.3.0: misspelling,,
 golf range Cardiff,,>=1,Cardiff Bay Driving Range,Newquay,Driving ranges in Cardiff,,,0.3.0: synonym + town,,
-crazy golf Cornwall,,2,Newquay Crazy Golf && Falmouth Mini Golf,Skegness Crazy Golf,Cornwall,,,0.3.0: kind + county; closed venue hidden,,
-crazey golf,,2,Newquay Crazy Golf,Skegness,Crazy golf,,,0.3.0: misspelling,,
-mini golf,,2,Falmouth Mini Golf,,Crazy golf,,,0.3.0: same kind as crazy golf,,
-minigolf,,2,Falmouth Mini Golf,,Crazy golf,,,0.3.0: one word,,
-pitch and putt,,4,Roundhay Pitch and Putt && Belfast Pitch and Putt && Kirkstall,Leeds Driving Range Centre,Par 3,,,0.3.0: kind phrase,,
+crazy golf Cornwall,,3,Newquay Crazy Golf && Falmouth Mini Golf && St Ives Adventure Golf,Skegness Crazy Golf,Cornwall,,,0.3.1: adventure golf is crazy golf; closed venue hidden,,
+crazey golf,,3,Newquay Crazy Golf,Skegness,"Crazy, mini and adventure golf",,,0.3.0: misspelling,,
+mini golf,,3,Falmouth Mini Golf,,"Crazy, mini and adventure golf",,,0.3.0: same kind as crazy golf,,
+minigolf,,3,Falmouth Mini Golf,,"Crazy, mini and adventure golf",,,0.3.0: one word,,
+adventure golf,,3,St Ives Adventure Golf && Newquay Crazy Golf,Kent Footgolf Park && Leeds Driving Range Centre,"Crazy, mini and adventure golf",,,0.3.1: adventure golf = themed crazy / mini golf only (not footgolf),,
+pitch and putt,,4,Roundhay Pitch and Putt && Belfast Pitch and Putt && Kirkstall,Leeds Driving Range Centre && Alwoodley Members,Par 3,,,0.3.0: kind phrase (0.3.1: members-only academy course not listed),,
 pitch & putt,,4,Roundhay Pitch and Putt,,Par 3,,,0.3.0: ampersand,,
 pich and putt,,4,Roundhay Pitch and Putt,,Par 3,,,0.3.0: misspelling,,
 pitch and putt Belfast,,1,Belfast Pitch and Putt,Roundhay,Belfast,,,0.3.0: kind + city,,
 par 3,,4,Kirkstall && Foyle,,Par 3,,,0.3.0: par 3 is the pitch kind,,
-footgolf,,5,St Ives Adventure Golf && Kent Footgolf Park && Harrogate Golf Centre,Newquay Crazy Golf,Footgolf,,,0.3.0: kind phrase,,
-foot golf,,5,Kent Footgolf Park,,Footgolf,,,0.3.0: two words,,
-fotgolf,,5,Kent Footgolf Park,,Footgolf,,,0.3.0: misspelling,,
-adventure golf,,7,St Ives Adventure Golf && Newquay Crazy Golf,Leeds Driving Range Centre,golf,,,0.3.0: adventure golf -> footgolf + crazy golf kinds,,
-golf courses near Leeds,,>=1,Aireborough,Leeds Driving Range Centre && Roundhay Pitch,near Leeds,,,0.3.0: golf courses kind excludes range-only and pitch-only venues,,
-Leeds,,>=2,Aireborough && Kirkstall,Sevenoaks,near Leeds,,,0.3.0: plain town still finds all kinds,,
-Driving ranges page,,9,Leeds Driving Range Centre && Glasgow Golf Range && View course › && View driving range ›,Newquay Crazy Golf,Driving ranges: 9 driving ranges,,/places/category/driving-ranges/,0.3.0: kind term page; golf-only filters hidden,ti-k-range,name="nocert" && name="holes"
-Driving ranges in Leeds,,3,Leeds Driving Range Centre && Kirkstall && Aireborough,Harrogate,Driving ranges in Leeds,,/places/category/driving-ranges/england/west-yorkshire/leeds/,0.3.0: kind + city page,,
-Crazy golf Cornwall page,,2,Newquay Crazy Golf && Falmouth Mini Golf,Skegness,Cornwall,,/places/category/crazy-mini-golf/england/cornwall/,0.3.0: kind + county page,,
-Crazy golf page,,2,Newquay Crazy Golf,Skegness Crazy Golf,Crazy golf,,/places/category/crazy-mini-golf/,0.3.0: closed venue not listed,,
-Footgolf page,,5,Kent Footgolf Park,,Footgolf,,/places/category/footgolf-adventure-golf/,0.3.0,,
-Par 3 page,,4,Roundhay Pitch and Putt,,Par 3,,/places/category/par-3/,0.3.0: existing par-3 type is now the pitch and putt kind,,
-Golf courses page,,20,Aireborough && Harrogate Golf Centre,Leeds Driving Range Centre && Newquay Crazy Golf,Golf courses,,/places/category/golf-courses/,0.3.0,,
-kind combo filter,,7,Kent Footgolf Park && Falmouth Mini Golf,Leeds Driving Range Centre,,,/places/?kind=footgolf%2Ccrazy,0.3.0: two kinds ticked,,
+footgolf,,4,Kent Footgolf Park && Harrogate Golf Centre,St Ives Adventure Golf && Newquay Crazy Golf,Footgolf,,,0.3.1: footgolf only (adventure golf moved to crazy golf),,
+foot golf,,4,Kent Footgolf Park,,Footgolf,,,0.3.0: two words,,
+fotgolf,,4,Kent Footgolf Park,,Footgolf,,,0.3.0: misspelling,,
+golf courses near Leeds,,>=2,Aireborough && Alwoodley Members,Leeds Driving Range Centre && Roundhay Pitch,near Leeds,,,0.3.0: golf courses kind excludes range-only and pitch-only venues,,
+Leeds,,>=2,Aireborough && Kirkstall && Leeds Driving Range Centre,Sevenoaks,Golf near Leeds,,,"0.3.1: mixed results say ""places to play"", never ""courses""",places to play within 25 miles,courses within 25 miles
+Wales mixed,,5,Cardiff Bay Driving Range && Harlech,,Golf in Wales: 5 places to play,,/search/?geodir_search=1&stype=gd_place&s=Wales,0.3.1: nation with a range: places to play; count not repeated in the title,,places to play – 5 places to play && Golf courses in Wales
+All listings mixed,,32,,,Golf in the UK: 32 places to play,,/places/,0.3.1: unfiltered list mixes kinds,,32 courses
+Links stays courses,,7,,,Links courses: 7 courses,,/places/category/links/,0.3.1: golf-only list keeps courses,,places to play
+Golf courses page,,21,Aireborough && Alwoodley Members,Leeds Driving Range Centre && Newquay Crazy Golf,Golf courses: 21 courses,,/places/category/golf-courses/,0.3.0,,
+Driving ranges page,,9,Leeds Driving Range Centre && Glasgow Golf Range && View course › && View driving range ›,Newquay Crazy Golf && Alwoodley Members,Driving ranges: 9 driving ranges,,/places/category/driving-ranges/,0.3.0: kind term page; golf-only filters hidden; 0.3.1 town not repeated on cards,"ti-k-range && Cardiff, Wales && Glasgow, Scotland","name=""nocert"" && name=""holes"" && Cardiff, Cardiff && Glasgow City"
+Driving ranges in Leeds,,3,Leeds Driving Range Centre && Kirkstall && Aireborough,Harrogate && Alwoodley,Driving ranges in Leeds,,/places/category/driving-ranges/england/west-yorkshire/leeds/,0.3.0: kind + city page,,
+Crazy golf Cornwall page,,3,Newquay Crazy Golf && Falmouth Mini Golf && St Ives Adventure Golf,Skegness,Cornwall: 3 crazy golf venues,,/places/category/crazy-mini-adventure-golf/england/cornwall/,0.3.1: kind + county page; never called courses,,crazy golf courses && mini golf courses
+Crazy golf page,,3,Newquay Crazy Golf && St Ives Adventure Golf,Skegness Crazy Golf,"Crazy, mini and adventure golf venues: 3 crazy golf venues",,/places/category/crazy-mini-adventure-golf/,0.3.1: renamed kind; closed venue not listed,,
+Crazy golf old slug,,3,Newquay Crazy Golf,,"Crazy, mini and adventure golf",,/places/category/crazy-mini-golf/,0.3.1: old slug 301s to the new one,,
+Footgolf page,,4,Kent Footgolf Park && Harrogate Golf Centre,St Ives Adventure Golf,Footgolf venues: 4 footgolf venues,,/places/category/footgolf/,0.3.1: renamed kind,,
+Footgolf old slug,,4,Kent Footgolf Park,,Footgolf,,/places/category/footgolf-adventure-golf/,0.3.1: old slug 301s to the new one,,
+Par 3 page,,4,Roundhay Pitch and Putt,Alwoodley Members,Par 3,,/places/category/par-3/,0.3.0: existing par-3 type is now the pitch and putt kind,,
+kind combo filter,,7,Kent Footgolf Park && Falmouth Mini Golf,Leeds Driving Range Centre,Footgolf and crazy golf venues,,/places/?kind=footgolf%2Ccrazy,0.3.0: two kinds ticked,,
 kind filter in search,,9,Leeds Driving Range Centre,Newquay,,,/search/?geodir_search=1&stype=gd_place&s=&kind=range,0.3.0: kind filter on search,,
-Home kinds tiles,,,What do you want to play? && Driving ranges && Crazy golf,,,,/,0.3.0: home kind tiles with counts,ti-k-range && ti-k-crazy && /places/category/driving-ranges/,
-Leeds location tiles,,,What’s here in Leeds && Driving ranges in Leeds,,,,/location/england/west-yorkshire/leeds/,0.3.0: location kind tiles,/places/category/driving-ranges/england/west-yorkshire/leeds/,
-Leeds DR page,,,From £6 && 50 balls && Prices checked && Driving ranges,,Leeds Driving Range Centre,,/places/leeds-driving-range-centre-test/,0.3.0: non-golf venue: price from + unit; golf-only facts hidden,SportsActivityLocation,Dress code && No football shirts && Par 30 && Green fees checked && Maximum handicap && ds-chip y"">Handicap certificate needed
+Home tiles and stats,,,What do you want to play? && Driving ranges && 32 places to play && 25 golf courses && 9 driving ranges && 3 crazy golf && Pay and play && Crazy golf,,,,/,0.3.1: stats say what they count; 6 chips (Pay and play back),ti-k-range && ti-k-crazy && /places/category/driving-ranges/ && Places to play on the map,courses listed
+Leeds location tiles,,,What’s here in Leeds && Driving ranges in Leeds && places to play in Leeds,,,,/location/england/west-yorkshire/leeds/,0.3.0: location kind tiles (0.3.1: mixed count),/places/category/driving-ranges/england/west-yorkshire/leeds/,
+Leeds DR page,,,From £6 && 50 balls && Prices checked && Driving ranges,,Leeds Driving Range Centre,,/places/leeds-driving-range-centre-test/,0.3.0: non-golf venue: price from + unit; golf-only facts hidden (0.3.1: course rating too),SportsActivityLocation,"Dress code && No football shirts && Par 30 && Green fees checked && Maximum handicap && ds-chip y"">Handicap certificate needed && Course rating"
 Roundhay P&P page,,,£5 && Par 54,,Roundhay Pitch and Putt,,/places/roundhay-pitch-and-putt-test/,0.3.0: pitch and putt keeps par,,Green fees checked
-Harrogate page,,,Dress code && Par 70 && Activity prices && Driving ranges && Footgolf,,Harrogate Golf Centre,,/places/harrogate-golf-centre-test/,0.3.0: multi-activity venue: golf facts + activity prices,,
-Newquay page,,,From £7.50 && Crazy golf,,Newquay Crazy Golf,,/places/newquay-crazy-golf-test/,0.3.0,,Dress code && Green fees checked
+Harrogate page,,,Dress code && Par 70 && Activity prices && Driving ranges && Footgolf && Course rating && 70.1 (white) && Slope rating && 125 (white) && Societies and groups && Society packages from £30 per person in 2026,,Harrogate Golf Centre,,/places/harrogate-golf-centre-test/,0.3.0: multi-activity venue: golf facts + activity prices; 0.3.1 course / slope rating and society deals,,
+Alwoodley members page,,,Driving range (members only) && Par 3 / academy course && Members only,,Alwoodley Members Golf Club,,/places/alwoodley-members-golf-club-test/,0.3.1: members-only range / academy course shown but no kind chips,,ds-chip k
+Newquay page,,,"From £7.50 && Crazy, mini and adventure golf",,Newquay Crazy Golf,,/places/newquay-crazy-golf-test/,0.3.0,,Dress code && Green fees checked && View course
+St Ives page,,,"From £8 && Crazy, mini and adventure golf",,St Ives Adventure Golf,,/places/st-ives-adventure-golf-test/,0.3.1: adventure golf venue is in crazy golf,,
 Falmouth page no price,,,Falmouth Mini Golf,,Falmouth Mini Golf,,/places/falmouth-mini-golf-test/,0.3.0: no price -> no made-up price,,From £
 Map points markers,,,,,,,/wp-json/dirs/v1/points,0.3.0: marker kind letter in map points,"r""] && ""c""] && ""f""] && ""p""]",
 Reviews off golf page,,,Aireborough,,Aireborough,,/places/aireborough-parkland-golf-club-test/,0.3.0: reviews/ratings/comments off (undecided),,Leave a review && comment-form && commentform && ds-reviews && gd-rating && wp-comments-post && Write a review && rating-stars && fa-star && aggregateRating && reviewCount

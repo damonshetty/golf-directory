@@ -342,3 +342,93 @@ function dirs_args_url( $args ) {
 	}
 	return dirs_places_url( $args );
 }
+
+/* ---------------------------------------------------------------- 0.3.1 */
+
+/** 0.3.1: old kind slugs (config 'old_slugs') 301 to the current one: /places/category/crazy-mini-golf/… -> …/crazy-mini-adventure-golf/… */
+add_action( 'template_redirect', function () {
+	if ( is_admin() || ! is_404() ) {
+		return;
+	}
+	$uri = (string) wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ); // phpcs:ignore
+	foreach ( dirs_kinds() as $x ) {
+		foreach ( (array) ( $x['old_slugs'] ?? array() ) as $old ) {
+			$new = preg_replace( '#/category/' . preg_quote( (string) $old, '#' ) . '(/|\?|$)#', '/category/' . $x['slug'] . '$1', $uri, 1, $hit );
+			if ( $hit ) {
+				wp_safe_redirect( home_url( $new ), 301 );
+				exit;
+			}
+		}
+	}
+}, 1 );
+
+/** 0.3.1: golf courses and par 3 / pitch and putt are "courses"; ranges, footgolf and crazy golf never are. */
+function dirs_kind_is_course( $k ) {
+	return 'golf' === $k || ! empty( dirs_kind( $k )['golf_fallback'] );
+}
+/** SQL condition on a post_category column: the listing is NOT a course (only range / footgolf / crazy golf kinds). '0' when none can be. */
+function dirs_noncourse_sql( $col ) {
+	$c = array();
+	$n = array();
+	foreach ( dirs_kind_term_ids() as $k => $id ) {
+		if ( dirs_kind_is_course( $k ) ) {
+			$c[] = (int) $id;
+		} else {
+			$n[] = (int) $id;
+		}
+	}
+	if ( ! $n ) {
+		return '0';
+	}
+	$like = function ( $id ) use ( $col ) {
+		return "CONCAT(',', $col, ',') LIKE '%,$id,%'";
+	};
+	return '(' . implode( ' OR ', array_map( $like, $n ) ) . ')' . ( $c ? ' AND NOT (' . implode( ' OR ', array_map( $like, $c ) ) . ')' : '' );
+}
+/** True when the site lists anything that is not a golf course (home / location page counts say "places to play"). */
+function dirs_site_mixed() {
+	$d = dirs_home_data();
+	return ! empty( $d['noncourse'] );
+}
+/** "place to play" / "places to play" for counts that mix courses with ranges / footgolf / crazy golf. */
+function dirs_mixed_nouns() {
+	$m = (array) dirs_cfg( 'nouns.mixed', array( 'place to play', 'places to play' ) );
+	return array( (string) ( $m[0] ?? 'place to play' ), (string) ( $m[1] ?? 'places to play' ) );
+}
+/**
+ * Does the full result set of a listing query (all pages) include a listing that is not a course? Runs the main query
+ * again without LIMIT, selecting only the ID and categories (computed columns stay for HAVING / ORDER BY).
+ * Returns null when the SQL has an unexpected shape (callers then look at the current page only).
+ */
+function dirs_query_has_noncourse( $q ) {
+	global $wpdb;
+	if ( ! $q instanceof WP_Query || ! $q->found_posts ) {
+		return false;
+	}
+	$cond = dirs_noncourse_sql( 'q.dirs_pc' );
+	if ( '0' === $cond ) {
+		return false;
+	}
+	$sql = (string) $q->request;
+	$pc  = '(SELECT dd.post_category FROM ' . dirs_table() . ' dd WHERE dd.post_id = ' . $wpdb->posts . '.ID) AS dirs_pc';
+	$sql = preg_replace( '/^\s*SELECT\s+(?:SQL_CALC_FOUND_ROWS\s+)?(?:DISTINCT\s+)?(' . preg_quote( $wpdb->posts, '/' ) . '\.\*\s*,\s*\S+\.\*|' . preg_quote( $wpdb->posts, '/' ) . '\.ID)/i', 'SELECT ' . $wpdb->posts . '.ID AS dirs_id, ' . $pc, $sql, 1, $n );
+	if ( ! $n ) {
+		return null;
+	}
+	$sql = preg_replace( '/\s+LIMIT\s+\d+(\s*,\s*\d+)?\s*$/i', '', $sql );
+	$sup = $wpdb->suppress_errors( true );
+	$v   = $wpdb->get_var( "SELECT 1 FROM ( $sql ) q WHERE $cond LIMIT 1" ); // phpcs:ignore
+	$err = $wpdb->last_error;
+	$wpdb->suppress_errors( $sup );
+	return '' !== $err ? null : ! empty( $v );
+}
+/** 0.3.1: home and location pages count every kind together: "Places to play on the map", "12 places to play in Kent". */
+add_action( 'wp', function () {
+	if ( is_admin() || ! ( is_front_page() || ( function_exists( 'dirs_is_location_hub' ) && dirs_is_location_hub() ) ) ) {
+		return;
+	}
+	if ( dirs_site_mixed() ) {
+		list( $m1, $m2 ) = dirs_mixed_nouns();
+		dirs_noun_override( $m1, $m2 );
+	}
+}, 20 );

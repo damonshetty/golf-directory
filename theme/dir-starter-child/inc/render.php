@@ -24,7 +24,7 @@ function dirs_logo_html( $size = 56, $lazy = false ) {
 function dirs_render_header() {
 	$L    = dirs_links();
 	$over = is_front_page();
-	$nav  = array( array( ( 'Find a ' . dirs_n( 'one' ) ), $L['places'] ) );
+	$nav  = array( array( ( 'Find a ' . (string) dirs_cfg( 'nouns.one', 'listing' ) ), $L['places'] ) ); // 0.3.1: the header never changes noun
 	foreach ( (array) dirs_cfg( 'home.nav', array() ) as $x ) { // array( label, query args )
 		$nav[] = array( $x[0], dirs_places_url( $x[1] ) );
 	}
@@ -108,9 +108,20 @@ function dirs_render_footer() {
 
 /* ---------------- Homepage: hero + search ---------------- */
 function dirs_stats_html( $d ) {
-	$h = sprintf( '<span><b>%s</b>%s listed</span>', number_format_i18n( $d['total'] ), esc_html( dirs_n( 'many' ) ) );
-	foreach ( (array) dirs_cfg( 'home.stats', array() ) as $i => $s ) {
-		$h .= sprintf( '<a href="%s"><b>%s</b>%s</a>', esc_url( dirs_args_url( $s[1] ) ), number_format_i18n( (int) ( $d['stats'][ $i ] ?? 0 ) ), esc_html( $s[0] ) );
+	// 0.3.1 (decided 8 Oct, Damon may object): each count says what it is ("20 golf courses", "9 driving ranges",
+	// "4 crazy golf"); the total ("31 places to play") only when the site lists more than golf courses. No zero counts.
+	$h  = '';
+	$sn = (array) dirs_cfg( 'home.stats', array() );
+	$first = isset( $sn[0] ) ? (int) ( $d['stats'][0] ?? 0 ) : 0;
+	if ( ! $sn || (int) $d['total'] > $first ) {
+		$h .= sprintf( '<span><b>%s</b>%s</span>', number_format_i18n( $d['total'] ), esc_html( $sn ? (string) dirs_cfg( 'home.stats_total', 'places to play' ) : dirs_n( 'many' ) . ' listed' ) );
+	}
+	foreach ( $sn as $i => $s ) {
+		$n = (int) ( $d['stats'][ $i ] ?? 0 );
+		if ( $n < 1 ) {
+			continue;
+		}
+		$h .= sprintf( '<a href="%s"><b>%s</b>%s</a>', esc_url( dirs_args_url( $s[1] ) ), number_format_i18n( $n ), esc_html( $s[0] ) );
 	}
 	return $h;
 }
@@ -120,7 +131,7 @@ function dirs_render_home_hero() {
 	$hero = is_readable( DIRS_DIR . '/assets/img/hero.webp' );
 	$ph   = (string) dirs_cfg( 'copy.search_placeholder', 'Search names, towns or postcodes' );
 	$chip = '';
-	foreach ( array_slice( (array) dirs_cfg( 'search.chips', array() ), 0, 5 ) as $x ) {
+	foreach ( array_slice( (array) dirs_cfg( 'search.chips', array() ), 0, 6 ) as $x ) {
 		$chip .= '<a href="' . esc_url( dirs_args_url( $x[1] ) ) . '">' . esc_html( $x[0] ) . '</a>';
 	}
 	ob_start();
@@ -175,13 +186,13 @@ function dirs_render_home_types() {
 	$kinds = '' === $kh ? '' : '<section class="ds ds-wrap ds-sec ds-kinds"><h2>' . esc_html( (string) dirs_cfg( 'home.kinds_heading', 'What do you want to play?' ) ) . '</h2><p class="ds-sub">' . esc_html( (string) dirs_cfg( 'home.kinds_sub', 'Live counts from our listings' ) ) . '</p><div class="ds-types">' . $kh . '</div></section>';
 	foreach ( (array) dirs_cfg( 'home.tiles', array() ) as $k => $t ) {
 		$seen[] = dirs_places_url( $t[2] );
-		$h .= sprintf( '<a class="ds-type t%d" href="%s">%s<span class="nm">%s</span><small>%s</small><b class="n">%s</b></a>', ( $i++ % 8 ) + 1, esc_url( dirs_places_url( $t[2] ) ), dirs_icon( $t[3] ?? 'pin' ), esc_html( $t[0] ), esc_html( $t[1] ), esc_html( dirs_count_noun( (int) ( $d['tiles'][ $k ] ?? 0 ) ) ) );
+		$h .= sprintf( '<a class="ds-type t%d" href="%s">%s<span class="nm">%s</span><small>%s</small><b class="n">%s</b></a>', ( $i++ % 8 ) + 1, esc_url( dirs_places_url( $t[2] ) ), dirs_icon( $t[3] ?? 'pin' ), esc_html( $t[0] ), esc_html( $t[1] ), esc_html( dirs_course_count( (int) ( $d['tiles'][ $k ] ?? 0 ) ) ) );
 	}
 	foreach ( dirs_types() as $k => $t ) {
 		if ( empty( $d['types'][ $k ] ) || in_array( dirs_places_url( array( 'type' => $k ) ), $seen, true ) ) {
 			continue; // no listings yet, or already a tile above
 		}
-		$h .= sprintf( '<a class="ds-type t%d" href="%s">%s<span class="nm">%s</span><small>%s</small><b class="n">%s</b></a>', ( $i++ % 8 ) + 1, esc_url( dirs_places_url( array( 'type' => $k ) ) ), dirs_icon( $t[3] ?? 'pin' ), esc_html( dirs_ucfirst( (string) $t[2] ) ), esc_html( $t[0] ), esc_html( dirs_count_noun( (int) $d['types'][ $k ] ) ) );
+		$h .= sprintf( '<a class="ds-type t%d" href="%s">%s<span class="nm">%s</span><small>%s</small><b class="n">%s</b></a>', ( $i++ % 8 ) + 1, esc_url( dirs_places_url( array( 'type' => $k ) ) ), dirs_icon( $t[3] ?? 'pin' ), esc_html( dirs_ucfirst( (string) $t[2] ) ), esc_html( $t[0] ), esc_html( dirs_course_count( (int) $d['types'][ $k ] ) ) );
 	}
 	return $kinds . ( '' === $h ? '' : '<section class="ds ds-wrap ds-sec"><h2>' . esc_html( '' !== $kinds ? 'Golf courses by type' : 'Browse by type' ) . '</h2><p class="ds-sub">Live counts from our listings</p><div class="ds-types">' . $h . '</div></section>' );
 }
@@ -219,7 +230,7 @@ function dirs_card( $r ) {
 	list( $ic, $cls ) = dirs_type_icon( $r );
 	$rows             = dirs_price_rows( $r );
 	$pk               = dirs_primary_kind( $r );
-	$vn               = ( '' !== $pk && 'golf' !== $pk ) ? (string) dirs_kind( $pk )['one'] : dirs_n( 'one' );
+	$vn               = ( '' !== $pk && 'golf' !== $pk ) ? (string) dirs_kind( $pk )['one'] : (string) dirs_cfg( 'nouns.one', 'listing' );
 	$kv               = '';
 	foreach ( $rows as $row ) {
 		$kv .= '<dt>' . esc_html( $row[0] ) . '</dt><dd>' . wp_kses( $row[1], array( 'small' => array() ) ) . '</dd>';

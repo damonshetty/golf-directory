@@ -1337,3 +1337,5 @@ a.ds-chip.k:hover,a.ds-chip.k:focus-visible{border-color:var(--ds-line);text-dec
 /* 0.3.0: "View driving range ›" is longer than "View course ›": let it drop under Save / Compare on narrow cards */
 .ds-row .ds-rf{flex-wrap:wrap;row-gap:8px}.ds-row .ds-rf .ds-vlink{margin-left:auto}
 @media (max-width:600px){.ds-brand.ds-fb{white-space:normal;min-width:0}}
+/* 0.3.1: desktop hero — Near me + the 6 chips sit on one line (wider than the text block) instead of 5 + 2 */
+@media (min-width:1100px){.ds-hero .ds-chips{width:max-content;max-width:calc(100vw - 96px);flex-wrap:nowrap}}

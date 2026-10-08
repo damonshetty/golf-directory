@@ -213,7 +213,7 @@ function dirs_location_types_html( $cats, $label ) {
 			$x ? '<span class="ds-loctype-i" aria-hidden="true">' . dirs_icon( (string) $x['icon'] ) . '</span>' : '',
 			esc_html( html_entity_decode( $c['term']->name, ENT_QUOTES ) ),
 			esc_html( $label ),
-			esc_html( $x ? number_format_i18n( $n ) . ' ' . ( 1 === $n ? $x['one'] : $x['many'] ) : dirs_venues( $n ) ) // 1.5.45: "7 courses"
+			esc_html( $x ? number_format_i18n( $n ) . ' ' . ( 1 === $n ? $x['one'] : $x['many'] ) : dirs_course_count( $n ) ) // 1.5.45: "7 courses" (0.3.1: types are golf courses)
 		);
 		if ( $x ) {
 			$kt[ (int) ( $x['rank'] ?? 99 ) * 1000 + count( $kt ) ] = $tile;

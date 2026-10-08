@@ -82,7 +82,7 @@ function dirs_is_closed( $r ) {
 }
 
 function dirs_flush_cache() {
-	foreach ( array( 'dirs_home_data_v1', 'dirs_map_points_v1', 'dirs_home_data_v2', 'dirs_map_points_v2', 'dirs_club_groups_v1', 'dirs_club_sidx_v1', 'dirs_sidx_sig', 'dirs_cols', 'dirs_sp_popular', 'dirs_closed_ids' ) as $k ) {
+	foreach ( array( 'dirs_home_data_v1', 'dirs_map_points_v1', 'dirs_home_data_v2', 'dirs_home_data_v3', 'dirs_map_points_v2', 'dirs_club_groups_v1', 'dirs_club_sidx_v1', 'dirs_sidx_sig', 'dirs_cols', 'dirs_sp_popular', 'dirs_closed_ids' ) as $k ) {
 		delete_transient( $k );
 	}
 }
@@ -116,7 +116,7 @@ function dirs_count_args( $args ) {
 }
 
 function dirs_home_data() {
-	$cached = get_transient( 'dirs_home_data_v2' );
+	$cached = get_transient( 'dirs_home_data_v3' );
 	if ( is_array( $cached ) ) {
 		return $cached;
 	}
@@ -139,6 +139,9 @@ function dirs_home_data() {
 	foreach ( array_keys( dirs_kind_term_ids() ) as $k ) {
 		$d['kinds'][ $k ] = dirs_count_args( array( 'kind' => $k ) );
 	}
+	// 0.3.1: open listings that are not golf courses (ranges / footgolf / crazy golf only): > 0 = counts say "places to play".
+	$nc = function_exists( 'dirs_noncourse_sql' ) ? dirs_noncourse_sql( 'd.post_category' ) : '0';
+	$d['noncourse'] = '0' === $nc ? 0 : (int) $wpdb->get_var( "SELECT COUNT(*) FROM $J WHERE $nc" ); // phpcs:ignore
 	$cty = dirs_col( 'county' ) ? 'county' : 'region';
 	$d['counties'] = $wpdb->get_results( "SELECT d.$cty AS name, COUNT(*) AS n FROM $J WHERE d.$cty <> '' GROUP BY d.$cty ORDER BY n DESC, d.$cty ASC LIMIT 12", ARRAY_A ); // phpcs:ignore
 	$d['towns']    = $wpdb->get_results( "SELECT d.city AS name, d.$cty AS county, COUNT(*) AS n FROM $J WHERE d.city <> '' GROUP BY d.city, d.$cty ORDER BY n DESC, d.city ASC LIMIT 12", ARRAY_A ); // phpcs:ignore
@@ -168,7 +171,7 @@ function dirs_home_data() {
 	}
 	$d['recent']  = $recent;
 	$d['nations'] = dirs_country_counts();
-	set_transient( 'dirs_home_data_v2', $d, 12 * HOUR_IN_SECONDS );
+	set_transient( 'dirs_home_data_v3', $d, 12 * HOUR_IN_SECONDS );
 	return $d;
 }
 
@@ -263,7 +266,30 @@ function dirs_term_url( $slug, $tax ) {
 function dirs_place_line( $r ) {
 	$c     = trim( (string) ( $r['country'] ?? '' ) );
 	$first = array_values( dirs_countries() )[0] ?? '';
-	return implode( ', ', array_filter( array( $r['city'] ?? '', $r['county'] ?? ( $r['region'] ?? '' ), ( '' !== $c && $first !== $c ) ? $c : '' ) ) );
+	$town = trim( (string) ( $r['city'] ?? '' ) );
+	$cty  = trim( (string) ( $r['county'] ?? ( $r['region'] ?? '' ) ) );
+	if ( dirs_county_repeats_town( $cty, $town ) ) {
+		$cty = ''; // 0.3.1: "Cardiff, Wales", not "Cardiff, Cardiff, Wales" (also Glasgow City, City of Edinburgh, Aberdeen City)
+	}
+	return implode( ', ', array_filter( array( $town, $cty, ( '' !== $c && $first !== $c ) ? $c : '' ) ) );
+}
+/** 0.3.1: is the county / council area just the town again ("Cardiff" / "Cardiff", "Glasgow" / "Glasgow City", "Derry/Londonderry" / "County Londonderry")? */
+function dirs_county_repeats_town( $county, $town ) {
+	$norm = function ( $s ) {
+		$s = strtolower( trim( html_entity_decode( (string) $s, ENT_QUOTES ) ) );
+		$s = preg_replace( array( '/^(the\s+)?(city and county of|city of|county borough of|royal borough of|borough of|county|co\.?)\s+/', '/\s+(city|city council|council|county borough|borough|district)$/' ), '', $s );
+		return trim( preg_replace( '/\s+/', ' ', $s ) );
+	};
+	$c = $norm( $county );
+	if ( '' === $c || '' === trim( (string) $town ) ) {
+		return false;
+	}
+	foreach ( array_merge( array( $town ), explode( '/', (string) $town ) ) as $t ) {
+		if ( $norm( $t ) === $c ) {
+			return true;
+		}
+	}
+	return false;
 }
 /** Country slug => name, in the order shown on the site (config places.countries). */
 function dirs_countries() {
@@ -407,7 +433,7 @@ function dirs_type_key( $r ) {
 }
 /**
  * Type label for a listing ("Links"), '' when it has none. 0.3.0: a listing whose main kind is not golf shows that kind
- * ("Driving range", "Crazy / mini golf") instead.
+ * ("Driving range", "Crazy, mini and adventure golf") instead.
  */
 function dirs_vtype( $r ) {
 	$pk = dirs_primary_kind( $r );

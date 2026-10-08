@@ -79,6 +79,24 @@
   "data_type": "VARCHAR"
  },
  {
+  "htmlvar_name": "course_rating",
+  "frontend_title": "Course rating",
+  "field_type": "text",
+  "data_type": "VARCHAR",
+  "field_icon": "fas fa-flag",
+  "frontend_desc": "Course rating from the club’s own scorecard or course page only (several tees: “71.2 (white), 69.8 (yellow)”). Hidden when empty.",
+  "sort_order": 7
+ },
+ {
+  "htmlvar_name": "slope_rating",
+  "frontend_title": "Slope rating",
+  "field_type": "text",
+  "data_type": "VARCHAR",
+  "field_icon": "fas fa-flag",
+  "frontend_desc": "Slope rating from the club’s own scorecard or course page only (several tees: “128 (white), 124 (yellow)”). Hidden when empty.",
+  "sort_order": 7
+ },
+ {
   "htmlvar_name": "course_count",
   "frontend_title": "Number of courses",
   "field_type": "text",
@@ -275,6 +293,15 @@
   "data_type": "TEXT"
  },
  {
+  "htmlvar_name": "society_deals",
+  "frontend_title": "Societies and groups",
+  "field_type": "textarea",
+  "data_type": "TEXT",
+  "field_icon": "fas fa-users",
+  "frontend_desc": "Society / group packages exactly as the club publishes them, with their date or season (“2026 society days from £45 for 12+”). Not researched when unpublished. Hidden when empty.",
+  "sort_order": 20
+ },
+ {
   "htmlvar_name": "price_season",
   "frontend_title": "Green fee season",
   "field_type": "text",
@@ -324,10 +351,11 @@
   "field_type": "multiselect",
   "data_type": "VARCHAR",
   "field_icon": "fas fa-bullseye",
-  "frontend_desc": "Public practice facilities: range bays (a driving range with bays), a grass practice ground, or a short-game area. Members-only areas are not ticked.",
+  "frontend_desc": "Practice facilities from the club’s own site. Range bays = a driving range open to visitors or the public (this lists the club under Driving ranges); a members-only range is “Driving range (members only)” and never lists it there.",
   "sort_order": 23,
   "option_values": [
-   "range_bays : Driving range bays",
+   "range_bays : Driving range bays (open to visitors)",
+   "range_members : Driving range (members only)",
    "practice_ground : Practice ground",
    "short_game : Short-game area"
   ]
@@ -402,10 +430,11 @@
   "frontend_title": "Par 3 / academy course",
   "field_type": "select",
   "field_icon": "fas fa-flag",
-  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
+  "frontend_desc": "Par 3 / academy course: “Yes” only when the club’s own site says visitors or the public can play it (this lists the club under that activity’s category). Members-only = “Members only”.",
   "data_type": "VARCHAR",
   "option_values": [
-   "yes : Yes",
+   "yes : Yes, open to visitors / the public",
+   "members : Members only",
    "no : No"
   ],
   "sort_order": 33
@@ -415,10 +444,11 @@
   "frontend_title": "Footgolf",
   "field_type": "select",
   "field_icon": "fas fa-futbol",
-  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
+  "frontend_desc": "Footgolf: “Yes” only when the club’s own site says visitors or the public can play it (this lists the club under that activity’s category). Members-only = “Members only”.",
   "data_type": "VARCHAR",
   "option_values": [
-   "yes : Yes",
+   "yes : Yes, open to visitors / the public",
+   "members : Members only",
    "no : No"
   ],
   "sort_order": 34
@@ -428,10 +458,11 @@
   "frontend_title": "Adventure golf",
   "field_type": "select",
   "field_icon": "fas fa-golf-ball",
-  "frontend_desc": "Only \"yes\" when the club’s own site says so; leave empty when unknown.",
+  "frontend_desc": "Adventure golf: “Yes” only when the club’s own site says visitors or the public can play it (this lists the club under that activity’s category). Members-only = “Members only”.",
   "data_type": "VARCHAR",
   "option_values": [
-   "yes : Yes",
+   "yes : Yes, open to visitors / the public",
+   "members : Members only",
    "no : No"
   ],
   "sort_order": 35
@@ -567,6 +598,17 @@
   "show_in": ""
  },
  {
+  "htmlvar_name": "photo_permission",
+  "frontend_title": "Photo permission (admin)",
+  "field_type": "textarea",
+  "data_type": "TEXT",
+  "field_icon": "fas fa-camera",
+  "frontend_desc": "Never shown. Who gave written permission to use photos, when, and where it is filed. No permission = no photos; never copy photos from the club or other sites.",
+  "sort_order": 47,
+  "for_admin_use": 1,
+  "show_in": ""
+ },
+ {
   "htmlvar_name": "partner_links",
   "frontend_title": "Partner links (admin, switched off)",
   "field_type": "textarea",
@@ -616,7 +658,7 @@
  },
  {
   "htmlvar_name": "footgolf_price_from",
-  "frontend_title": "Footgolf / adventure golf price from",
+  "frontend_title": "Footgolf price from",
   "field_type": "text",
   "data_type": "FLOAT",
   "decimal_point": "2",
@@ -626,7 +668,7 @@
  },
  {
   "htmlvar_name": "footgolf_price_unit",
-  "frontend_title": "Footgolf / adventure golf price buys",
+  "frontend_title": "Footgolf price buys",
   "field_type": "text",
   "data_type": "VARCHAR",
   "field_icon": "fas fa-tag",
@@ -635,7 +677,7 @@
  },
  {
   "htmlvar_name": "crazy_price_from",
-  "frontend_title": "Crazy / mini golf price from",
+  "frontend_title": "Crazy, mini or adventure golf price from",
   "field_type": "text",
   "data_type": "FLOAT",
   "decimal_point": "2",
@@ -645,7 +687,7 @@
  },
  {
   "htmlvar_name": "crazy_price_unit",
-  "frontend_title": "Crazy / mini golf price buys",
+  "frontend_title": "Crazy, mini or adventure golf price buys",
   "field_type": "text",
   "data_type": "VARCHAR",
   "field_icon": "fas fa-tag",

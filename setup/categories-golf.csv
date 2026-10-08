@@ -8,5 +8,5 @@ par-3,Par 3 / pitch and putt,"Short courses: par 3, pitch and putt. A venue kind
 clifftop,Clifftop,"Courses on coastal cliffs, as the club describes itself."
 golf-courses,Golf courses,"Golf courses: 9 and 18-hole courses. A venue kind (0.3.0); course types (parkland, links...) are separate categories."
 driving-ranges,Driving ranges,"Driving ranges and practice ranges with bays, standalone or at a golf club. A venue kind (0.3.0)."
-footgolf-adventure-golf,Footgolf / adventure golf,"Footgolf courses and adventure golf. A venue kind (0.3.0)."
-crazy-mini-golf,Crazy / mini golf,"Crazy golf, mini golf and putting courses. A venue kind (0.3.0)."
+footgolf,Footgolf,"Footgolf venues. A venue kind (0.3.0; renamed 0.3.1, old slug footgolf-adventure-golf)."
+crazy-mini-adventure-golf,"Crazy, mini and adventure golf","Crazy golf, mini golf and adventure golf (themed crazy golf). A venue kind (0.3.0; renamed 0.3.1, old slug crazy-mini-golf)."

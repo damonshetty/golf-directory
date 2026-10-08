@@ -138,10 +138,14 @@ PHP
 
 # 8. fields, categories, pages
 wpt eval-file "$DIRS_REPO/scripts/setup/make-fields.php" "$DIRS_REPO/${FIELDS_JSON:-setup/fields-golf.json}"
+# 0.3.1: rename venue-kind categories still on an old slug first (so make-categories does not add duplicates)
+wpt eval-file "$DIRS_REPO/scripts/setup/kind-terms.php"
 wpt eval-file "$DIRS_REPO/scripts/setup/make-categories.php" "$DIRS_REPO/${CATEGORIES_CSV:-setup/categories-golf.csv}"
 wpt eval-file "$DIRS_REPO/scripts/setup/make-pages.php" "$DIRS_REPO/setup/content" fresh
 # 0.3.0: reviews, ratings and comments off while undecided (Damon, 8 Oct 2026)
 wpt eval-file "$DIRS_REPO/scripts/setup/reviews-off.php"
+# 0.3.1: no WordPress sample post / comment / page (Damon, 8 Oct 2026)
+wpt eval-file "$DIRS_REPO/scripts/setup/remove-sample-content.php"
 # WP-CLI can't detect mod_rewrite, so write the standard WordPress .htaccess ourselves
 printf '# BEGIN WordPress\n<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteRule .* - [E=HTTP_AUTHORIZATION:%%{HTTP:Authorization}]\nRewriteBase /\nRewriteRule ^index\\.php$ - [L]\nRewriteCond %%{REQUEST_FILENAME} !-f\nRewriteCond %%{REQUEST_FILENAME} !-d\nRewriteRule . /index.php [L]\n</IfModule>\n# END WordPress\n' \
   | sudo -u www-data tee "$WP_PATH/.htaccess" >/dev/null

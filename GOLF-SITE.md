@@ -26,6 +26,7 @@ nothing pushed. Everything Carp (port 80, `fishing_dir`, `/var/www/html`) is nev
 - Venue-kind tests (0.3.0): after the TEST courses also run `... eval-file scripts/qa/search-test-venues.php`, then
   `search-tests-kinds-030.csv` (run the six older sets BEFORE adding the venues: their counts assume courses only).
 - Reviews/comments off (re-apply any time): `sudo -u www-data wp --path=/var/www/golf eval-file scripts/setup/reviews-off.php`
+- Kind category renames / WordPress sample removal (idempotent): `... eval-file scripts/setup/kind-terms.php`, `... eval-file scripts/setup/remove-sample-content.php`
 
 ## Changes from the starter (golf must-haves from /workspace/golf/research/listing-fields.csv)
 - `access_type`: added `members_only` ("Members only" badge). Restricted = `visitors_some_days` / `members_guests`.
@@ -144,3 +145,29 @@ Decisions of 8 Oct 2026 (Damon may object; see /workspace/golf/plan/golf-directo
   rows) runs with TEST courses + TEST venues; the six older sets (233) run with TEST courses only. `search-test.py` takes
   optional `expect_page` / `reject_page` (raw HTML/JSON). Delete both with `... search-test-courses.php delete` (also resets the
   Location Manager count cache). All pass: 233 + 42 = 275.
+
+## 0.3.1 (8 Oct 2026): wording, adventure golf, members-only facilities, golf feature fields
+Decided 8 Oct, Damon may object (plan items 26-31).
+- **Wording:** "course" only for golf courses (and par 3 / pitch and putt). Kind nouns: driving range(s), footgolf venue(s),
+  crazy golf venue(s). Home stats: "N golf courses" (golf + par 3), "N driving ranges", "N crazy golf", plus "N places to play"
+  first when the site lists more than golf courses (config `home.stats`, `home.stats_total`). A result list that mixes courses
+  with ranges / footgolf / crazy golf says "places to play" ("Golf near Leeds: 6 places to play", "Golf in the UK: 32 places
+  to play"; config `nouns.mixed`, `nouns.mixed_all`; `dirs_query_has_noncourse()` re-runs the main query without LIMIT). Home
+  and location pages use "places to play" once any non-course listing exists; golf course-type tiles always say courses.
+  The header always says "Find a course". Titles / meta descriptions no longer repeat the count.
+- **Adventure golf = crazy / mini golf.** Kinds renamed: "Footgolf" (`footgolf`) and "Crazy, mini and adventure golf"
+  (`crazy-mini-adventure-golf`); old slugs 301 (config `old_slugs`). `adventure_golf` = yes now tags crazy golf.
+  `scripts/setup/kind-terms.php` renames the terms (idempotent; run by install before make-categories and by rebuild).
+- **Auto-tagging only for public facilities:** `practice` gets `range_members` ("Driving range (members only)");
+  `par3_course` / `footgolf` / `adventure_golf` get `members` ("Members only"). Only range_bays / yes tag a kind.
+- **New fields (hidden when empty):** `course_rating`, `slope_rating` (golf only, from the club's scorecard),
+  `society_deals` (club's words with date; goes through the money-safety note filter), `photo_permission` (admin only).
+- **Home chips:** 6 (Pay and play back): 2 x 3 grid on phones, one line on desktop from 1100px.
+- **Card place line:** the county is left out when it is just the town again ("Cardiff, Wales", "Glasgow, Scotland",
+  "Edinburgh, Scotland"; `dirs_county_repeats_town()`). "Belfast, County Antrim" stays (a real county).
+- **WordPress samples removed:** `scripts/setup/remove-sample-content.php` (Hello world post, sample comment, Sample Page;
+  run by install and rebuild).
+- Map check: result maps fit all listed results (pins verified inside the map at 390 and 1440); the desktop map is taller
+  than the first screen, so the first screenshot only shows its top.
+- Tests: TEST venues now 12 (Alwoodley Members: members-only range / academy course); `search-tests-kinds-030.csv` 49 rows;
+  older sets 233 (home row now "21 golf courses"). All pass: 233 + 49 = 282.

@@ -86,6 +86,10 @@ function dirs_county_names() {
 function dirs_listing_labels( $c ) {
 	$f     = $c['f'];
 	$base  = (string) dirs_cfg( 'nouns.all', dirs_n( 'many' ) );
+	$mixed = ! empty( $GLOBALS['dirs_list_mixed'] ); // 0.3.1: "Golf in Wales: 6 places to play", not "Golf courses in Wales"
+	if ( $mixed ) {
+		$base = (string) dirs_cfg( 'nouns.activity', 'golf' );
+	}
 	$noun  = $base;
 	$quals = array();
 	$place = '';
@@ -187,11 +191,11 @@ function dirs_listing_labels( $c ) {
 		}
 		$phrase .= ': ' . $list;
 	}
-	$h1 = dirs_ucfirst( $phrase );
+	$h1 = dirs_ucfirst( ( $mixed && $phrase === $base ) ? (string) dirs_cfg( 'nouns.mixed_all', $base ) : $phrase );
 	if ( $c['loc'] && '' === $c['kw'] ) {
 		$h1 .= ': ' . dirs_count_noun( $c['total'] ) . ' within ' . dirs_num( $c['dist'] ) . ' miles';
 	} elseif ( ! empty( $GLOBALS['dirs_intent'] ) && '' === $c['kw'] ) {
-		$h1 = ( $base === $phrase ? 'All ' . $base : $h1 ) . ': ' . dirs_count_noun( $c['total'] );
+		$h1 = ( $base === $phrase ? ( $mixed ? dirs_ucfirst( (string) dirs_cfg( 'nouns.mixed_all', $base ) ) : 'All ' . $base ) : $h1 ) . ': ' . dirs_count_noun( $c['total'] );
 	}
 	if ( '' !== $c['kw'] ) {
 		$h1 = sprintf( 'Results for “%s”', $c['kw'] ) . ( $phrase !== $base ? ' – ' . $phrase : '' );
@@ -262,8 +266,8 @@ function dirs_listing_intro( $c ) {
 function dirs_listing_title() {
 	$c = dirs_listing_ctx();
 	$h = $c['labels']['h1'];
-	if ( $c['loc'] && '' === $c['kw'] ) {
-		$t = $h;
+	if ( ( $c['loc'] && '' === $c['kw'] ) || false !== strpos( $h, ': ' . dirs_count_noun( $c['total'] ) ) ) {
+		$t = $h; // 0.3.1: the heading already has the count ("Golf in Wales: 5 places to play"), no "– 5 places to play" again
 	} else {
 		$t = $h . ( false !== strpos( $h, ':' ) ? ' – ' : ': ' ) . dirs_count_noun( $c['total'] ) . ( $c['loc'] ? ' within ' . dirs_num( $c['dist'] ) . ' miles' : '' );
 	}
@@ -275,7 +279,7 @@ function dirs_listing_title() {
 function dirs_listing_meta_description() {
 	$c  = dirs_listing_ctx();
 	$d0 = $c['loc'] && '' === $c['kw'] ? preg_replace( '/:.*$/', '', $c['labels']['h1'] ) : $c['labels']['h1'];
-	$d  = $d0 . ( false !== strpos( $d0, ':' ) ? ' – ' : ': ' ) . dirs_count_noun( $c['total'] ) . ' listed';
+	$d  = false !== strpos( $d0, ': ' . dirs_count_noun( $c['total'] ) ) ? $d0 . ' listed' : $d0 . ( false !== strpos( $d0, ':' ) ? ' – ' : ': ' ) . dirs_count_noun( $c['total'] ) . ' listed'; // 0.3.1: count once
 	if ( $c['loc'] ) {
 		$d .= ' ' . $c['labels']['radius_phrase'];
 	}
@@ -283,7 +287,7 @@ function dirs_listing_meta_description() {
 	if ( null !== $c['st']['min'] ) {
 		$d .= ' ' . dirs_cfg( 'prices.from_label', 'From' ) . ' ' . dirs_money( $c['st']['min'] ) . '.';
 	}
-	return $d . ' Prices, details and a map, with the month each ' . dirs_n( 'one' ) . '’s details were last checked.';
+	return $d . ' Prices, details and a map, with the month each ' . ( ! empty( $GLOBALS['dirs_list_mixed'] ) ? 'listing' : dirs_n( 'one' ) ) . '’s details were last checked.';
 }
 /**
  * Indexable = no search, sort, radius or empty result; at most ONE filter, and that filter is marked 'indexable' in the
@@ -402,8 +406,27 @@ add_action( 'wp', function () {
 	$ck = dirs_ctx_kinds();
 	if ( 1 === count( $ck ) && 'golf' !== $ck[0] ) {
 		dirs_noun_override( dirs_kind( $ck[0] )['one'], dirs_kind( $ck[0] )['many'] );
-	} elseif ( count( $ck ) > 1 && ! in_array( 'golf', $ck, true ) ) {
+	} elseif ( count( $ck ) > 1 && ! array_filter( $ck, 'dirs_kind_is_course' ) ) {
 		dirs_noun_override( 'venue', 'venues' );
+	} elseif ( ! $ck || count( $ck ) > 1 || ! dirs_kind_is_course( $ck[0] ) ) {
+		// 0.3.1 (decided 8 Oct, Damon may object): a list that mixes golf courses with ranges / footgolf / crazy golf
+		// never calls them all "courses": "Golf near Leeds: 5 places to play". Golf-only lists keep "courses".
+		$mx = dirs_query_has_noncourse( $GLOBALS['wp_query'] );
+		if ( null === $mx ) { // unexpected SQL: judge by this page's rows
+			$mx = false;
+			foreach ( (array) $GLOBALS['wp_query']->posts as $p ) {
+				$ks = dirs_row_kinds( array( 'post_category' => (string) geodir_get_post_meta( is_object( $p ) ? $p->ID : (int) $p, 'post_category', true ) ) );
+				if ( ! array_filter( $ks, 'dirs_kind_is_course' ) ) {
+					$mx = true;
+					break;
+				}
+			}
+		}
+		if ( $mx ) {
+			list( $m1, $m2 ) = dirs_mixed_nouns();
+			dirs_noun_override( $m1, $m2 );
+			$GLOBALS['dirs_list_mixed'] = true;
+		}
 	}
 	remove_action( 'wp_head', 'blockstrap_default_meta_description' );
 	remove_action( 'wp_head', array( 'GeoDir_SEO', 'output_description' ) );

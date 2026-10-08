@@ -42,6 +42,10 @@ function dirs_n( $k = 'many' ) {
 	return $k !== $lk ? dirs_ucfirst( $w ) : $w;
 }
 
+/** 0.3.1: "7 courses" from the config nouns, whatever page override is set (golf course types are always courses). */
+function dirs_course_count( $n ) {
+	return number_format_i18n( (int) $n ) . ' ' . (string) dirs_cfg( 1 === (int) $n ? 'nouns.one' : 'nouns.many', 1 === (int) $n ? 'listing' : 'listings' );
+}
 /** "1 course" / "12 courses". */
 function dirs_count_noun( $n ) {
 	return number_format_i18n( (int) $n ) . ' ' . ( 1 === (int) $n ? dirs_n( 'one' ) : dirs_n( 'many' ) );
