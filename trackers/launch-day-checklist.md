@@ -22,7 +22,7 @@ prepares, drafts and checks, but never spends money, switches on indexing, pushe
 - [ ] HTTPS on, http → https redirect, `siteurl`/`home` updated, search-replace of the local URL.
 - [ ] Remove `mu-plugins/dirs-local-mail-log.php`; set up real email sending (SMTP / transactional service); set `DIRS_REPORT_EMAIL` in wp-config.php and send a test report.
 - [ ] Spam: Cloudflare Turnstile keys (`DIRS_TURNSTILE_SITE` / `DIRS_TURNSTILE_SECRET`) for sign-up and Report a change; protect wp-login.
-- [ ] robots.txt: allow search engines; decide on AI crawlers (GPTBot, ClaudeBot, CCBot, Google-Extended). (owner)
+- [ ] robots.txt bot policy (Damon to review before launch): fully allow Googlebot and Bingbot plus AI search bots that link back (OAI-SearchBot, ChatGPT-User, PerplexityBot); block AI-training bots (GPTBot, CCBot, ClaudeBot, Google-Extended, Bytespider and others) and SEO scrapers (AhrefsBot, SemrushBot, MJ12bot, DotBot and others). Use the shared snippet in /workspace/handover/robots-bot-policy.md (carp 1.5.66). robots.txt is honour-only, so also switch on Cloudflare free bot protection or host rate limiting. (owner)
 - [ ] Map tiles: OpenStreetMap's own tile server is not for busy sites – pick a tile provider or self-host before traffic grows.
 - [ ] Weather: Open-Meteo's free tier is non-commercial only. If the site will carry ads, paid listings or affiliate links, switch plan or source first (or set `weather.enabled` false). (owner)
 
