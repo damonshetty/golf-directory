@@ -565,7 +565,7 @@ function dirs_sp_vdata() {
 		foreach ( $idx['a'] ?? array() as $a ) {
 			$add( $a[0] );
 		}
-		foreach ( dirs_types() as $t ) {
+		foreach ( dirs_types() + dirs_kind_tuples() as $t ) {
 			$add( $t[0] . ' ' . $t[2] );
 		}
 		$add( implode( ' ', (array) dirs_cfg( 'search.vocab', array() ) ) . ' ' . implode( ' ', array_keys( (array) dirs_cfg( 'search.intent', array() ) ) ) . ' near me cheap ' . dirs_n( 'one' ) . ' ' . dirs_n( 'many' ) );
@@ -1092,7 +1092,7 @@ function dirs_quick_chips( $c = null ) {
 		if ( $c ) {
 			$url = dirs_listing_url( $on ? array_fill_keys( array_keys( $args ), null ) : $args );
 		} else {
-			$url = dirs_places_url( $args );
+			$url = dirs_args_url( $args ); // 0.3.0: one kind = its own page
 		}
 		$h .= '<a class="ds-qchip' . ( $on ? ' on' : '' ) . '" href="' . esc_url( $url ) . '"' . ( $on ? ' aria-current="true"' : '' ) . '><span>' . esc_html( $x[0] ) . '</span>' . ( $on ? '<span class="ds-sr"> (on, select to turn off)</span><span class="x" aria-hidden="true">✓</span>' : '' ) . '</a>';
 	}
@@ -1113,7 +1113,7 @@ function dirs_sp_intent_words() {
 		return $w;
 	}
 	$w = array();
-	foreach ( array_merge( array( 'where', 'to', 'for', 'with', 'in', 'near', 'around', 'at', 'a', 'an', 'the', 'and', 'of', 'on', 'some', 'any', 'or', 'best', 'good', 'top', 'uk', 'places', 'place' ), (array) dirs_cfg( 'search.filler', array() ), array( dirs_n( 'one' ), dirs_n( 'many' ) ) ) as $p ) {
+	foreach ( array_merge( array( 'where', 'to', 'for', 'with', 'in', 'near', 'around', 'at', 'a', 'an', 'the', 'and', 'of', 'on', 'some', 'any', 'or', 'best', 'good', 'top', 'uk', 'places', 'place' ), (array) dirs_cfg( 'search.filler', array() ), array( (string) dirs_cfg( 'nouns.one', 'listing' ), (string) dirs_cfg( 'nouns.many', 'listings' ) ) ) as $p ) {
 		$w[ dirs_fz_norm( $p ) ] = array( 'fill', '' );
 	}
 	// 0.1.1 (carp 1.5.50 'ign'): words with no verified field to filter on ("junior", "society"). Dropped, never guessed:
@@ -1145,8 +1145,11 @@ function dirs_sp_intent_js() {
 		}
 		list( $fk, $fv ) = $x[1];
 		$d = dirs_filter_defs()[ $fk ] ?? array();
-		if ( 'category' === ( $d['rule'] ?? '' ) && isset( dirs_types()[ $fv ] ) ) {
-			$o[ $p ] = array( 'ty', $fv, dirs_ucfirst( (string) dirs_types()[ $fv ][2] ) );
+		$set = 'category' === ( $d['rule'] ?? '' ) ? dirs_cat_set( $fk ) : array();
+		if ( 'kinds' === ( $d['set'] ?? '' ) && '' !== dirs_kinds_phrase( explode( ',', $fv ) ) ) {
+			$o[ $p ] = array( 'ty', $fv, dirs_ucfirst( dirs_kinds_phrase( explode( ',', $fv ) ) ) ); // 0.3.0: "Driving ranges near Leeds"
+		} elseif ( isset( $set[ $fv ] ) ) {
+			$o[ $p ] = array( 'ty', $fv, dirs_ucfirst( (string) $set[ $fv ][2] ) );
 		} else {
 			$q = dirs_filter_qual( $fk, $fv );
 			$o[ $p ] = array( 'q', $fk . ':' . $fv, '' !== $q ? $q : 'with ' . strtolower( dirs_filter_chip( $fk, $fv ) ) );
@@ -1499,11 +1502,17 @@ function dirs_sp_intent( $q ) {
  * used the filters and location box. Filters already in the URL win. The original words stay in the search box.
  */
 function dirs_sp_apply_intent( $wp ) {
-	if ( ! empty( $_REQUEST['snear'] ) || ! empty( $_REQUEST['sgeo_lat'] ) || ! isset( $_REQUEST['s'] ) ) {
+	if ( ! isset( $_REQUEST['s'] ) ) {
 		return;
 	}
-	$x = dirs_sp_intent( wp_unslash( (string) $_REQUEST['s'] ) );
+	$located = ! empty( $_REQUEST['snear'] ) || ! empty( $_REQUEST['sgeo_lat'] );
+	$x       = dirs_sp_intent( wp_unslash( (string) $_REQUEST['s'] ) );
 	if ( ! $x ) {
+		return;
+	}
+	// 0.3.0: the location box is already filled ("driving range" + near "Leeds"): still apply pure filter words
+	// (kinds, types, access), but only when nothing else is left to search for and no place was typed.
+	if ( $located && ( $x['place'] || ! $x['f'] || '' !== trim( (string) $x['kw'] ) ) ) {
 		return;
 	}
 	$set = function ( $k, $v ) {

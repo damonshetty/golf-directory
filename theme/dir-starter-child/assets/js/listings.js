@@ -221,18 +221,19 @@
 			return L.divIcon( { html: '<div class="ds-clu ds-clu-n" data-n="' + nums.length + '" title="Results ' + nums.join( ', ' ) + ' – select to spread out" style="width:' + w + 'px">' + lab + '</div>', className: '', iconSize: [ w, 34 ] } );
 		} } );
 		numGroup.on( 'clusterclick', function ( e ) { e.layer.spiderfy(); } );
-		var dot = L.divIcon( { html: '<div class="ds-dot2"></div>', className: '', iconSize: [ 12, 12 ] } );
+		/* 0.3.0: p[ 6 ] = kind marker letter (g golf, r range, p par 3, f footgolf, c crazy golf): coloured dots / pin badges */
+		var dots = {}, dotFor = function ( k ) { k = /^[a-z]$/.test( k || '' ) ? k : ''; return dots[ k ] || ( dots[ k ] = L.divIcon( { html: '<div class="ds-dot2' + ( k ? ' m-' + k : '' ) + '"></div>', className: '', iconSize: [ 12, 12 ] } ) ); };
 		var pts = [], fitPts = null;
 		( D.ids || [] ).forEach( function ( id ) {
 			var p = byId[ id ]; if ( ! p ) { return; }
 			var num = D.page && D.page[ id ];
 			pts.push( [ p[ 0 ], p[ 1 ] ] );
 			if ( num ) {
-				var m = L.marker( [ p[ 0 ], p[ 1 ] ], { icon: L.divIcon( { html: '<div class="ds-pin"><span>' + num + '</span></div>', className: '', iconSize: [ 30, 40 ], iconAnchor: [ 15, 40 ] } ), title: num + '. ' + p[ 2 ], alt: num + '. ' + p[ 2 ], ufNum: num, zIndexOffset: 500 } );
+				var m = L.marker( [ p[ 0 ], p[ 1 ] ], { icon: L.divIcon( { html: '<div class="ds-pin' + ( /^[a-z]$/.test( p[ 6 ] || '' ) ? ' m-' + p[ 6 ] : '' ) + '"><span>' + num + '</span></div>', className: '', iconSize: [ 30, 40 ], iconAnchor: [ 15, 40 ] } ), title: num + '. ' + p[ 2 ], alt: num + '. ' + p[ 2 ], ufNum: num, zIndexOffset: 500 } );
 				m.on( 'click', function () { pick( id, num, p ); } );
 				markers[ id ] = m; numGroup.addLayer( m );
 			} else {
-				others.addLayer( L.marker( [ p[ 0 ], p[ 1 ] ], { icon: dot, title: p[ 2 ], alt: p[ 2 ] } ).bindPopup( '<a href="' + esc( p[ 3 ] ) + '">' + esc( p[ 2 ] ) + '</a>' + ( p[ 4 ] ? '<br>' + esc( p[ 4 ] ) : '' ) ) );
+				others.addLayer( L.marker( [ p[ 0 ], p[ 1 ] ], { icon: dotFor( p[ 6 ] ), title: p[ 2 ], alt: p[ 2 ] } ).bindPopup( '<a href="' + esc( p[ 3 ] ) + '">' + esc( p[ 2 ] ) + '</a>' + ( p[ 4 ] ? '<br>' + esc( p[ 4 ] ) : '' ) ) );
 			}
 		} );
 		if ( D.center ) {

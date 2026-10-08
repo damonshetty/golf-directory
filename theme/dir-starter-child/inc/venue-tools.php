@@ -226,8 +226,8 @@ function dirs_render_compare() {
 			$src = $x[1];
 			switch ( $src ) {
 				case '@price':
-					$mp  = dirs_min_price( $r );
-					$val = $mp ? esc_html( dirs_money( $mp[0] ) ) . ( '' !== $mp[1] ? ' <small>(' . esc_html( $mp[1] ) . ')</small>' : '' ) : '';
+					$mp  = dirs_from_price( $r, array() ); // 0.3.0: green fee, else the activity's "from" price
+					$val = $mp ? esc_html( dirs_money( $mp[0] ) ) . ( '' !== $mp[2] ? ' <small>(' . esc_html( $mp[2] ) . ')</small>' : '' ) : '';
 					break;
 				case '@status':
 					$val = $cfull ? 'Closed at present' : esc_html( dirs_book( $r ) );
@@ -245,7 +245,8 @@ function dirs_render_compare() {
 					$val = esc_html( dirs_checked_label( $id ) );
 					break;
 				default:
-					$raw = trim( (string) ( $r[ $src ] ?? '' ) );
+					// 0.3.0: golf-only facts (par, dress code...) stay blank for a driving range or crazy golf course
+					$raw = ( ! dirs_is_golf( $r ) && in_array( $src, (array) dirs_cfg( 'venue.golf_only', array() ), true ) ) ? '' : trim( (string) ( $r[ $src ] ?? '' ) );
 					$yn  = dirs_yn_cell( $raw );
 					$opt = dirs_field_option_label( $src, $raw );
 					$val = esc_html( '' !== $yn ? $yn : ( '' !== $opt ? $opt : dirs_note_text( $raw ) ) );

@@ -3,7 +3,7 @@
 #   bash scripts/rebuild-golf-site.sh --yes                     # newest $BACKUP_DIR/$DB_NAME-*.sql.gz
 #   bash scripts/rebuild-golf-site.sh /path/to/dump.sql.gz --yes
 # Steps: install-local-site.sh (--force only if this site's own folder/DB exist) -> restore.sh <dump> -> newest
-# uploads tarball if there is one -> admin password synced to the new secrets file -> theme sync.
+# uploads tarball if there is one -> admin password synced to the new secrets file -> theme sync -> reviews/comments off.
 # Only ever touches THIS site (scripts/dirs.env). Refuses port 80, /var/www/html and the fishing_dir database.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"; cd "$REPO"
@@ -25,5 +25,7 @@ if [ -n "$TAR" ]; then sudo tar -C "$WP_PATH/wp-content" -xzf "$TAR" uploads 2>/
 grep '^ADMIN_PASS=' "$BACKUP_DIR/secrets-$SITE_SLUG.txt" | cut -d= -f2- | \
   timeout 120 sudo -u www-data AU="$ADMIN_USER" wp --path="$WP_PATH" eval '$u = get_user_by( "login", getenv( "AU" ) ); if ( $u ) { wp_set_password( trim( fgets( STDIN ) ), $u->ID ); echo "Admin password matches the secrets file\n"; }'
 bash scripts/setup/install-local-site.sh --theme-only
+# 0.3.0: an older dump may still have reviews / comments on: switch them off again (undecided, Damon 8 Oct 2026)
+timeout 120 sudo -u www-data wp --path="$WP_PATH" eval-file scripts/setup/reviews-off.php
 timeout 120 sudo -u www-data wp --path="$WP_PATH" option get blog_public | grep -qx 0 && echo "Still hidden from search engines (blog_public 0)"
 curl -s -o /dev/null -w "Home: %{http_code} %{time_total}s\n" "$SITE_URL/"

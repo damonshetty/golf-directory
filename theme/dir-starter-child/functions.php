@@ -13,13 +13,14 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'DIRS_VER', '0.1.2' );
+define( 'DIRS_VER', '0.3.0' );
 define( 'DIRS_DIR', get_stylesheet_directory() );
 define( 'DIRS_URI', get_stylesheet_directory_uri() );
 
 require_once DIRS_DIR . '/inc/config.php'; // directory-config.php loader: dirs_cfg(), dirs_n(), dirs_field()...
 require_once DIRS_DIR . '/inc/speed.php'; // .min assets, lean pages
 require_once DIRS_DIR . '/inc/data.php';
+require_once DIRS_DIR . '/inc/kinds.php'; // 0.3.0 venue kinds: golf, driving range, par 3, footgolf, crazy golf
 require_once DIRS_DIR . '/inc/render.php';
 require_once DIRS_DIR . '/inc/filters.php';
 require_once DIRS_DIR . '/inc/seo.php';
@@ -28,6 +29,7 @@ require_once DIRS_DIR . '/inc/listings.php';
 require_once DIRS_DIR . '/inc/location.php';
 require_once DIRS_DIR . '/inc/notes.php';
 require_once DIRS_DIR . '/inc/venue.php';
+require_once DIRS_DIR . '/inc/reviews.php'; // 0.3.0: reviews / ratings / comments off (undecided)
 require_once DIRS_DIR . '/inc/clubs.php';
 require_once DIRS_DIR . '/inc/booking.php';
 require_once DIRS_DIR . '/inc/weather.php'; // weather box + status badges

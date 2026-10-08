@@ -575,5 +575,81 @@
   "frontend_desc": "Affiliate / partner links, one per line: Partner | URL | price seen | date seen. Hidden unless config affiliate.enabled is true (off at launch). Never used as a green fee.",
   "sort_order": 48,
   "for_admin_use": 1
+ },
+ {
+  "htmlvar_name": "range_price_from",
+  "frontend_title": "Driving range price from",
+  "field_type": "text",
+  "data_type": "FLOAT",
+  "decimal_point": "2",
+  "field_icon": "fas fa-pound-sign",
+  "frontend_desc": "0.3.0: cheapest public adult price for the driving range (plain number) from the venue’s own price list, shown as \"from £X\" with what it buys and prices_checked. Leave empty when not published.",
+  "sort_order": 49
+ },
+ {
+  "htmlvar_name": "range_price_unit",
+  "frontend_title": "Driving range price buys",
+  "field_type": "text",
+  "data_type": "VARCHAR",
+  "field_icon": "fas fa-tag",
+  "frontend_desc": "What that price buys, in the venue’s own words: \"50 balls\", \"100 balls\", \"per bay per hour\".",
+  "sort_order": 50
+ },
+ {
+  "htmlvar_name": "pitch_price_from",
+  "frontend_title": "Par 3 / pitch and putt price from",
+  "field_type": "text",
+  "data_type": "FLOAT",
+  "decimal_point": "2",
+  "field_icon": "fas fa-pound-sign",
+  "frontend_desc": "0.3.0: cheapest public adult price for the par 3 / pitch and putt (plain number) from the venue’s own price list, shown as \"from £X\" with what it buys and prices_checked. Leave empty when not published.",
+  "sort_order": 51
+ },
+ {
+  "htmlvar_name": "pitch_price_unit",
+  "frontend_title": "Par 3 / pitch and putt price buys",
+  "field_type": "text",
+  "data_type": "VARCHAR",
+  "field_icon": "fas fa-tag",
+  "frontend_desc": "What that price buys, in the venue’s own words: \"per round\", \"9 holes\".",
+  "sort_order": 52
+ },
+ {
+  "htmlvar_name": "footgolf_price_from",
+  "frontend_title": "Footgolf / adventure golf price from",
+  "field_type": "text",
+  "data_type": "FLOAT",
+  "decimal_point": "2",
+  "field_icon": "fas fa-pound-sign",
+  "frontend_desc": "0.3.0: cheapest public adult price for the footgolf / adventure golf (plain number) from the venue’s own price list, shown as \"from £X\" with what it buys and prices_checked. Leave empty when not published.",
+  "sort_order": 53
+ },
+ {
+  "htmlvar_name": "footgolf_price_unit",
+  "frontend_title": "Footgolf / adventure golf price buys",
+  "field_type": "text",
+  "data_type": "VARCHAR",
+  "field_icon": "fas fa-tag",
+  "frontend_desc": "What that price buys, in the venue’s own words: \"per game\", \"adult, 18 holes\".",
+  "sort_order": 54
+ },
+ {
+  "htmlvar_name": "crazy_price_from",
+  "frontend_title": "Crazy / mini golf price from",
+  "field_type": "text",
+  "data_type": "FLOAT",
+  "decimal_point": "2",
+  "field_icon": "fas fa-pound-sign",
+  "frontend_desc": "0.3.0: cheapest public adult price for the crazy / mini golf (plain number) from the venue’s own price list, shown as \"from £X\" with what it buys and prices_checked. Leave empty when not published.",
+  "sort_order": 55
+ },
+ {
+  "htmlvar_name": "crazy_price_unit",
+  "frontend_title": "Crazy / mini golf price buys",
+  "field_type": "text",
+  "data_type": "VARCHAR",
+  "field_icon": "fas fa-tag",
+  "frontend_desc": "What that price buys, in the venue’s own words: \"per game\", \"adult, 18 holes\".",
+  "sort_order": 56
  }
 ]

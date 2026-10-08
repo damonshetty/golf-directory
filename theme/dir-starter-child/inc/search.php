@@ -40,7 +40,7 @@ function dirs_sidx_sig() {
 	$gz  = DIRS_DIR . '/inc/data/uk-places-nations.php'; // 1.5.55: the places gazetteer rides in the index too
 	$gn  = DIRS_DIR . '/inc/data/ni-places-osni.php'; // 0.1.2: NI towns and villages (OSNI)
 	$cl  = function_exists( 'dirs_closed_ids' ) ? implode( ',', dirs_closed_ids() ) : ''; // 0.1.2: area counts leave closed courses out
-	$sig = substr( md5( ( $row['n'] ?? 0 ) . ':' . ( $row['x'] ?? 0 ) . ':7:' . $ch . ':' . ( is_file( $gz ) ? filemtime( $gz ) : 0 ) . ':' . ( is_file( $gn ) ? filemtime( $gn ) : 0 ) . ':' . md5( $cl ) ), 0, 10 ); // 0.1.2 ':7:' = rows carry a closed flag; 1.5.48: ':4:' = index with lakes, areas and search synonyms; 1.5.55 ':6:' = 1.5.59 NI short county aliases (Down, Antrim)
+	$sig = substr( md5( ( $row['n'] ?? 0 ) . ':' . ( $row['x'] ?? 0 ) . ':8:' . $ch . ':' . ( is_file( $gz ) ? filemtime( $gz ) : 0 ) . ':' . ( is_file( $gn ) ? filemtime( $gn ) : 0 ) . ':' . md5( $cl ) ), 0, 10 ); // 0.3.0 ':8:' = row labels show non-golf kinds; 0.1.2 ':7:' = rows carry a closed flag; 1.5.48: ':4:' = index with lakes, areas and search synonyms; 1.5.55 ':6:' = 1.5.59 NI short county aliases (Down, Antrim)
 	set_transient( 'dirs_sidx_sig', $sig, MINUTE_IN_SECONDS );
 	return $sig;
 }
@@ -210,10 +210,11 @@ add_action( 'wp_enqueue_scripts', function () {
 		'url'  => add_query_arg( 'v', $v, rest_url( 'dirs/v1/search-index' ) ),
 		'iw'   => function_exists( 'dirs_sp_intent_js' ) ? dirs_sp_intent_js() : array(), // intent words (directory-config.php search.intent)
 		'syn'  => function_exists( 'dirs_sp_synonyms' ) ? array_fill_keys( array_keys( dirs_sp_synonyms() ), 1 ) : array(),
-		'noun' => dirs_n( 'Many' ),
+		// site-wide nouns (not a kind page's "driving ranges"): the suggestions search everything
+		'noun' => dirs_ucfirst( (string) dirs_cfg( 'nouns.many', 'listings' ) ),
 		'sub'  => (array) dirs_cfg( 'nouns.subunit', array( 'part', 'parts' ) ),
-		'n1'   => dirs_n( 'one' ),
-		'nm'   => dirs_n( 'many' ),
+		'n1'   => (string) dirs_cfg( 'nouns.one', 'listing' ),
+		'nm'   => (string) dirs_cfg( 'nouns.many', 'listings' ),
 		'grp'  => function_exists( 'dirs_club_noun' ) ? array( dirs_club_noun(), dirs_club_noun( true ) ) : array( 'group', 'groups' ),
 	) );
 }, 25 );

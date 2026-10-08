@@ -23,6 +23,9 @@ nothing pushed. Everything Carp (port 80, `fishing_dir`, `/var/www/html`) is nev
   and the same for `search-tests-carp-parity.csv` / `search-tests-golf-012.csv` / `search-tests-golf.csv`, then `... search-test-courses.php delete`
   (removes posts, detail rows, attachments, reviews, unused location rows and search caches). The test CSVs take the optional
   columns expect_text / reject_text (several joined by ` && `), expect_title and url.
+- Venue-kind tests (0.3.0): after the TEST courses also run `... eval-file scripts/qa/search-test-venues.php`, then
+  `search-tests-kinds-030.csv` (run the six older sets BEFORE adding the venues: their counts assume courses only).
+- Reviews/comments off (re-apply any time): `sudo -u www-data wp --path=/var/www/golf eval-file scripts/setup/reviews-off.php`
 
 ## Changes from the starter (golf must-haves from /workspace/golf/research/listing-fields.csv)
 - `access_type`: added `members_only` ("Members only" badge). Restricted = `visitors_some_days` / `members_guests`.
@@ -106,3 +109,38 @@ Decisions of 8 Oct 2026 (Damon may object; see /workspace/golf/plan/golf-directo
 ## 0.2.1 (8 Oct 2026): OS access point pins unlock Directions
 - `venue.pin_confirmed` now includes `os_access_point` (OS Open Greenspace vehicle entrance checked against the club's official postcode). Decided 8 Oct 2026, Damon may object.
 - Test fixture Harlech Links uses `pin_source = os_access_point`; new `scripts/qa/search-tests-golf-021.csv` (Directions shown for it, still hidden for a postcode pin). All sets pass: 80 + 82 + 42 + 19 + 8 + 2 = 233.
+
+## 0.3.0 (8 Oct 2026): venue kinds (driving ranges, pitch and putt, footgolf, crazy golf) + reviews off
+- **Kinds** (config `kinds`, code `inc/kinds.php`): five top-level categories: Golf courses (`golf-courses`), Driving ranges
+  (`driving-ranges`), Par 3 / pitch and putt (`par-3`, the old type), Footgolf / adventure golf (`footgolf-adventure-golf`),
+  Crazy / mini golf (`crazy-mini-golf`). A multi-activity venue is ONE listing tagged into every kind it offers; golf courses
+  stay as course rows under the club. Kind pages are the GD category archives (`/places/category/driving-ranges/`, plus
+  country/county/town: `/places/category/driving-ranges/england/west-yorkshire/leeds/`). `?kind=range,crazy` filters
+  ("What to play"); a single `?kind=` or old `?type=pitch` 301s to the kind page.
+- **Auto-tagging** (`dirs_kinds_sync`, on every GD save): practice = range bays → Driving ranges; par3_course → Par 3; footgolf /
+  adventure_golf → Footgolf; a listing with no kind → Golf courses. It only adds, never removes.
+- **New fields** (`setup/fields-golf.json`, applied): `range_/pitch_/footgolf_/crazy_price_from` (number) + `_price_unit`
+  ("50 balls", "per round", "adult, 18 holes"). Shown as "From £6 (50 balls)" with "Prices checked {date}"; no price → "See the
+  venue's website for prices". Opening hours show when published.
+- **Golf-only facts** (config `venue.golf_only`: par, yardage, handicap limit/certificate, dress code, visitor times) are hidden for
+  non-golf venues (pitch and putt keeps par/holes). Golf-only filters (handicap, holes, fee bands…) hidden on non-golf kind pages.
+- Search: kind phrases and misspellings in config `search.intent` ("driving range near Leeds", "crazy golf Cornwall", "pitch & putt",
+  "pich and putt", "minigolf", "fotgolf", "adventure golf" = footgolf + crazy golf). Pure filter words now also apply when the
+  separate location box is filled ("driving range" + near "Leeds").
+- Home: "What do you want to play?" kind tiles with live counts; location pages: "What's here in {place}" tiles; map pins/dots
+  coloured per kind (points JSON item 6: g/r/p/f/c) with a legend; breadcrumbs Home › Driving ranges › England › … ; titles
+  "Driving ranges in Leeds: 3 driving ranges"; JSON-LD SportsActivityLocation for non-golf venues.
+- Wording: site-wide nouns stay "course/courses" (tests assert them); kind pages use the kind's noun; range/footgolf venue pages
+  say "venue". Cards say "View course ›" / "View driving range ›" per listing.
+- **Reviews, ratings and comments OFF** (undecided, must not be on the site): config `reviews.enabled = false`, `inc/reviews.php`
+  closes comments/pings, refuses REST comments, hides any stored comments; `scripts/setup/reviews-off.php` (idempotent; run by
+  `install-local-site.sh` and `rebuild-golf-site.sh`) sets GD `disable_reviews` = 1 on every post type, default comment/ping
+  status closed and closes comments on all posts. Existing comments are kept (hidden), not deleted. Venue pages no longer load
+  jQuery / geodirectory.min.js while reviews are off.
+- Mobile: the long site name now wraps on phones (the saved heart and menu button were off screen at 390px); the "Prices" label
+  before "See the club's website…" is screen-reader only; card footers wrap.
+- Tests: TEST venues `scripts/qa/search-test-venues.php` (11 "(TEST)" venues: ranges, pitch and putt, crazy/mini golf, footgolf,
+  a multi-activity golf centre, one closed); new `scripts/qa/search-tests-kinds-030.csv` (42, incl. "no review form / stars"
+  rows) runs with TEST courses + TEST venues; the six older sets (233) run with TEST courses only. `search-test.py` takes
+  optional `expect_page` / `reject_page` (raw HTML/JSON). Delete both with `... search-test-courses.php delete` (also resets the
+  Location Manager count cache). All pass: 233 + 42 = 275.

@@ -110,7 +110,7 @@ function dirs_render_footer() {
 function dirs_stats_html( $d ) {
 	$h = sprintf( '<span><b>%s</b>%s listed</span>', number_format_i18n( $d['total'] ), esc_html( dirs_n( 'many' ) ) );
 	foreach ( (array) dirs_cfg( 'home.stats', array() ) as $i => $s ) {
-		$h .= sprintf( '<a href="%s"><b>%s</b>%s</a>', esc_url( dirs_places_url( $s[1] ) ), number_format_i18n( (int) ( $d['stats'][ $i ] ?? 0 ) ), esc_html( $s[0] ) );
+		$h .= sprintf( '<a href="%s"><b>%s</b>%s</a>', esc_url( dirs_args_url( $s[1] ) ), number_format_i18n( (int) ( $d['stats'][ $i ] ?? 0 ) ), esc_html( $s[0] ) );
 	}
 	return $h;
 }
@@ -121,7 +121,7 @@ function dirs_render_home_hero() {
 	$ph   = (string) dirs_cfg( 'copy.search_placeholder', 'Search names, towns or postcodes' );
 	$chip = '';
 	foreach ( array_slice( (array) dirs_cfg( 'search.chips', array() ), 0, 5 ) as $x ) {
-		$chip .= '<a href="' . esc_url( dirs_places_url( $x[1] ) ) . '">' . esc_html( $x[0] ) . '</a>';
+		$chip .= '<a href="' . esc_url( dirs_args_url( $x[1] ) ) . '">' . esc_html( $x[0] ) . '</a>';
 	}
 	ob_start();
 	?>
@@ -163,6 +163,16 @@ function dirs_render_home_types() {
 	$h = '';
 	$i = 0;
 	$seen = array();
+	// 0.3.0: what to play (venue kinds), with live counts; each tile opens the kind's own page.
+	$kh = '';
+	foreach ( dirs_kinds() as $k => $x ) {
+		$n = (int) ( $d['kinds'][ $k ] ?? 0 );
+		if ( $n < 1 ) {
+			continue; // no listings of this kind yet
+		}
+		$kh .= sprintf( '<a class="ds-type kd ti-k-%s" href="%s">%s<span class="nm">%s</span><small>%s</small><b class="n">%s</b></a>', esc_attr( $k ), esc_url( dirs_kind_url( $k ) ), dirs_icon( (string) $x['icon'] ), esc_html( (string) $x['label'] ), esc_html( (string) ( $x['sub'] ?? '' ) ), esc_html( number_format_i18n( $n ) . ' ' . ( 1 === $n ? $x['one'] : $x['many'] ) ) );
+	}
+	$kinds = '' === $kh ? '' : '<section class="ds ds-wrap ds-sec ds-kinds"><h2>' . esc_html( (string) dirs_cfg( 'home.kinds_heading', 'What do you want to play?' ) ) . '</h2><p class="ds-sub">' . esc_html( (string) dirs_cfg( 'home.kinds_sub', 'Live counts from our listings' ) ) . '</p><div class="ds-types">' . $kh . '</div></section>';
 	foreach ( (array) dirs_cfg( 'home.tiles', array() ) as $k => $t ) {
 		$seen[] = dirs_places_url( $t[2] );
 		$h .= sprintf( '<a class="ds-type t%d" href="%s">%s<span class="nm">%s</span><small>%s</small><b class="n">%s</b></a>', ( $i++ % 8 ) + 1, esc_url( dirs_places_url( $t[2] ) ), dirs_icon( $t[3] ?? 'pin' ), esc_html( $t[0] ), esc_html( $t[1] ), esc_html( dirs_count_noun( (int) ( $d['tiles'][ $k ] ?? 0 ) ) ) );
@@ -173,7 +183,7 @@ function dirs_render_home_types() {
 		}
 		$h .= sprintf( '<a class="ds-type t%d" href="%s">%s<span class="nm">%s</span><small>%s</small><b class="n">%s</b></a>', ( $i++ % 8 ) + 1, esc_url( dirs_places_url( array( 'type' => $k ) ) ), dirs_icon( $t[3] ?? 'pin' ), esc_html( dirs_ucfirst( (string) $t[2] ) ), esc_html( $t[0] ), esc_html( dirs_count_noun( (int) $d['types'][ $k ] ) ) );
 	}
-	return '' === $h ? '' : '<section class="ds ds-wrap ds-sec"><h2>Browse by type</h2><p class="ds-sub">Live counts from our listings</p><div class="ds-types">' . $h . '</div></section>';
+	return $kinds . ( '' === $h ? '' : '<section class="ds ds-wrap ds-sec"><h2>' . esc_html( '' !== $kinds ? 'Golf courses by type' : 'Browse by type' ) . '</h2><p class="ds-sub">Live counts from our listings</p><div class="ds-types">' . $h . '</div></section>' );
 }
 
 /* ---------------- Listings on the map (Leaflet + markercluster, loaded when scrolled near) ---------------- */
@@ -193,7 +203,8 @@ function dirs_render_home_map() {
 		<p class="ds-t">Every <?php echo esc_html( dirs_n( 'one' ) ); ?> with a location is on the map. Zoom in, then select a pin to open it.</p>
 		<div class="ds-topc"><?php echo $top; // phpcs:ignore ?></div>
 		<div class="ds-mrow"><a class="ds-btn green" href="<?php echo esc_url( $L['places'] ); ?>"><?php echo dirs_icon( 'pin' ); ?>See all <?php echo esc_html( $many ); ?></a>
-			<div class="ds-legend" aria-hidden="true"><span><i style="background:#f2b632"></i>under 40</span><span><i style="background:#ff9a6b"></i>40–99</span><span><i style="background:#ff6b4a"></i>100+</span></div></div>
+			<div class="ds-legend" aria-hidden="true"><span><i style="background:#f2b632"></i>under 40</span><span><i style="background:#ff9a6b"></i>40–99</span><span><i style="background:#ff6b4a"></i>100+</span></div>
+			<div class="ds-legend ds-klegend" aria-hidden="true"><?php foreach ( array_keys( dirs_kind_term_ids() ) as $kk ) : if ( ! empty( $d['kinds'][ $kk ] ) ) : ?><span><i class="m-<?php echo esc_attr( (string) dirs_kind( $kk )['marker'] ); ?>"></i><?php echo esc_html( (string) dirs_kind( $kk )['label'] ); ?></span><?php endif; endforeach; ?></div></div>
 	</div>
 	<div class="ds-map" data-ds-map role="region" aria-label="Map of <?php echo esc_attr( dirs_count_noun( (int) $d['total'] ) ); ?>">
 		<p class="ds-map-ph">Map loads here. <a href="<?php echo esc_url( $L['places'] ); ?>">See all <?php echo esc_html( $many ); ?> as a list</a>.</p>
@@ -207,6 +218,8 @@ function dirs_render_home_map() {
 function dirs_card( $r ) {
 	list( $ic, $cls ) = dirs_type_icon( $r );
 	$rows             = dirs_price_rows( $r );
+	$pk               = dirs_primary_kind( $r );
+	$vn               = ( '' !== $pk && 'golf' !== $pk ) ? (string) dirs_kind( $pk )['one'] : dirs_n( 'one' );
 	$kv               = '';
 	foreach ( $rows as $row ) {
 		$kv .= '<dt>' . esc_html( $row[0] ) . '</dt><dd>' . wp_kses( $row[1], array( 'small' => array() ) ) . '</dd>';
@@ -228,7 +241,7 @@ function dirs_card( $r ) {
 	$cd  = function_exists( 'dirs_checked_date' ) ? dirs_checked_date( (int) $r['ID'] ) : '';
 	$chk = $cd ? '<span class="ds-upd">Checked <time datetime="' . esc_attr( substr( $cd, 0, 7 ) ) . '">' . esc_html( dirs_month_label( $cd ) ) . '</time></span>' : '<span></span>';
 	return sprintf(
-		( '<a class="ds-card" href="%s"><div class="ds-uh"><span class="ds-ticon %s" aria-hidden="true">%s</span><div><h3>%s</h3><p>%s</p></div></div><div class="ds-tags">%s</div><dl class="ds-kv">%s</dl><div class="ds-cf">%s<span class="ds-vlink">View ' . dirs_n( 'one' ) . ' ›</span></div></a>' ),
+		( '<a class="ds-card" href="%s"><div class="ds-uh"><span class="ds-ticon %s" aria-hidden="true">%s</span><div><h3>%s</h3><p>%s</p></div></div><div class="ds-tags">%s</div><dl class="ds-kv">%s</dl><div class="ds-cf">%s<span class="ds-vlink">View ' . esc_html( $vn ) . ' ›</span></div></a>' ),
 		esc_url( get_permalink( $r['ID'] ) ), $cls, dirs_icon( $ic ), esc_html( html_entity_decode( $r['post_title'], ENT_QUOTES ) ), esc_html( $place ), $chips, $kv,
 		$chk
 	);

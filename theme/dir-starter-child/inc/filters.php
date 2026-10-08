@@ -7,6 +7,7 @@
  * Built in: ?town=Leeds (city) · ?county=Kent (county column) · ?nation=wales (country)
  * Sorts:    ?sort_by=az | post_modified_desc | distance_asc | search_best | price_asc (lowest headline price; none last)
  *
+ * 0.3.0: ?kind=range,crazy (config filter 'kind', 'set' => 'kinds') narrows to venue kinds; ?type=pitch is read as ?kind=pitch.
  * Rules (config 'rule'): category, equals, in, findinset, like, nonempty, yes, price_band, price_max, booking.
  * A filter on a column that does not exist matches nothing (" AND 0"), so a missing field never breaks a page.
  */
@@ -15,11 +16,11 @@ defined( 'ABSPATH' ) || exit;
 function dirs_filter_defs() {
 	return (array) dirs_cfg( 'filters', array() );
 }
-/** Option key => label for a filter (types for the 'category' rule). */
+/** Option key => label for a filter (types, or kinds with 'set' => 'kinds', for the 'category' rule). */
 function dirs_filter_options( $k ) {
 	$d = dirs_filter_defs()[ $k ] ?? array();
 	if ( 'category' === ( $d['rule'] ?? '' ) ) {
-		return array_map( function ( $x ) { return (string) $x[0]; }, dirs_types() );
+		return array_map( function ( $x ) { return (string) $x[0]; }, dirs_cat_set( $k ) );
 	}
 	$o = array();
 	foreach ( (array) ( $d['options'] ?? array() ) as $ok => $x ) {
@@ -53,7 +54,8 @@ function dirs_sort_options( $located, $keyword ) {
 	}
 	$o['az'] = 'Name A–Z';
 	if ( dirs_price_cols() ) {
-		$o['price_asc'] = (string) dirs_cfg( 'prices.sort_label', 'Cheapest first' );
+		$ck = dirs_ctx_kinds(); // 0.3.0: a driving range / crazy golf page sorts by its own "from" prices
+		$o['price_asc'] = ( $ck && ! in_array( 'golf', $ck, true ) ) ? (string) dirs_cfg( 'prices.kind_sort_label', 'Cheapest first' ) : (string) dirs_cfg( 'prices.sort_label', 'Cheapest first' );
 	}
 	$o['post_modified_desc'] = 'Recently updated';
 	return $o;
@@ -62,6 +64,17 @@ function dirs_sort_options( $located, $keyword ) {
 /** Filters from an args array (the URL, a home tile, an intent). Unknown keys and values are ignored. */
 function dirs_parse_filters( $src ) {
 	$f = array();
+	// 0.3.0: a course type that became a venue kind (par 3 / pitch and putt): old ?type=pitch links read as ?kind=pitch.
+	if ( isset( $src['type'] ) && isset( dirs_filter_defs()['kind'] ) ) {
+		$tl = array_map( 'sanitize_key', is_array( $src['type'] ) ? wp_unslash( $src['type'] ) : explode( ',', (string) wp_unslash( $src['type'] ) ) );
+		$mv = array_values( array_intersect( $tl, array_diff( array_keys( dirs_kinds() ), array_keys( dirs_types() ) ) ) );
+		if ( $mv ) {
+			$kl          = $src['kind'] ?? array();
+			$kl          = is_array( $kl ) ? wp_unslash( $kl ) : array_filter( explode( ',', (string) wp_unslash( $kl ) ) );
+			$src['kind'] = array_values( array_unique( array_merge( array_map( 'sanitize_key', $kl ), $mv ) ) );
+			$src['type'] = array_values( array_diff( $tl, $mv ) );
+		}
+	}
 	foreach ( dirs_filter_defs() as $k => $d ) {
 		if ( ! isset( $src[ $k ] ) || '' === $src[ $k ] || array() === $src[ $k ] ) {
 			continue;
@@ -150,8 +163,9 @@ function dirs_filter_sql( $f, $t ) {
 		switch ( $rule ) {
 			case 'category':
 				$or = array();
+				$set = dirs_cat_set( $k );
 				foreach ( (array) $val as $tk ) {
-					$tid = dirs_term_id( (string) ( dirs_types()[ $tk ][1] ?? '' ) );
+					$tid = dirs_term_id( (string) ( $set[ $tk ][1] ?? '' ) );
 					if ( $tid ) {
 						$or[] = $wpdb->prepare( "CONCAT(',', {$t}.post_category, ',') LIKE %s", '%,' . $tid . ',%' );
 					}

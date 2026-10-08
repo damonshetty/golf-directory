@@ -101,6 +101,10 @@ function dirs_listing_labels( $c ) {
 					$noun = (string) $t[2];
 				}
 			}
+			$tk = dirs_term_kind( $c['term'] ); // 0.3.0: "Driving ranges in Leeds"
+			if ( '' !== $tk ) {
+				$noun = dirs_kinds_phrase( array( $tk ) );
+			}
 		} elseif ( in_array( strtolower( $tn ), dirs_county_names(), true ) ) {
 			$place = 'in ' . $tn;
 		} else {
@@ -112,8 +116,17 @@ function dirs_listing_labels( $c ) {
 			continue;
 		}
 		if ( 'category' === ( $d['rule'] ?? '' ) ) {
-			$tn = array_map( function ( $x ) { return (string) ( dirs_types()[ $x ][2] ?? $x ); }, (array) $f[ $k ] );
-			$tl = count( $tn ) > 1 ? implode( ', ', array_slice( $tn, 0, -1 ) ) . ' and ' . end( $tn ) : $tn[0];
+			if ( 'kinds' === ( $d['set'] ?? '' ) ) { // 0.3.0: venue kinds ("adventure golf, crazy golf and footgolf venues")
+				$kv = array_values( array_diff( (array) $f[ $k ], array( dirs_term_kind( $c['term'] ) ) ) );
+				if ( ! $kv ) {
+					continue;
+				}
+				$tl = dirs_kinds_phrase( $kv );
+			} else {
+				$set = dirs_cat_set( $k );
+				$tn  = array_map( function ( $x ) use ( $set ) { return (string) ( $set[ $x ][2] ?? $x ); }, (array) $f[ $k ] );
+				$tl  = count( $tn ) > 1 ? implode( ', ', array_slice( $tn, 0, -1 ) ) . ' and ' . end( $tn ) : $tn[0];
+			}
 			if ( $base === $noun ) {
 				$noun = $tl;
 			} else {
@@ -327,6 +340,28 @@ function dirs_listing_url( $changes = array(), $page = 1 ) {
 function dirs_listing_breadcrumbs( $c ) {
 	$items = array( array( 'Home', home_url( '/' ) ), array( dirs_n( 'Many' ), dirs_places_url() ) );
 	$lm = function_exists( 'dirs_lm_place_from_global' ) ? dirs_lm_place_from_global() : null;
+	// 0.3.0: a kind's pages: Home › Driving ranges › England › West Yorkshire › Leeds (each a driving-range page).
+	$ck = dirs_ctx_kind_one();
+	if ( '' !== $ck ) {
+		$items[1] = array( (string) dirs_kind( $ck )['label'], dirs_kind_url( $ck ) );
+	}
+	if ( $lm && '' !== $ck && '' !== dirs_term_kind( $c['term'] ) ) {
+		$cs  = ! empty( $lm['country'] ) ? dirs_country_slug( $lm['country'] ) : '';
+		$pl  = array( 'country_slug' => $cs );
+		foreach ( array( 'country' => '', 'region' => 'region_slug', 'city' => 'city_slug' ) as $lk => $sk ) {
+			if ( empty( $lm[ $lk ] ) || '' === $cs ) {
+				continue;
+			}
+			if ( '' !== $sk ) {
+				$pl[ $sk ] = (string) $lm[ $sk ];
+			}
+			$items[] = array( (string) $lm[ $lk ], dirs_kind_url( $ck, $pl ) );
+		}
+		$lm = null;
+	}
+	if ( '' !== $ck && '' !== dirs_term_kind( $c['term'] ) ) {
+		$c['labels']['crumb'] = array(); // the kind itself is item 2 (no "Driving ranges › Driving ranges")
+	}
 	if ( $lm ) {
 		if ( ! empty( $lm['country'] ) && function_exists( 'dirs_country_url' ) ) { 
 			$items[] = array( $lm['country'], dirs_country_url( $lm['country'] ) );
@@ -363,6 +398,13 @@ add_action( 'wp', function () {
 		return;
 	}
 	add_filter( 'body_class', function ( $cl ) { $cl[] = 'ds-listing-body'; return $cl; } );
+	// 0.3.0: "12 driving ranges", "View driving range" on a kind's pages; "venues" for several non-golf kinds.
+	$ck = dirs_ctx_kinds();
+	if ( 1 === count( $ck ) && 'golf' !== $ck[0] ) {
+		dirs_noun_override( dirs_kind( $ck[0] )['one'], dirs_kind( $ck[0] )['many'] );
+	} elseif ( count( $ck ) > 1 && ! in_array( 'golf', $ck, true ) ) {
+		dirs_noun_override( 'venue', 'venues' );
+	}
 	remove_action( 'wp_head', 'blockstrap_default_meta_description' );
 	remove_action( 'wp_head', array( 'GeoDir_SEO', 'output_description' ) );
 	add_filter( 'pre_get_document_title', 'dirs_listing_title', 2000 );
@@ -418,6 +460,15 @@ function dirs_result_card( $r, $num, $c ) {
 	if ( dirs_vtype( $r ) ) {
 		$chips .= '<span class="ds-chip g">' . esc_html( dirs_vtype( $r ) ) . '</span>';
 	}
+	// 0.3.0: the venue's other activities ("Driving range" on a golf club with a range), not the page's own kind.
+	$pk = dirs_primary_kind( $r );
+	$xk = array_diff( dirs_row_kinds( $r ), array( $pk, 'golf' ), dirs_ctx_kinds() );
+	foreach ( array_slice( array_values( $xk ), 0, 2 ) as $k ) {
+		$chips .= '<span class="ds-chip k">' . esc_html( (string) dirs_kind( $k )['chip'] ) . '</span>';
+	}
+	if ( 'golf' !== $pk && in_array( 'golf', dirs_row_kinds( $r ), true ) && ! in_array( 'golf', dirs_ctx_kinds(), true ) ) {
+		$chips .= '<span class="ds-chip k">' . esc_html( (string) dirs_kind( 'golf' )['chip'] ) . '</span>';
+	}
 	if ( dirs_booking_url( $r ) && ! dirs_is_closed( $r ) ) {
 		$chips .= '<span class="ds-chip bk">' . dirs_icon( 'ticket' ) . esc_html( (string) dirs_cfg( 'booking.label', 'Book online' ) ) . '</span>';
 	}
@@ -437,8 +488,9 @@ function dirs_result_card( $r, $num, $c ) {
 	foreach ( dirs_price_rows( $r ) as $row ) {
 		$facts .= '<div' . ( 'Prices' === $row[0] ? ' class="np"' : '' ) . '><dt>' . esc_html( $row[0] ) . '</dt><dd>' . wp_kses( $row[1], array( 'small' => array() ) ) . '</dd></div>';
 	}
+	$golf_only = dirs_is_golf( $r ) ? array() : (array) dirs_cfg( 'venue.golf_only', array() ); // 0.3.0: no "Par 64" on crazy golf
 	foreach ( (array) dirs_cfg( 'venue.strip', array() ) as $fk => $fmt ) {
-		if ( dirs_has( $r[ $fk ] ?? '' ) ) {
+		if ( dirs_has( $r[ $fk ] ?? '' ) && ! in_array( $fk, $golf_only, true ) ) {
 			$facts .= '<div><dd>' . esc_html( sprintf( $fmt, dirs_strip_val( $r[ $fk ] ) ) ) . '</dd></div>';
 		}
 	}
@@ -455,7 +507,8 @@ function dirs_result_card( $r, $num, $c ) {
 		$facts ? '<dl class="ds-facts">' . $facts . '</dl>' : '', $summary,
 		dirs_sp_lake_note( $r['post_id'], $c ), // "Has a course called …"
 		dirs_card_tools( $r['post_id'], $title ),
-		esc_html( dirs_n( 'one' ) )
+		// "View course" on a golf club even on the driving-ranges page; "View driving range" on a range.
+		esc_html( ( '' !== $pk && 'golf' !== $pk ) ? (string) dirs_kind( $pk )['one'] : (string) dirs_cfg( 'nouns.one', 'listing' ) )
 	);
 }
 
@@ -560,9 +613,14 @@ function dirs_render_listings() {
 	}
 	$nf    = 0;
 	$parts = array( 'checks' => '', 'select' => '', 'toggle' => '' );
+	$ctxk = dirs_ctx_kinds();
 	foreach ( dirs_filter_defs() as $k => $d ) {
 		$ui  = $d['ui'] ?? 'toggle';
 		$cur = $f[ $k ] ?? null;
+		// 0.3.0: golf-only filters (green fee, handicap...) are left off driving range / crazy golf pages (kept while active).
+		if ( $ctxk && isset( $d['kinds'] ) && null === $cur && ! array_intersect( $ctxk, (array) $d['kinds'] ) ) {
+			continue;
+		}
 		if ( 'checks' === $ui ) {
 			$on  = (array) ( $cur ?? array() );
 			$nf += count( $on );
@@ -694,7 +752,7 @@ function dirs_render_listings() {
 			</div>
 			<aside class="ds-mapcol" aria-label="Map of results">
 				<button type="button" class="ds-keyb" aria-expanded="false" aria-controls="ds-key">Key</button>
-				<div class="ds-key" id="ds-key" hidden><span><i class="k1"></i>Results on this page (numbered)</span><span><i class="k2"></i>Other results (all pages)</span><span><i class="k1 kk"></i>Numbered results close together – select to spread out</span><span><i class="k3"></i>Group of other results – select to zoom in</span></div>
+				<div class="ds-key" id="ds-key" hidden><span><i class="k1"></i>Results on this page (numbered)</span><span><i class="k2"></i>Other results (all pages)</span><span><i class="k1 kk"></i>Numbered results close together – select to spread out</span><span><i class="k3"></i>Group of other results – select to zoom in</span><?php echo dirs_kind_key_html(); // escaped inside // phpcs:ignore ?></div>
 				<div class="ds-lmap" data-ds-lmap>
 					<p class="ds-map-ph">Map of <?php echo esc_html( dirs_count_noun( $c['total'] ) ); ?> loads here.</p>
 				</div>

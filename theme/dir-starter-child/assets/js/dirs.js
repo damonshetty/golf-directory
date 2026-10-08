@@ -85,9 +85,10 @@
 				var n = c.getChildCount(), col = n < 40 ? '#f2b632' : ( n < 100 ? '#ff9a6b' : '#ff6b4a' ), s = n < 40 ? 34 : ( n < 100 ? 42 : 50 );
 				return L.divIcon( { html: '<div class="ds-clu" style="width:' + s + 'px;height:' + s + 'px;background:' + col + '">' + n + '</div>', className: '', iconSize: [ s, s ] } );
 			} } );
-			var dot = L.divIcon( { html: '<div class="ds-dot"></div>', className: '', iconSize: [ 14, 14 ] } );
+			/* 0.3.0: p[ 6 ] = kind marker letter (g golf, r range, p par 3, f footgolf, c crazy golf) */
+			var dots = {}, dotFor = function ( k ) { k = /^[a-z]$/.test( k || '' ) ? k : ''; return dots[ k ] || ( dots[ k ] = L.divIcon( { html: '<div class="ds-dot' + ( k ? ' m-' + k : '' ) + '"></div>', className: '', iconSize: [ 14, 14 ] } ) ); };
 			data.forEach( function ( p ) {
-				group.addLayer( L.marker( [ p[ 0 ], p[ 1 ] ], { icon: dot, title: p[ 2 ], alt: p[ 2 ] } ).bindPopup( '<a href="' + esc( p[ 3 ] ) + '">' + esc( p[ 2 ] ) + '</a>' + ( p[ 4 ] ? '<br>' + esc( p[ 4 ] ) : '' ) ) );
+				group.addLayer( L.marker( [ p[ 0 ], p[ 1 ] ], { icon: dotFor( p[ 6 ] ), title: p[ 2 ], alt: p[ 2 ] } ).bindPopup( '<a href="' + esc( p[ 3 ] ) + '">' + esc( p[ 2 ] ) + '</a>' + ( p[ 4 ] ? '<br>' + esc( p[ 4 ] ) : '' ) ) );
 			} );
 			map.addLayer( group );
 			map.fitBounds( group.getBounds(), { padding: [ 16, 16 ] } );

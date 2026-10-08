@@ -47,6 +47,14 @@ if ( in_array( 'delete', $args, true ) ) {
 		$wpdb->delete( $wpdb->prefix . 'geodir_post_neighbourhood', array( 'hood_location_id' => $l['location_id'] ) );
 		echo "Removed location {$l['location_id']} {$l['city']}, {$l['region']}, {$l['country']}\n";
 	}
+	// 0.3.0: Location Manager's per-place category count cache (filled by page views during the tests): reset the counts
+	// (LM's own reset, recomputed on the next view) and drop rows for places that no longer have a location row.
+	$tm = $wpdb->prefix . 'geodir_term_meta';
+	if ( $wpdb->get_var( "SHOW TABLES LIKE '$tm'" ) === $tm ) {
+		$wpdb->query( "UPDATE $tm SET term_count = '', review_count = ''" );
+		$tmn = (int) $wpdb->query( "DELETE m FROM $tm m WHERE NOT EXISTS ( SELECT 1 FROM $lt l WHERE l.country_slug = m.country_slug AND ( m.location_type = 'country' OR l.region_slug = m.region_slug ) AND ( m.location_type <> 'city' OR l.city_slug = m.location_name ) )" );
+		echo "Location count cache reset ($tmn unused rows removed).\n";
+	}
 	$seo = $wpdb->prefix . 'geodir_location_seo';
 	$wpdb->query( "DELETE s FROM $seo s WHERE NOT EXISTS ( SELECT 1 FROM $lt l WHERE l.country_slug = s.country_slug AND ( s.region_slug = '' OR l.region_slug = s.region_slug ) AND ( s.city_slug = '' OR l.city_slug = s.city_slug ) )" );
 	$flush();
@@ -120,6 +128,9 @@ foreach ( $rows as $r ) {
 		continue;
 	}
 	wp_set_object_terms( $id, array( $c ), $pt . 'category' );
+	if ( function_exists( 'dirs_kinds_sync' ) ) {
+		dirs_kinds_sync( $id ); // 0.3.0: venue kinds from the facts (golf; range bays -> driving range; footgolf -> footgolf)
+	}
 	echo "OK  $id $name\n";
 }
 $flush();

@@ -82,7 +82,7 @@ function dirs_is_closed( $r ) {
 }
 
 function dirs_flush_cache() {
-	foreach ( array( 'dirs_home_data_v1', 'dirs_map_points_v1', 'dirs_club_groups_v1', 'dirs_club_sidx_v1', 'dirs_sidx_sig', 'dirs_cols', 'dirs_sp_popular', 'dirs_closed_ids' ) as $k ) {
+	foreach ( array( 'dirs_home_data_v1', 'dirs_map_points_v1', 'dirs_home_data_v2', 'dirs_map_points_v2', 'dirs_club_groups_v1', 'dirs_club_sidx_v1', 'dirs_sidx_sig', 'dirs_cols', 'dirs_sp_popular', 'dirs_closed_ids' ) as $k ) {
 		delete_transient( $k );
 	}
 }
@@ -116,7 +116,7 @@ function dirs_count_args( $args ) {
 }
 
 function dirs_home_data() {
-	$cached = get_transient( 'dirs_home_data_v1' );
+	$cached = get_transient( 'dirs_home_data_v2' );
 	if ( is_array( $cached ) ) {
 		return $cached;
 	}
@@ -134,6 +134,10 @@ function dirs_home_data() {
 	$d['types'] = array();
 	foreach ( dirs_types() as $k => $t ) {
 		$d['types'][ $k ] = dirs_count_args( array( 'type' => $k ) );
+	}
+	$d['kinds'] = array(); // 0.3.0: venue kinds (a multi-activity venue counts under each of its kinds)
+	foreach ( array_keys( dirs_kind_term_ids() ) as $k ) {
+		$d['kinds'][ $k ] = dirs_count_args( array( 'kind' => $k ) );
 	}
 	$cty = dirs_col( 'county' ) ? 'county' : 'region';
 	$d['counties'] = $wpdb->get_results( "SELECT d.$cty AS name, COUNT(*) AS n FROM $J WHERE d.$cty <> '' GROUP BY d.$cty ORDER BY n DESC, d.$cty ASC LIMIT 12", ARRAY_A ); // phpcs:ignore
@@ -164,24 +168,28 @@ function dirs_home_data() {
 	}
 	$d['recent']  = $recent;
 	$d['nations'] = dirs_country_counts();
-	set_transient( 'dirs_home_data_v1', $d, 12 * HOUR_IN_SECONDS );
+	set_transient( 'dirs_home_data_v2', $d, 12 * HOUR_IN_SECONDS );
 	return $d;
 }
 
-/** Map points: [lat, lon, title, url, town, post ID] for every published listing with coordinates. */
+/**
+ * Map points: [lat, lon, title, url, town, post ID, kind marker] for every published listing with coordinates.
+ * 0.3.0: the marker is the main kind's config 'marker' letter (g golf, r range, p par 3, f footgolf, c crazy golf).
+ */
+function dirs_map_point( $r ) {
+	$pk = dirs_primary_kind( $r );
+	return array( round( (float) $r['latitude'], 5 ), round( (float) $r['longitude'], 5 ), html_entity_decode( $r['post_title'], ENT_QUOTES ), get_permalink( $r['ID'] ), (string) $r['city'], (int) $r['ID'], (string) ( dirs_kind( $pk )['marker'] ?? '' ) );
+}
 function dirs_map_points() {
-	$cached = get_transient( 'dirs_map_points_v1' );
+	$cached = get_transient( 'dirs_map_points_v2' );
 	if ( is_array( $cached ) ) {
 		return $cached;
 	}
 	global $wpdb;
 	$J    = dirs_join();
-	$rows = $wpdb->get_results( "SELECT p.ID, p.post_title, d.latitude, d.longitude, d.city FROM $J WHERE d.latitude <> '' AND d.longitude <> ''", ARRAY_A ); // phpcs:ignore
-	$out  = array();
-	foreach ( (array) $rows as $r ) {
-		$out[] = array( round( (float) $r['latitude'], 5 ), round( (float) $r['longitude'], 5 ), html_entity_decode( $r['post_title'], ENT_QUOTES ), get_permalink( $r['ID'] ), (string) $r['city'], (int) $r['ID'] );
-	}
-	set_transient( 'dirs_map_points_v1', $out, 12 * HOUR_IN_SECONDS );
+	$rows = $wpdb->get_results( "SELECT p.ID, p.post_title, d.latitude, d.longitude, d.city, d.post_category, d.default_category FROM $J WHERE d.latitude <> '' AND d.longitude <> ''", ARRAY_A ); // phpcs:ignore
+	$out  = array_map( 'dirs_map_point', (array) $rows );
+	set_transient( 'dirs_map_points_v2', $out, 12 * HOUR_IN_SECONDS );
 	return $out;
 }
 
@@ -220,12 +228,8 @@ function dirs_map_points_filtered( $req ) {
 		return dirs_map_points();
 	}
 	global $wpdb;
-	$rows = $wpdb->get_results( 'SELECT p.ID, p.post_title, d.latitude, d.longitude, d.city FROM ' . dirs_join() . " WHERE d.latitude <> '' AND d.longitude <> ''" . dirs_filter_sql( $f, 'd' ) . $extra, ARRAY_A ); // phpcs:ignore
-	$out  = array();
-	foreach ( (array) $rows as $r ) {
-		$out[] = array( round( (float) $r['latitude'], 5 ), round( (float) $r['longitude'], 5 ), html_entity_decode( $r['post_title'], ENT_QUOTES ), get_permalink( $r['ID'] ), (string) $r['city'], (int) $r['ID'] );
-	}
-	return $out;
+	$rows = $wpdb->get_results( 'SELECT p.ID, p.post_title, d.latitude, d.longitude, d.city, d.post_category, d.default_category FROM ' . dirs_join() . " WHERE d.latitude <> '' AND d.longitude <> ''" . dirs_filter_sql( $f, 'd' ) . $extra, ARRAY_A ); // phpcs:ignore
+	return array_map( 'dirs_map_point', (array) $rows );
 }
 
 /** "Show N courses" in the filter panel: same rules as the results page, without a keyword. */
@@ -349,6 +353,9 @@ function dirs_links() {
 	foreach ( dirs_types() as $k => $t ) {
 		$l[ 'type_' . $k ] = dirs_places_url( array( 'type' => $k ) );
 	}
+	foreach ( array_keys( dirs_kind_term_ids() ) as $k ) {
+		$l[ 'kind_' . $k ] = dirs_kind_url( $k );
+	}
 	return $l;
 }
 
@@ -398,13 +405,24 @@ function dirs_type_key( $r ) {
 	}
 	return '';
 }
-/** Type label for a listing ("Links"), '' when it has none. */
+/**
+ * Type label for a listing ("Links"), '' when it has none. 0.3.0: a listing whose main kind is not golf shows that kind
+ * ("Driving range", "Crazy / mini golf") instead.
+ */
 function dirs_vtype( $r ) {
+	$pk = dirs_primary_kind( $r );
+	if ( '' !== $pk && 'golf' !== $pk ) {
+		return (string) dirs_kind( $pk )['chip'];
+	}
 	$k = dirs_type_key( $r );
 	return '' !== $k ? (string) dirs_types()[ $k ][0] : '';
 }
-/** array( icon name, css class ) for a listing card. */
+/** array( icon name, css class ) for a listing card (0.3.0: the main kind's icon when it is not golf). */
 function dirs_type_icon( $r ) {
+	$pk = dirs_primary_kind( $r );
+	if ( '' !== $pk && 'golf' !== $pk ) {
+		return array( (string) ( dirs_kind( $pk )['icon'] ?? 'pin' ), 'ti-k-' . $pk );
+	}
 	$k = dirs_type_key( $r );
 	return '' !== $k ? array( (string) ( dirs_types()[ $k ][3] ?? 'pin' ), 'ti-' . $k ) : array( 'pin', 'ti-none' );
 }
@@ -421,11 +439,23 @@ function dirs_book( $r ) {
 function dirs_price_cols() {
 	return array_values( array_filter( (array) dirs_cfg( 'prices.headline', array() ), 'dirs_col' ) );
 }
-/** SQL for the lowest headline price on table alias $t (999999 when none). Shared by the price filters and the sort. */
-function dirs_price_min_sql( $t ) {
-	$m   = array();
-	$max = (float) dirs_cfg( 'prices.max_sane', 100000 );
-	foreach ( dirs_price_cols() as $k ) {
+/**
+ * SQL for the lowest headline price on table alias $t (999999 when none). Shared by the price filters and the sort.
+ * 0.3.0: on a page about kinds without golf ($kinds, default this page's), their own "from" columns (plus the green fee
+ * for a kind with golf_fallback: par 3 courses priced as green fees).
+ */
+function dirs_price_min_sql( $t, $kinds = null ) {
+	$m    = array();
+	$max  = (float) dirs_cfg( 'prices.max_sane', 100000 );
+	$cols = dirs_price_cols();
+	$kinds = null === $kinds ? dirs_ctx_kinds() : (array) $kinds;
+	if ( $kinds && ! in_array( 'golf', $kinds, true ) ) {
+		list( $kc, $golf ) = dirs_kind_price_cols( $kinds );
+		if ( $kc ) {
+			$cols = $golf ? array_merge( $kc, $cols ) : $kc;
+		}
+	}
+	foreach ( $cols as $k ) {
 		$m[] = "IF({$t}.{$k} REGEXP '^[0-9]+([.][0-9]+)?$' AND {$t}.{$k} > 0 AND {$t}.{$k} <= {$max}, {$t}.{$k} + 0, 999999)";
 	}
 	if ( ! $m ) {
@@ -452,16 +482,46 @@ function dirs_price_label( $k ) {
 	}
 	return '';
 }
+/**
+ * 0.3.0: the headline "from" price of a row for a page about $kinds (null = this page's kinds):
+ * the cheapest price of one of the page's kinds, else the golf green fee, else the first kind price (config rank).
+ * array( value, label ("Green fee from" / "From"), note (which fee / what it buys) ) or null.
+ */
+function dirs_from_price( $r, $kinds = null ) {
+	$kinds = null === $kinds ? dirs_ctx_kinds() : (array) $kinds;
+	$kp    = dirs_kind_prices( $r );
+	$kl    = (string) dirs_cfg( 'prices.kind_from_label', 'From' );
+	$note  = function ( $p ) use ( $kp ) {
+		return count( $kp ) > 1 ? trim( strtolower( (string) dirs_kind( $p[0] )['chip'] ) . ( '' !== $p[3] ? ', ' . $p[3] : '' ) ) : $p[3];
+	};
+	$best = null;
+	foreach ( $kp as $p ) {
+		if ( in_array( $p[0], $kinds, true ) && ( ! $best || $p[4] < $best[4] ) ) {
+			$best = $p;
+		}
+	}
+	if ( $best ) {
+		return array( $best[4], $kl, $note( $best ) );
+	}
+	$m = dirs_min_price( $r );
+	if ( $m ) {
+		return array( $m[0], (string) dirs_cfg( 'prices.from_label', 'From' ), $m[1] );
+	}
+	usort( $kp, function ( $a, $b ) {
+		return (int) ( dirs_kind( $a[0] )['rank'] ?? 99 ) <=> (int) ( dirs_kind( $b[0] )['rank'] ?? 99 );
+	} );
+	return $kp ? array( $kp[0][4], $kl, $note( $kp[0] ) ) : null;
+}
 /** Card / compare price rows: array( label, html ). One neutral line when nothing is stored. */
 function dirs_price_rows( $r ) {
 	if ( isset( $r['post_content'] ) && dirs_is_closed( $r ) ) {
 		return array(); // 0.1.2: no "Green fee from" on a closed course (the red Closed chip says why)
 	}
-	$m = dirs_min_price( $r );
+	$m = dirs_from_price( $r );
 	if ( $m ) {
-		return array( array( (string) dirs_cfg( 'prices.from_label', 'From' ), esc_html( dirs_money( $m[0] ) ) . ( '' !== $m[1] ? ' <small>(' . esc_html( $m[1] ) . ')</small>' : '' ) ) );
+		return array( array( $m[1], esc_html( dirs_money( $m[0] ) ) . ( '' !== $m[2] ? ' <small>(' . esc_html( $m[2] ) . ')</small>' : '' ) ) );
 	}
-	return array( array( 'Prices', esc_html( (string) dirs_cfg( 'copy.no_price', 'see website' ) ) ) );
+	return array( array( 'Prices', esc_html( (string) dirs_cfg( dirs_is_golf( $r ) ? 'copy.no_price' : 'copy.no_price_other', 'see website' ) ) ) );
 }
 /** Venue page price table: group heading => list of array( label, "£45" ). Empty groups left out. */
 function dirs_venue_prices( $r ) {
@@ -477,6 +537,10 @@ function dirs_venue_prices( $r ) {
 	// 0.2.0: per-course "from" prices at a multi-course venue (config prices.subunit_field, "Course | 95 | season").
 	foreach ( dirs_course_fees( $r ) as $cf ) {
 		$out[ (string) dirs_cfg( 'prices.subunit_group', 'By course' ) ][] = array( $cf[0] . ( '' !== $cf[2] ? ' (' . $cf[2] . ')' : '' ), $cf[1] );
+	}
+	// 0.3.0: driving range / par 3 / footgolf / crazy golf "from" prices with what they buy ("£6 (50 balls)").
+	foreach ( dirs_kind_prices( $r ) as $p ) {
+		$out[ (string) dirs_cfg( 'prices.kind_group', 'Activity prices (from)' ) ][] = array( $p[1], $p[2] . ( '' !== $p[3] ? ' (' . $p[3] . ')' : '' ) );
 	}
 	return $out;
 }

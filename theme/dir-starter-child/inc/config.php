@@ -36,6 +36,9 @@ function dirs_cfg( $path, $default = null ) {
 function dirs_n( $k = 'many' ) {
 	$lk = strtolower( $k );
 	$w  = (string) dirs_cfg( 'nouns.' . $lk, 'one' === $lk ? 'listing' : 'listings' );
+	if ( isset( $GLOBALS['dirs_noun_over'][ $lk ] ) ) { // 0.3.0: kind pages ("driving ranges"), non-golf venues ("venue")
+		$w = (string) $GLOBALS['dirs_noun_over'][ $lk ];
+	}
 	return $k !== $lk ? dirs_ucfirst( $w ) : $w;
 }
 

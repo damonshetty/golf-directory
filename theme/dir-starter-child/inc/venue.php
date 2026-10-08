@@ -192,12 +192,12 @@ function dirs_venue_title_for( $r ) {
 	$head   = $name . ( '' !== $town && false === stripos( $name, $town ) ? ', ' . $town : '' );
 	$status = false;
 	$ci     = dirs_closure_info( $r );
-	$mp     = dirs_min_price( $r );
+	$mp     = dirs_from_price( $r, array() ); // 0.3.0: green fee, else the activity's "from" price
 	if ( $ci ) {
 		$fact   = $ci['chip'];
 		$status = true;
 	} elseif ( $mp ) {
-		$fact = dirs_cfg( 'prices.from_label', 'From' ) . ' ' . dirs_money( $mp[0] );
+		$fact = $mp[1] . ' ' . dirs_money( $mp[0] );
 	} elseif ( '' !== dirs_book( $r ) ) {
 		$fact = dirs_book( $r );
 	} else {
@@ -222,17 +222,22 @@ function dirs_venue_description() {
 	$name  = html_entity_decode( $r['title'], ENT_QUOTES );
 	$where = dirs_place_line( $r );
 	$kind  = implode( ', ', array_filter( array( dirs_vtype( $r ), lcfirst( dirs_book( $r ) ) ) ) );
+	$also  = array_diff( dirs_row_kinds( $r ), array( dirs_primary_kind( $r ) ) ); // 0.3.0: "also driving range, footgolf"
+	if ( $also ) {
+		$kind .= ( '' !== $kind ? '; also ' : 'Also ' ) . strtolower( implode( ', ', array_map( function ( $k ) { return (string) dirs_kind( $k )['chip']; }, $also ) ) );
+	}
 	$s     = $name . ( $where ? ', ' . $where : '' ) . ( $kind ? ': ' . $kind . '.' : '.' );
 	$ci    = dirs_closure_info( $r );
 	if ( $ci ) {
 		$s = $name . ( $where ? ', ' . $where : '' ) . ': ' . dirs_closure_lc( $ci['chip'] ) . '. Check the ' . dirs_n( 'one' ) . '’s website before you travel.';
 	}
-	$mp = dirs_min_price( $r );
+	$mp = dirs_from_price( $r, array() );
 	if ( $mp ) {
-		$s .= ' ' . dirs_cfg( 'prices.from_label', 'From' ) . ' ' . dirs_money( $mp[0] ) . ( '' !== $mp[1] ? ' (' . $mp[1] . ')' : '' ) . '.';
+		$s .= ' ' . $mp[1] . ' ' . dirs_money( $mp[0] ) . ( '' !== $mp[2] ? ' (' . $mp[2] . ')' : '' ) . '.';
 	}
+	$go = dirs_is_golf( $r ) ? array() : (array) dirs_cfg( 'venue.golf_only', array() );
 	foreach ( (array) dirs_cfg( 'venue.strip', array() ) as $f => $fmt ) {
-		if ( dirs_has( $r[ $f ] ?? '' ) ) {
+		if ( dirs_has( $r[ $f ] ?? '' ) && ! in_array( $f, $go, true ) ) {
 			$s .= ' ' . sprintf( $fmt, dirs_strip_val( $r[ $f ] ) ) . '.';
 		}
 	}
@@ -248,6 +253,10 @@ function dirs_venue_description() {
 
 function dirs_venue_crumbs( $r ) {
 	$c     = array( array( 'Home', home_url( '/' ) ), array( dirs_n( 'Many' ), dirs_places_url() ) );
+	$pk    = dirs_primary_kind( $r ); // 0.3.0: Home › Driving ranges › West Yorkshire › name
+	if ( '' !== $pk && 'golf' !== $pk && ! empty( dirs_kind_term_ids()[ $pk ] ) ) {
+		$c[1] = array( (string) dirs_kind( $pk )['label'], dirs_kind_url( $pk ) );
+	}
 	$first = array_values( dirs_countries() )[0] ?? '';
 	if ( dirs_has( $r['country'] ?? '' ) && $first !== $r['country'] ) {
 		$c[] = array( $r['country'], dirs_country_url( $r['country'] ) );
@@ -313,7 +322,7 @@ function dirs_venue_jsonld( $r ) {
 	$desc = trim( wp_strip_all_tags( (string) $r['post_content'] ) );
 	$ld   = array(
 		'@context' => 'https://schema.org',
-		'@type'    => (string) dirs_cfg( 'venue.jsonld_type', 'LocalBusiness' ),
+		'@type'    => (string) ( dirs_kind( dirs_primary_kind( $r ) )['schema'] ?? dirs_cfg( 'venue.jsonld_type', 'LocalBusiness' ) ),
 		'@id'      => $url . '#venue',
 		'name'     => html_entity_decode( $r['title'], ENT_QUOTES ),
 		'url'      => $url,
@@ -353,6 +362,9 @@ function dirs_venue_jsonld( $r ) {
 			$pr[] = (float) str_replace( array( ',', dirs_cfg( 'site.currency', '£' ) ), '', (string) $r[ $k ] );
 		}
 	}
+	foreach ( dirs_kind_prices( $r ) as $kp ) { // 0.3.0: driving range / crazy golf "from" prices
+		$pr[] = (float) $kp[4];
+	}
 	if ( $pr ) {
 		$lo               = dirs_money( min( $pr ) );
 		$hi               = dirs_money( max( $pr ) );
@@ -388,6 +400,10 @@ add_action( 'wp', function () {
 	remove_action( 'wp_head', array( 'GeoDir_Post_Data', 'schema' ), 10 );
 	add_filter( 'pre_get_document_title', 'dirs_venue_title', 2000 );
 	add_filter( 'body_class', function ( $cl ) { $cl[] = 'ds-venue-body'; return $cl; } );
+	$pk = dirs_primary_kind( dirs_venue_row() ); // 0.3.0: a driving range / crazy golf page says "venue", not "course"
+	if ( '' !== $pk && 'golf' !== $pk && 'course' !== ( dirs_kind( $pk )['one'] ?? '' ) ) {
+		dirs_noun_override( 'venue', 'venues' );
+	}
 	add_action( 'wp_head', function () {
 		$r = dirs_venue_row();
 		printf( '<meta name="description" content="%s">' . "\n", esc_attr( dirs_venue_description() ) );
@@ -493,12 +509,13 @@ function dirs_render_venue() {
 	$ci    = dirs_closure_info( $r );
 	$cfull = $ci && 'full' === $ci['scope'];
 	$strip = array();
-	$mp    = dirs_min_price( $r );
+	$mp    = dirs_from_price( $r, array() );
 	if ( $mp ) {
-		$strip[] = dirs_cfg( 'prices.from_label', 'From' ) . ' ' . dirs_money( $mp[0] );
+		$strip[] = $mp[1] . ' ' . dirs_money( $mp[0] ) . ( ( '' !== $mp[2] && $mp[1] !== (string) dirs_cfg( 'prices.from_label', 'From' ) ) ? ' (' . $mp[2] . ')' : '' );
 	}
+	$golf_only = dirs_is_golf( $r ) ? array() : (array) dirs_cfg( 'venue.golf_only', array() ); // 0.3.0
 	foreach ( (array) dirs_cfg( 'venue.strip', array() ) as $f => $fmt ) {
-		if ( dirs_has( $r[ $f ] ?? '' ) ) {
+		if ( dirs_has( $r[ $f ] ?? '' ) && ! in_array( $f, $golf_only, true ) ) {
 			$strip[] = sprintf( $fmt, dirs_strip_val( $r[ $f ] ) );
 		}
 	}
@@ -517,8 +534,15 @@ function dirs_render_venue() {
 	if ( dirs_vtype( $r ) ) {
 		$chips .= '<span class="ds-chip g">' . esc_html( dirs_vtype( $r ) ) . '</span>';
 	}
+	// 0.3.0: every other activity here ("Driving range", "Footgolf / adventure golf"), each linking to its kind's page.
+	foreach ( array_diff( dirs_row_kinds( $r ), array( dirs_primary_kind( $r ) ) ) as $k ) {
+		$chips .= '<a class="ds-chip k" href="' . esc_url( dirs_kind_url( $k ) ) . '">' . esc_html( (string) dirs_kind( $k )['chip'] ) . '</a>';
+	}
 	foreach ( (array) dirs_cfg( 'venue.chips', array() ) as $f => $map ) {
 		$v = trim( (string) ( $r[ $f ] ?? '' ) );
+		if ( in_array( $f, $golf_only, true ) ) {
+			continue;
+		}
 		if ( '' !== $v && isset( $map[ $v ] ) && ! $cfull ) {
 			$chips .= '<span class="ds-chip ' . esc_attr( $map[ $v ][1] ?? '' ) . '">' . esc_html( $map[ $v ][0] ) . '</span>';
 		}
@@ -558,7 +582,7 @@ function dirs_render_venue() {
 	$abouth = '';
 	if ( $about || $subs ) {
 		$su     = (array) dirs_cfg( 'nouns.subunit', array( 'part', 'parts' ) );
-		$abouth = '<section class="ds-box" aria-labelledby="ds-about-h"><h2 id="ds-about-h">' . dirs_icon( $ic ) . esc_html( (string) dirs_cfg( 'copy.about_heading', 'About' ) ) . '</h2>'
+		$abouth = '<section class="ds-box" aria-labelledby="ds-about-h"><h2 id="ds-about-h">' . dirs_icon( $ic ) . esc_html( dirs_is_golf( $r ) ? (string) dirs_cfg( 'copy.about_heading', 'About' ) : 'About this ' . dirs_n( 'one' ) ) . '</h2>'
 			. ( $about ? wpautop( esc_html( $about ) ) : '' )
 			. ( count( $subs ) > 1 ? '<h3 class="ds-sub3">' . esc_html( dirs_ucfirst( $su[1] ) ) . '</h3><ul class="ds-lakes">' . implode( '', array_map( function ( $l ) { return '<li>' . esc_html( $l ) . '</li>'; }, $subs ) ) . '</ul>' : '' )
 			. '</section>';
@@ -608,13 +632,13 @@ function dirs_render_venue() {
 			$ph .= '<tr><th scope="row">' . esc_html( $p[0] ) . '</th><td>' . esc_html( $p[1] ) . '</td></tr>';
 		}
 	}
-	$ph = '' !== $ph ? '<table class="ds-pt"><caption class="ds-sr">Prices</caption><tbody>' . $ph . '</tbody></table>' : '<p class="ds-np">' . esc_html( (string) dirs_cfg( 'copy.no_price', 'Prices: see website' ) ) . '</p>';
+	$ph = '' !== $ph ? '<table class="ds-pt"><caption class="ds-sr">Prices</caption><tbody>' . $ph . '</tbody></table>' : '<p class="ds-np">' . esc_html( (string) dirs_cfg( dirs_is_golf( $r ) ? 'copy.no_price' : 'copy.no_price_other', 'Prices: see website' ) ) . '</p>';
 	// Dated prices: "Green fees checked 8 October 2026 · 2026 summer rates" (config fields.prices_checked / price_season).
 	if ( dirs_venue_prices( $r ) ) {
 		$pc  = dirs_v( $r, 'prices_checked' );
 		$pcl = preg_match( '/^\d{4}-\d\d-\d\d$/', $pc ) ? wp_date( 'j F Y', strtotime( $pc . ' 12:00:00' ) ) : '';
 		$pss = dirs_v( $r, 'price_season' );
-		$pbits = array_filter( array( $pcl ? 'Green fees checked ' . $pcl : '', $pss ) );
+		$pbits = array_filter( array( $pcl ? ( dirs_kind_prices( $r ) ? 'Prices checked ' : 'Green fees checked ' ) . $pcl : '', $pss ) ); // 0.3.0: "Prices" once activity prices show
 		if ( $pbits ) {
 			$ph .= '<p class="ds-meta ds-pdate">' . esc_html( implode( ' · ', $pbits ) ) . '</p>';
 		}
@@ -629,7 +653,7 @@ function dirs_render_venue() {
 	}
 	$kl = '';
 	foreach ( (array) dirs_cfg( 'venue.facts', array() ) as $f => $x ) {
-		if ( dirs_has( $r[ $f ] ?? '' ) ) {
+		if ( dirs_has( $r[ $f ] ?? '' ) && ! in_array( $f, $golf_only, true ) ) { // 0.3.0: no par / dress code on a driving range
 			// array( label, icon[, format] ): with a format ('%s yards') the value is a short value, not a sentence
 			$fv  = trim( (string) $r[ $f ] );
 			$fv  = isset( $x[2] ) ? sprintf( $x[2], is_numeric( $fv ) ? number_format_i18n( (float) $fv ) : str_replace( ',', ', ', $fv ) ) : dirs_note_text( $fv );
@@ -713,7 +737,7 @@ function dirs_render_venue() {
 
 	/* reviews (GeoDirectory's own reviews + form, printed once) */
 	$rev = '';
-	if ( comments_open( $id ) || get_comments_number( $id ) ) {
+	if ( dirs_reviews_on() && ( comments_open( $id ) || get_comments_number( $id ) ) ) { // 0.3.0: off while undecided
 		$rv = do_shortcode( '[gd_single_reviews]' );
 		if ( trim( wp_strip_all_tags( $rv, true ) ) !== '' ) {
 			$rev = '<section class="ds-box ds-reviews" aria-labelledby="ds-rev-h"><h2 id="ds-rev-h">' . dirs_icon( 'rules' ) . 'Reviews</h2>' . $rv . '</section>';

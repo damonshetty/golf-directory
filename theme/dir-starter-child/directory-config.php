@@ -25,7 +25,7 @@ return array(
 	'site'    => array(
 		'name'          => 'UK Golf Directory',         // working name (no domain yet); used when Settings > General > Site title is empty
 		'short_name'    => 'UK Golf',            // web app manifest / favicon title
-		'tagline'       => 'Golf courses across the UK, checked against each club’s own website',
+		'tagline'       => 'Golf courses, driving ranges and crazy golf across the UK, checked against each venue’s own website',
 		'user_agent'    => 'DirectoryStarter/0.1',      // sent to Open-Meteo / postcodes.io (home URL is appended)
 		'currency'      => '£',
 		'country_code'  => 'GB',
@@ -55,15 +55,16 @@ return array(
 		'map_caption'        => 'Map of golf courses in %s',
 		'country_notes'      => array(),               // country => extra sentence on its location pages (permits, rules...)
 		'no_results'         => 'Nothing found. Try a different spelling or widen your filters.',
-		'home_lead'          => 'Green fees, visitor rules and facilities, from each club’s own website.',
-		'home_description'   => 'Find golf courses across the UK: green fees, visitors, handicap rules, driving ranges and buggy hire, checked against each club’s own website.',
+		'home_lead'          => 'Golf courses, driving ranges, pitch and putt, footgolf and crazy golf: prices and opening times from each venue’s own website.',
+		'home_description'   => 'Find golf across the UK: golf courses, driving ranges, par 3 and pitch and putt, footgolf and crazy golf, with green fees, prices, visitor rules and opening times checked against each venue’s own website.',
 		'search_placeholder' => 'Course, town or postcode',
-		'search_example'     => 'Try “links in Fife”, “cheap golf near Leeds” or a postcode',
+		'search_example'     => 'Try “links in Fife”, “driving range near Leeds”, “crazy golf Cornwall” or a postcode',
 		'add_listing'        => 'Add a course',
 		'add_intro'          => 'Tell us about a course that is missing. We check every detail against the club’s own website before it goes live.',
 		'about_heading'      => 'About this course',
 		'source_line'        => 'Details come from each club’s own website and are checked by hand. Always confirm prices and visitor times with the club before you travel.',
 		'no_price'           => 'See the club’s website for green fees', // 0.2.0: a pointer, not an "unknown" label (decision 8 Oct: unknowns hidden)
+		'no_price_other'     => 'See the venue’s website for prices',   // 0.3.0: the same pointer for ranges, pitch and putt, footgolf, crazy golf
 		'empty_area'         => 'No courses listed here yet.',
 		'hero_alt'           => '',                     // alt text for assets/img/hero.webp ('' = decorative)
 	),
@@ -92,15 +93,46 @@ return array(
 		'research'      => 'research_notes',      // admin only, never printed
 	),
 
+	/* ---------------------------------------------------------------- kinds (venue categories, 0.3.0) */
+	// What a visitor goes to play. Each kind is a GeoDirectory category (top level), so it has its own page
+	// (/places/category/driving-ranges/, also per place: /places/category/driving-ranges/england/west-yorkshire/leeds/).
+	// Decision 8 Oct 2026: a multi-activity venue is ONE listing tagged into every kind it offers (golf + range + footgolf);
+	// the courses of a golf club stay as course rows under the club (fields.subunits). Order here = order on the site.
+	//   label / slug / plural (headings: "Driving ranges in Leeds") / icon / chip (one listing) / one + many (counts on a
+	//   page of this kind only) / rank (main activity of a multi-activity venue, lowest first) / schema (schema.org type) /
+	//   marker (map pin colour key) / price + unit (from-price column and "what it buys" column; golf uses 'prices')
+	//   / golf_fallback (no own price: show the golf green fee instead) / sub (home tile line).
+	// A listing saved with none of these is a golf course. The yes/practice fields tag kinds on save
+	// (inc/kinds.php dirs_kinds_sync()): practice = range bays -> range, par3_course yes -> pitch, footgolf or
+	// adventure_golf yes -> footgolf. Nothing ever removes a kind on save.
+	'kinds'   => array(
+		'golf'     => array( 'label' => 'Golf courses', 'slug' => 'golf-courses', 'plural' => 'golf courses', 'icon' => 'flag', 'chip' => 'Golf course', 'one' => 'course', 'many' => 'courses', 'rank' => 1, 'schema' => 'GolfCourse', 'marker' => 'g', 'sub' => '9 and 18-hole courses' ),
+		'range'    => array( 'label' => 'Driving ranges', 'slug' => 'driving-ranges', 'plural' => 'driving ranges', 'icon' => 'range', 'chip' => 'Driving range', 'one' => 'driving range', 'many' => 'driving ranges', 'rank' => 3, 'schema' => 'SportsActivityLocation', 'marker' => 'r', 'price' => 'range_price_from', 'unit' => 'range_price_unit', 'sub' => 'Bays and practice ranges' ),
+		'pitch'    => array( 'label' => 'Par 3 / pitch and putt', 'slug' => 'par-3', 'plural' => 'par 3 and pitch and putt courses', 'icon' => 'putt', 'chip' => 'Par 3 / pitch and putt', 'one' => 'course', 'many' => 'courses', 'rank' => 2, 'schema' => 'GolfCourse', 'marker' => 'p', 'price' => 'pitch_price_from', 'unit' => 'pitch_price_unit', 'golf_fallback' => true, 'sub' => 'Short courses' ),
+		'footgolf' => array( 'label' => 'Footgolf / adventure golf', 'slug' => 'footgolf-adventure-golf', 'plural' => 'footgolf and adventure golf venues', 'icon' => 'football', 'chip' => 'Footgolf / adventure golf', 'one' => 'venue', 'many' => 'venues', 'rank' => 4, 'schema' => 'SportsActivityLocation', 'marker' => 'f', 'price' => 'footgolf_price_from', 'unit' => 'footgolf_price_unit', 'sub' => 'Football meets golf' ),
+		'crazy'    => array( 'label' => 'Crazy / mini golf', 'slug' => 'crazy-mini-golf', 'plural' => 'crazy golf and mini golf courses', 'icon' => 'windmill', 'chip' => 'Crazy / mini golf', 'one' => 'course', 'many' => 'courses', 'rank' => 5, 'schema' => 'SportsActivityLocation', 'marker' => 'c', 'price' => 'crazy_price_from', 'unit' => 'crazy_price_unit', 'sub' => 'Fun for all ages' ),
+	),
+	// Two or more kinds at once (sorted keys joined with ','): one heading phrase instead of "x and y".
+	// "adventure golf" is typed for both footgolf/adventure venues and crazy golf courses (see search.intent).
+	'kind_combos' => array(
+		'crazy,footgolf' => 'adventure golf, crazy golf and footgolf venues',
+	),
+	// Kind => yes/practice field values that tag it on save (dirs_kinds_sync()). field => values ('yes' for yes/no fields).
+	'kind_sync' => array(
+		'range'    => array( 'practice' => array( 'range_bays' ) ),
+		'pitch'    => array( 'par3_course' => array( 'yes' ) ),
+		'footgolf' => array( 'footgolf' => array( 'yes' ), 'adventure_golf' => array( 'yes' ) ),
+	),
+
 	/* ---------------------------------------------------------------- types (GeoDirectory categories) */
-	// URL key => array( label, category slug, plural phrase for headings, icon ). ?type=links or ?type=links,parkland
+	// Golf course types. URL key => array( label, category slug, plural phrase for headings, icon ). ?type=links or ?type=links,parkland
+	// 0.3.0: "Par 3 / pitch and putt" is a kind now (?type=pitch still works: it is read as ?kind=pitch).
 	'types'   => array(
 		'parkland'  => array( 'Parkland', 'parkland', 'parkland courses', 'tree' ),
 		'links'     => array( 'Links', 'links', 'links courses', 'wave' ),
 		'heathland' => array( 'Heathland', 'heathland', 'heathland courses', 'leaf' ),
 		'moorland'  => array( 'Moorland', 'moorland', 'moorland courses', 'hill' ),
 		'downland'  => array( 'Downland', 'downland', 'downland courses', 'hill' ),
-		'pitch'     => array( 'Par 3 / pitch and putt', 'par-3', 'par 3 and pitch and putt courses', 'flag' ),
 		'clifftop'  => array( 'Clifftop', 'clifftop', 'clifftop courses', 'wave' ),
 	),
 
@@ -128,6 +160,10 @@ return array(
 		'subunit_group' => 'By course (from)',
 		'from_label'  => 'Green fee from',
 		'sort_label'  => 'Cheapest green fee',
+		// 0.3.0: non-golf kinds (config kinds.*.price / unit): "From £6 (50 balls)" on cards, own group on the venue page.
+		'kind_group'      => 'Activity prices (from)',
+		'kind_from_label' => 'From',
+		'kind_sort_label' => 'Cheapest first',
 		'max_sane'    => 1000,                     // values above this are treated as typos and ignored
 	),
 
@@ -137,8 +173,11 @@ return array(
 	//   yes (option key = column, stored 'yes'), price_band (headline min between [min, max]), price_max, booking.
 	// 'qual' is the heading phrase ("golf courses with a driving range"); options can carry their own qual.
 	// 'indexable' => true lets a page with ONLY this one filter (plus a place) be indexed; everything else is noindex.
+	// 0.3.0: 'kinds' => list of kind keys the filter applies to. On a page of other kinds only (a crazy golf page) the
+	// filter is not offered (an active value still applies and shows as a removable chip). No 'kinds' = every kind.
 	'filters' => array(
-		'type'     => array( 'label' => 'Course type', 'ui' => 'checks', 'rule' => 'category', 'indexable' => true ),
+		'kind'     => array( 'label' => 'What to play', 'ui' => 'checks', 'rule' => 'category', 'set' => 'kinds', 'indexable' => true ),
+		'type'     => array( 'label' => 'Course type', 'ui' => 'checks', 'rule' => 'category', 'indexable' => true, 'kinds' => array( 'golf' ) ),
 		'access'   => array(
 			'label' => 'Visitors', 'ui' => 'select', 'rule' => 'in', 'field' => 'access_type', 'any' => 'Any',
 			'options' => array(
@@ -146,11 +185,13 @@ return array(
 				'payplay' => array( 'Pay and play', array( 'pay_and_play' ), 'with pay and play' ),
 			),
 			'indexable' => true,
+			'kinds'     => array( 'golf', 'pitch' ),
 		),
 		'holes'    => array(
 			'label' => 'Holes', 'ui' => 'select', 'rule' => 'findinset', 'field' => 'holes', 'any' => 'Any',
 			'options' => array( '9' => array( '9 holes', null, 'with 9 holes' ), '18' => array( '18 holes', null, 'with 18 holes' ) ),
 			'indexable' => true,
+			'kinds'     => array( 'golf', 'pitch', 'footgolf', 'crazy' ),
 		),
 		'fee'      => array(
 			'label' => 'Green fee', 'ui' => 'select', 'rule' => 'price_band', 'any' => 'Any price',
@@ -160,9 +201,10 @@ return array(
 				'60-100'=> array( '£60 to £100', array( 60.01, 100 ), 'with green fees of £60 to £100' ),
 				'100p'  => array( 'Over £100', array( 100.01, 99999 ), 'with green fees over £100' ),
 			),
+			'kinds' => array( 'golf' ),
 		),
-		'nocert'   => array( 'label' => 'No handicap certificate needed', 'ui' => 'toggle', 'rule' => 'in', 'field' => 'handicap_certificate', 'values' => array( 'not_required' ), 'qual' => 'with no handicap certificate needed', 'chip' => 'No handicap certificate' ),
-		'twilight' => array( 'label' => 'Twilight rates', 'ui' => 'toggle', 'rule' => 'nonempty', 'field' => 'green_fee_twilight', 'qual' => 'with twilight rates', 'chip' => 'Twilight rates' ),
+		'nocert'   => array( 'label' => 'No handicap certificate needed', 'ui' => 'toggle', 'rule' => 'in', 'field' => 'handicap_certificate', 'values' => array( 'not_required' ), 'qual' => 'with no handicap certificate needed', 'chip' => 'No handicap certificate', 'kinds' => array( 'golf' ) ),
+		'twilight' => array( 'label' => 'Twilight rates', 'ui' => 'toggle', 'rule' => 'nonempty', 'field' => 'green_fee_twilight', 'qual' => 'with twilight rates', 'chip' => 'Twilight rates', 'kinds' => array( 'golf' ) ),
 		'book'     => array( 'label' => 'Book online', 'ui' => 'toggle', 'rule' => 'booking', 'qual' => 'you can book online', 'chip' => 'Book online' ),
 		'fac'      => array(
 			'label' => 'Facilities', 'ui' => 'checks', 'rule' => 'yes',
@@ -184,6 +226,7 @@ return array(
 				'simulators'    => array( 'Golf simulators', null, 'golf simulators' ),
 			),
 			'indexable' => true,
+			'kinds'     => array( 'golf', 'pitch', 'range' ),
 		),
 	),
 
@@ -261,6 +304,9 @@ return array(
 				'short_game'      => 'Short-game area',
 			),
 		),
+		// 0.3.0: golf-only fields (Key facts, strip, chips, Compare): shown only when the listing is a golf course (kind
+		// 'golf'), never on a range / pitch and putt / footgolf / crazy golf listing.
+		'golf_only'     => array( 'par', 'yardage', 'handicap_limit', 'handicap_certificate', 'dress_code', 'visitor_times' ),
 		'rules_heading' => 'Visitor rules',
 		// 0.2.0 (decision 8 Oct 2026, skill rule 10): unknown facts are simply hidden. No "not published yet" / "not yet
 		// listed" line. Set true only to bring back the old list of missing fields (not recommended).
@@ -348,8 +394,69 @@ return array(
 			'heathland'        => array( 'type', 'heathland' ),
 			'moorland'         => array( 'type', 'moorland' ),
 			'downland'         => array( 'type', 'downland' ),
-			'par 3'            => array( 'type', 'pitch' ),
-			'pitch and putt'   => array( 'type', 'pitch' ),
+			// 0.3.0: venue kinds (?kind=), with the usual spellings and slips (dirs_fz_norm: "&" = "and", "-" = space)
+			'golf course'      => array( 'kind', 'golf' ),
+			'golf courses'     => array( 'kind', 'golf' ),
+			'par 3'            => array( 'kind', 'pitch' ),
+			'par 3s'           => array( 'kind', 'pitch' ),
+			'par3'             => array( 'kind', 'pitch' ),
+			'par three'        => array( 'kind', 'pitch' ),
+			'pitch and putt'   => array( 'kind', 'pitch' ),
+			'pitch n putt'     => array( 'kind', 'pitch' ),
+			'pitch an putt'    => array( 'kind', 'pitch' ),
+			'pitch putt'       => array( 'kind', 'pitch' ),
+			'pitchnputt'       => array( 'kind', 'pitch' ),
+			'pitch and put'    => array( 'kind', 'pitch' ),
+			'pitch n put'      => array( 'kind', 'pitch' ),
+			'pich and putt'    => array( 'kind', 'pitch' ),
+			'pitch and putts'  => array( 'kind', 'pitch' ),
+			'par 3 course'     => array( 'kind', 'pitch' ),
+			'par 3 courses'    => array( 'kind', 'pitch' ),
+			'driving range'    => array( 'kind', 'range' ),
+			'driving ranges'   => array( 'kind', 'range' ),
+			'range'            => array( 'kind', 'range' ),
+			'ranges'           => array( 'kind', 'range' ),
+			'golf range'       => array( 'kind', 'range' ),
+			'golf ranges'      => array( 'kind', 'range' ),
+			'golf driving range' => array( 'kind', 'range' ),
+			'practice range'   => array( 'kind', 'range' ),
+			'drivingrange'     => array( 'kind', 'range' ),
+			'drving range'     => array( 'kind', 'range' ),
+			'drivng range'     => array( 'kind', 'range' ),
+			'drivin range'     => array( 'kind', 'range' ),
+			'driveing range'   => array( 'kind', 'range' ),
+			'driving rang'     => array( 'kind', 'range' ),
+			'driving renge'    => array( 'kind', 'range' ),
+			'golf driving ranges' => array( 'kind', 'range' ),
+			'driving rage'     => array( 'kind', 'range' ),
+			'driving rnage'    => array( 'kind', 'range' ),
+			'driving ragne'    => array( 'kind', 'range' ),
+			'diving range'     => array( 'kind', 'range' ),
+			'footgolf'         => array( 'kind', 'footgolf' ),
+			'foot golf'        => array( 'kind', 'footgolf' ),
+			'football golf'    => array( 'kind', 'footgolf' ),
+			'footgolf course'  => array( 'kind', 'footgolf' ),
+			'footgof'          => array( 'kind', 'footgolf' ),
+			'fotgolf'          => array( 'kind', 'footgolf' ),
+			'foot gold'        => array( 'kind', 'footgolf' ),
+			'adventure golf'   => array( 'kind', 'footgolf,crazy' ), // both kinds (see kind_combos)
+			'adventure gold'   => array( 'kind', 'footgolf,crazy' ),
+			'adventure mini golf' => array( 'kind', 'footgolf,crazy' ),
+			'crazy golf'       => array( 'kind', 'crazy' ),
+			'crazygolf'        => array( 'kind', 'crazy' ),
+			'crazy gold'       => array( 'kind', 'crazy' ),
+			'crazy golfs'      => array( 'kind', 'crazy' ),
+			'crazey golf'      => array( 'kind', 'crazy' ),
+			'crazy glof'       => array( 'kind', 'crazy' ),
+			'mini golf'        => array( 'kind', 'crazy' ),
+			'minigolf'         => array( 'kind', 'crazy' ),
+			'mini gold'        => array( 'kind', 'crazy' ),
+			'mini glof'        => array( 'kind', 'crazy' ),
+			'miniature golf'   => array( 'kind', 'crazy' ),
+			'minature golf'    => array( 'kind', 'crazy' ),
+			'miniture golf'    => array( 'kind', 'crazy' ),
+			'putt putt'        => array( 'kind', 'crazy' ),
+			'putting course'   => array( 'kind', 'crazy' ),
 			'pay and play'     => array( 'access', 'payplay' ),
 			'visitors'         => array( 'access', 'welcome' ),
 			'9 hole'           => array( 'holes', '9' ),
@@ -359,17 +466,10 @@ return array(
 			'cheap'            => array( 'fee', 'u30' ),
 			'no handicap'      => array( 'nocert', 'yes' ),
 			'twilight'         => array( 'twilight', 'yes' ),
-			'driving range'    => array( 'fac', 'driving_range' ),
-			'range'            => array( 'fac', 'driving_range' ),
 			'buggy'            => array( 'fac', 'buggy_hire' ),
 			'buggies'          => array( 'fac', 'buggy_hire' ),
 			'lessons'          => array( 'fac', 'lessons' ),
 			'clifftop'         => array( 'type', 'clifftop' ),
-			'footgolf'         => array( 'fac', 'footgolf' ),
-			'foot golf'        => array( 'fac', 'footgolf' ),
-			'adventure golf'   => array( 'fac', 'adventure_golf' ),
-			'crazy golf'       => array( 'fac', 'adventure_golf' ),
-			'mini golf'        => array( 'fac', 'adventure_golf' ),
 			'simulator'        => array( 'fac', 'simulators' ),
 			// 0.1.1: more of the ways people type the same filters (carp 1.5.50 intent coverage, golf words)
 			'visitors welcome' => array( 'access', 'welcome' ),
@@ -398,7 +498,6 @@ return array(
 			'book online'      => array( 'book', 'yes' ),
 			'online booking'   => array( 'book', 'yes' ),
 			'booking online'   => array( 'book', 'yes' ),
-			'driving ranges'   => array( 'fac', 'driving_range' ),
 			'buggy hire'       => array( 'fac', 'buggy_hire' ),
 			'club hire'        => array( 'fac', 'club_hire' ),
 			'hire clubs'       => array( 'fac', 'club_hire' ),
@@ -415,7 +514,6 @@ return array(
 			'accommodation'    => array( 'fac', 'accommodation' ),
 			'places to stay'   => array( 'fac', 'accommodation' ),
 			'stay and play'    => array( 'fac', 'accommodation' ),
-			'par 3 course'     => array( 'fac', 'par3_course' ),
 			'academy course'   => array( 'fac', 'par3_course' ),
 			'simulators'       => array( 'fac', 'simulators' ),
 			'golf simulator'   => array( 'fac', 'simulators' ),
@@ -426,7 +524,7 @@ return array(
 		// Words dropped from a typed search after the intent is read ("golf courses near me").
 		'filler'    => array( 'golf', 'golfing', 'course', 'courses', 'club', 'clubs', 'gc', 'in', 'at', 'the', 'a', 'and', 'with', 'for', 'best', 'top', 'uk', 'venue', 'venues', 'spots', 'spot', 'united kingdom', 'britain', 'great britain', 'where to play', 'play', 'round of golf' ),
 		// Extra words the typo corrector knows (besides listing names and places).
-		'vocab'     => array( 'golf', 'links', 'parkland', 'heathland', 'moorland', 'downland', 'twilight', 'buggy', 'range', 'handicap', 'visitors', 'clifftop', 'footgolf', 'adventure', 'simulator' ),
+		'vocab'     => array( 'golf', 'links', 'parkland', 'heathland', 'moorland', 'downland', 'twilight', 'buggy', 'range', 'handicap', 'visitors', 'clifftop', 'footgolf', 'adventure', 'simulator', 'driving', 'pitch', 'putt', 'crazy', 'mini', 'minigolf' ),
 		// Generic words in sub-unit names that must not match on their own ("Old Course" should not match every "Course").
 		'subunit_generic' => array( 'course', 'old', 'new', 'east', 'west', 'north', 'south', 'championship', 'academy', 'the', 'nine', 'holes' ),
 		// Quick chips under the search box: array( label, query args )
@@ -434,8 +532,8 @@ return array(
 			array( 'Visitors welcome', array( 'access' => 'welcome' ) ),
 			array( 'Under £30', array( 'fee' => 'u30' ) ),
 			array( 'Links', array( 'type' => 'links' ) ),
-			array( 'Driving range', array( 'fac' => array( 'driving_range' ) ) ),
-			array( 'Pay and play', array( 'access' => 'payplay' ) ),
+			array( 'Driving ranges', array( 'kind' => array( 'range' ) ) ),
+			array( 'Crazy golf', array( 'kind' => array( 'crazy' ) ) ),
 		),
 	),
 
@@ -451,13 +549,22 @@ return array(
 			array( 'Visitors welcome', 'Turn up or book a tee time', array( 'access' => 'welcome' ), 'flag' ),
 			array( 'Links courses', 'Seaside golf', array( 'type' => 'links' ), 'wave' ),
 			array( 'Under £30', 'Green fees under £30', array( 'fee' => 'u30' ), 'pound' ),
-			array( 'Driving ranges', 'Practise before you play', array( 'fac' => array( 'driving_range' ) ), 'target' ),
 		),
+		// 0.3.0: the venue kinds get their own row of tiles above these ("What do you want to play?", config 'kinds').
+		'kinds_heading' => 'What do you want to play?',
+		'kinds_sub'     => 'Live counts: a venue with several activities is counted under each one',
 		// Stats line: array( label, query args ); the first is always the total.
 		'stats' => array(
-			array( 'with a driving range', array( 'fac' => array( 'driving_range' ) ) ),
+			array( 'driving ranges', array( 'kind' => array( 'range' ) ) ),
 			array( 'that welcome visitors', array( 'access' => 'welcome' ) ),
 		),
+	),
+
+	/* ---------------------------------------------------------------- reviews */
+	// 0.3.0 (Damon, 8 Oct 2026): reviews, ratings and visitor comments are UNDECIDED and must not be on the site.
+	// false = no review form, no stars, comments closed everywhere (inc/reviews.php + scripts/setup/reviews-off.php).
+	'reviews' => array(
+		'enabled' => false,
 	),
 
 	/* ---------------------------------------------------------------- seo */

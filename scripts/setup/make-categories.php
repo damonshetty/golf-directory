@@ -2,7 +2,7 @@
 /**
  * Create GeoDirectory place categories from a CSV (slug,name,description). Idempotent.
  *   sudo -u www-data wp --path=$WP_PATH eval-file scripts/setup/make-categories.php setup/categories-golf.csv
- * The slugs must match 'types' in the theme's directory-config.php.
+ * The slugs must match 'types' or 'kinds' (venue categories, 0.3.0) in the theme's directory-config.php.
  */
 $file = $args[0] ?? '';
 if ( ! is_readable( $file ) ) {

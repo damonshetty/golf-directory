@@ -13,6 +13,8 @@ CSV columns (header row required):
   expect_first     optional text the FIRST result card must contain (ranking checks)
   reject_text may also be "Card name>>text": that text must not be on the card of that listing (e.g. "Old Harlech>>Green fee from")
   url              optional path + query to fetch instead of a /search/ query (filter pages: /places/?access=payplay)
+  expect_page      optional raw-HTML / JSON text that must appear anywhere in the response (class names, JSON); " && "
+  reject_page      optional raw-HTML text that must NOT appear anywhere in the response (e.g. "commentform"); " && "
   notes            free text, ignored
 Optional columns may be left out of the CSV entirely.
 Exit code 1 when any row fails, so it can gate a change. Reads the count from <p id="ds-count"> (the theme's
@@ -102,6 +104,13 @@ def main():
                     good = False; why.append('unexpected on card: ' + rt)
             elif rt.lower() in rplain:
                 good = False; why.append('unexpected: ' + rt)
+        lb = b.lower()  # 0.3.0: whole-response checks (markup, JSON), case-insensitive
+        for ep in [x.strip() for x in (r.get('expect_page') or '').split('&&') if x.strip()]:
+            if ep.lower() not in lb:
+                good = False; why.append('page missing: ' + ep)
+        for rp in [x.strip() for x in (r.get('reject_page') or '').split('&&') if x.strip()]:
+            if rp.lower() in lb:
+                good = False; why.append('page has: ' + rp)
         ef = (r.get('expect_first') or '').strip()
         if ef and not (cards and ef.lower() in cards[0]):
             good = False; why.append('first: ' + (cards[0][:50] if cards else 'none'))

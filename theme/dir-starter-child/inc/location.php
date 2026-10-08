@@ -196,6 +196,43 @@ function dirs_location_category_counts( $loc, $ids ) {
 }
 
 /**
+ * 0.3.0: the place's tiles in two rows: what there is to play ("Driving ranges in Leeds: 3 driving ranges"), then the
+ * golf course types (parkland, links...). Each tile opens the category page for this place.
+ */
+function dirs_location_types_html( $cats, $label ) {
+	$kt = array();
+	$tt = array();
+	foreach ( $cats as $c ) {
+		$k = dirs_term_kind( $c['term'] );
+		$x = '' !== $k ? dirs_kind( $k ) : null;
+		$n = (int) $c['count'];
+		$tile = sprintf(
+			'<a class="ds-loctype%s" href="%s">%s<span class="ds-loctype-n">%s</span><span class="ds-loctype-m">in %s</span><span class="ds-loctype-c">%s</span></a>',
+			$x ? ' kd ti-k-' . esc_attr( $k ) : '',
+			esc_url( $c['url'] ),
+			$x ? '<span class="ds-loctype-i" aria-hidden="true">' . dirs_icon( (string) $x['icon'] ) . '</span>' : '',
+			esc_html( html_entity_decode( $c['term']->name, ENT_QUOTES ) ),
+			esc_html( $label ),
+			esc_html( $x ? number_format_i18n( $n ) . ' ' . ( 1 === $n ? $x['one'] : $x['many'] ) : dirs_venues( $n ) ) // 1.5.45: "7 courses"
+		);
+		if ( $x ) {
+			$kt[ (int) ( $x['rank'] ?? 99 ) * 1000 + count( $kt ) ] = $tile;
+		} else {
+			$tt[] = $tile;
+		}
+	}
+	ksort( $kt );
+	$h = '';
+	if ( $kt ) {
+		$h .= '<section class="ds-loc-types ds-loc-kinds" aria-labelledby="ds-loc-kinds-h"><h2 id="ds-loc-kinds-h">What’s here in ' . esc_html( $label ) . '</h2><div class="ds-loctypes">' . implode( '', $kt ) . '</div></section>';
+	}
+	if ( $tt ) {
+		$h .= '<section class="ds-loc-types" aria-labelledby="ds-loc-types-h"><h2 id="ds-loc-types-h">' . esc_html( $kt ? 'Golf course types in ' : 'Browse by type in ' ) . esc_html( $label ) . '</h2><div class="ds-loctypes">' . implode( '', $tt ) . '</div></section>';
+	}
+	return $h;
+}
+
+/**
  * Counties (LM regions) with published venue counts, for the country hub.
  *
  * @return array<int,array{name:string,count:int,url:string}>
@@ -503,21 +540,7 @@ function dirs_render_location() {
 		esc_url( $loc['places_url'] )
 	);
 
-	$cat_html = '';
-	if ( $cats ) {
-		$tiles = '';
-		foreach ( $cats as $c ) {
-			$name = html_entity_decode( $c['term']->name, ENT_QUOTES );
-			$tiles .= sprintf(
-				'<a class="ds-loctype" href="%s"><span class="ds-loctype-n">%s</span><span class="ds-loctype-m">in %s</span><span class="ds-loctype-c">%s</span></a>',
-				esc_url( $c['url'] ),
-				esc_html( $name ),
-				esc_html( $loc['label'] ),
-				esc_html( dirs_venues( $c['count'] ) ) // 1.5.45: "7 venues", as on the England hub
-			);
-		}
-		$cat_html = '<section class="ds-loc-types" aria-labelledby="ds-loc-types-h"><h2 id="ds-loc-types-h">Browse by type in ' . esc_html( $loc['label'] ) . '</h2><div class="ds-loctypes">' . $tiles . '</div></section>';
-	}
+	$cat_html = dirs_location_types_html( $cats, $loc['label'] ); // 0.3.0: kinds first, then course types
 
 	$pq = array();
 	if ( 'city' === $loc['type'] ) {
@@ -600,20 +623,7 @@ function dirs_render_location_country( $loc ) {
 		);
 	}
 
-	$cat_html = '';
-	if ( $cats ) {
-		$tiles = '';
-		foreach ( $cats as $c ) {
-			$tiles .= sprintf(
-				'<a class="ds-loctype" href="%s"><span class="ds-loctype-n">%s</span><span class="ds-loctype-m">in %s</span><span class="ds-loctype-c">%s</span></a>',
-				esc_url( $c['url'] ),
-				esc_html( html_entity_decode( $c['term']->name, ENT_QUOTES ) ),
-				esc_html( $loc['country'] ),
-				esc_html( dirs_venues( $c['count'] ) ) // 1.5.45 (REVIEW-1544 NICE-3): "868 venues"
-			);
-		}
-		$cat_html = '<section class="ds-loc-types" aria-labelledby="ds-loc-types-h"><h2 id="ds-loc-types-h">Browse by type in ' . esc_html( $loc['country'] ) . '</h2><div class="ds-loctypes">' . $tiles . '</div></section>';
-	}
+	$cat_html = dirs_location_types_html( $cats, $loc['country'] ); // 0.3.0: kinds first, then course types
 
 	$mapdata = array(
 		'ids'    => $ids,

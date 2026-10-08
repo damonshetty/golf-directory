@@ -1,0 +1,43 @@
+query,near,expect,expect_text,reject_text,expect_title,expect_first,url,notes,expect_page,reject_page
+driving range,,9,Leeds Driving Range Centre && Harrogate Golf Centre,Newquay Crazy Golf,Driving ranges,,,0.3.0: kind phrase -> driving ranges only,,
+driving ranges,,9,Cardiff Bay Driving Range,,Driving ranges,,,0.3.0: plural,,
+driving range near Leeds,,>=3,Leeds Driving Range Centre && Kirkstall,Cardiff Bay && Sevenoaks,Driving ranges near Leeds,,,0.3.0: kind + town,,
+driving range,Leeds,>=3,Leeds Driving Range Centre,Cardiff Bay,Driving ranges near Leeds,,,0.3.0: kind + separate near box,,
+drving range,,9,Leeds Driving Range Centre,,Driving ranges,,,0.3.0: misspelling,,
+driving rnage,,9,Glasgow Golf Range,,Driving ranges,,,0.3.0: misspelling,,
+golf range Cardiff,,>=1,Cardiff Bay Driving Range,Newquay,Driving ranges in Cardiff,,,0.3.0: synonym + town,,
+crazy golf Cornwall,,2,Newquay Crazy Golf && Falmouth Mini Golf,Skegness Crazy Golf,Cornwall,,,0.3.0: kind + county; closed venue hidden,,
+crazey golf,,2,Newquay Crazy Golf,Skegness,Crazy golf,,,0.3.0: misspelling,,
+mini golf,,2,Falmouth Mini Golf,,Crazy golf,,,0.3.0: same kind as crazy golf,,
+minigolf,,2,Falmouth Mini Golf,,Crazy golf,,,0.3.0: one word,,
+pitch and putt,,4,Roundhay Pitch and Putt && Belfast Pitch and Putt && Kirkstall,Leeds Driving Range Centre,Par 3,,,0.3.0: kind phrase,,
+pitch & putt,,4,Roundhay Pitch and Putt,,Par 3,,,0.3.0: ampersand,,
+pich and putt,,4,Roundhay Pitch and Putt,,Par 3,,,0.3.0: misspelling,,
+pitch and putt Belfast,,1,Belfast Pitch and Putt,Roundhay,Belfast,,,0.3.0: kind + city,,
+par 3,,4,Kirkstall && Foyle,,Par 3,,,0.3.0: par 3 is the pitch kind,,
+footgolf,,5,St Ives Adventure Golf && Kent Footgolf Park && Harrogate Golf Centre,Newquay Crazy Golf,Footgolf,,,0.3.0: kind phrase,,
+foot golf,,5,Kent Footgolf Park,,Footgolf,,,0.3.0: two words,,
+fotgolf,,5,Kent Footgolf Park,,Footgolf,,,0.3.0: misspelling,,
+adventure golf,,7,St Ives Adventure Golf && Newquay Crazy Golf,Leeds Driving Range Centre,golf,,,0.3.0: adventure golf -> footgolf + crazy golf kinds,,
+golf courses near Leeds,,>=1,Aireborough,Leeds Driving Range Centre && Roundhay Pitch,near Leeds,,,0.3.0: golf courses kind excludes range-only and pitch-only venues,,
+Leeds,,>=2,Aireborough && Kirkstall,Sevenoaks,near Leeds,,,0.3.0: plain town still finds all kinds,,
+Driving ranges page,,9,Leeds Driving Range Centre && Glasgow Golf Range && View course › && View driving range ›,Newquay Crazy Golf,Driving ranges: 9 driving ranges,,/places/category/driving-ranges/,0.3.0: kind term page; golf-only filters hidden,ti-k-range,name="nocert" && name="holes"
+Driving ranges in Leeds,,3,Leeds Driving Range Centre && Kirkstall && Aireborough,Harrogate,Driving ranges in Leeds,,/places/category/driving-ranges/england/west-yorkshire/leeds/,0.3.0: kind + city page,,
+Crazy golf Cornwall page,,2,Newquay Crazy Golf && Falmouth Mini Golf,Skegness,Cornwall,,/places/category/crazy-mini-golf/england/cornwall/,0.3.0: kind + county page,,
+Crazy golf page,,2,Newquay Crazy Golf,Skegness Crazy Golf,Crazy golf,,/places/category/crazy-mini-golf/,0.3.0: closed venue not listed,,
+Footgolf page,,5,Kent Footgolf Park,,Footgolf,,/places/category/footgolf-adventure-golf/,0.3.0,,
+Par 3 page,,4,Roundhay Pitch and Putt,,Par 3,,/places/category/par-3/,0.3.0: existing par-3 type is now the pitch and putt kind,,
+Golf courses page,,20,Aireborough && Harrogate Golf Centre,Leeds Driving Range Centre && Newquay Crazy Golf,Golf courses,,/places/category/golf-courses/,0.3.0,,
+kind combo filter,,7,Kent Footgolf Park && Falmouth Mini Golf,Leeds Driving Range Centre,,,/places/?kind=footgolf%2Ccrazy,0.3.0: two kinds ticked,,
+kind filter in search,,9,Leeds Driving Range Centre,Newquay,,,/search/?geodir_search=1&stype=gd_place&s=&kind=range,0.3.0: kind filter on search,,
+Home kinds tiles,,,What do you want to play? && Driving ranges && Crazy golf,,,,/,0.3.0: home kind tiles with counts,ti-k-range && ti-k-crazy && /places/category/driving-ranges/,
+Leeds location tiles,,,What’s here in Leeds && Driving ranges in Leeds,,,,/location/england/west-yorkshire/leeds/,0.3.0: location kind tiles,/places/category/driving-ranges/england/west-yorkshire/leeds/,
+Leeds DR page,,,From £6 && 50 balls && Prices checked && Driving ranges,,Leeds Driving Range Centre,,/places/leeds-driving-range-centre-test/,0.3.0: non-golf venue: price from + unit; golf-only facts hidden,SportsActivityLocation,Dress code && No football shirts && Par 30 && Green fees checked && Maximum handicap && ds-chip y"">Handicap certificate needed
+Roundhay P&P page,,,£5 && Par 54,,Roundhay Pitch and Putt,,/places/roundhay-pitch-and-putt-test/,0.3.0: pitch and putt keeps par,,Green fees checked
+Harrogate page,,,Dress code && Par 70 && Activity prices && Driving ranges && Footgolf,,Harrogate Golf Centre,,/places/harrogate-golf-centre-test/,0.3.0: multi-activity venue: golf facts + activity prices,,
+Newquay page,,,From £7.50 && Crazy golf,,Newquay Crazy Golf,,/places/newquay-crazy-golf-test/,0.3.0,,Dress code && Green fees checked
+Falmouth page no price,,,Falmouth Mini Golf,,Falmouth Mini Golf,,/places/falmouth-mini-golf-test/,0.3.0: no price -> no made-up price,,From £
+Map points markers,,,,,,,/wp-json/dirs/v1/points,0.3.0: marker kind letter in map points,"r""] && ""c""] && ""f""] && ""p""]",
+Reviews off golf page,,,Aireborough,,Aireborough,,/places/aireborough-parkland-golf-club-test/,0.3.0: reviews/ratings/comments off (undecided),,Leave a review && comment-form && commentform && ds-reviews && gd-rating && wp-comments-post && Write a review && rating-stars && fa-star && aggregateRating && reviewCount
+Reviews off range page,,,Leeds Driving Range Centre,,Leeds Driving Range Centre,,/places/leeds-driving-range-centre-test/,0.3.0: reviews off,,Leave a review && comment-form && commentform && ds-reviews && gd-rating && wp-comments-post && Write a review && rating-stars && fa-star && aggregateRating && reviewCount
+Reviews off crazy page,,,Newquay Crazy Golf,,Newquay Crazy Golf,,/places/newquay-crazy-golf-test/,0.3.0: reviews off,,Leave a review && comment-form && commentform && ds-reviews && gd-rating && wp-comments-post && Write a review && rating-stars && fa-star && aggregateRating && reviewCount
