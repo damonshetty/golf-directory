@@ -2,6 +2,7 @@
 /**
  * Design directions (branding mock-ups, 8 Oct 2026). Switchable "skins" that never change the default look.
  *
+ *   ?design=aplus  A+ = A with B's booking button and two-column fee table (approved by Carp Directory, 8 Oct 2026)
  *   ?design=a   Clubhouse Editorial  (Fraunces + Inter, deep course green on paper, brass accent)
  *   ?design=b   Scorecard            (system fonts only, ink and signal green, flag-yellow highlights)
  *   ?design=c   Links Contour        (Manrope, links green and sea blue on sand, contour-map motif)
@@ -30,6 +31,19 @@ function dirs_design_defs() {
 			'copy'  => array(
 				'home_h1'            => 'Where to play golf in the UK',
 				'home_lead'          => 'Green fees, visitor rules and tee-time links for golf courses, driving ranges and crazy golf across the UK, taken from each club’s own website and dated.',
+				'search_placeholder' => 'Town, postcode or club',
+				'search_example'     => 'Try “links in Fife”, “pay and play near Leeds” or a postcode',
+			),
+		),
+		'aplus' => array(
+			'label' => 'Clubhouse Editorial+',
+			'fonts' => array( 'fraunces-500-700.woff2', 'inter-400-750.woff2' ),
+			'theme' => '#14432f',
+			'name'  => 'Golf Gazetteer',
+			'mark'  => 'a',
+			'copy'  => array(
+				'home_h1'            => 'Where to play golf in the UK',
+				'home_lead'          => 'Green fees, visitor rules and booking links for golf courses, driving ranges and crazy golf across the UK, taken from each club’s own website and dated.',
 				'search_placeholder' => 'Town, postcode or club',
 				'search_example'     => 'Try “links in Fife”, “pay and play near Leeds” or a postcode',
 			),
@@ -179,7 +193,7 @@ add_action( 'template_redirect', function () {
 		if ( false === strpos( (string) $html, 'ds-' ) ) {
 			return $html;
 		}
-		$logo = '/assets/img/brand/' . $k . '-mark.svg';
+		$logo = '/assets/img/brand/' . ( dirs_design_defs()[ $k ]['mark'] ?? $k ) . '-mark.svg';
 		if ( is_readable( DIRS_DIR . $logo ) ) {
 			$html = str_replace( DIRS_URI . '/assets/img/logo.svg', DIRS_URI . $logo, $html );
 		}
@@ -189,7 +203,7 @@ add_action( 'template_redirect', function () {
 				array( 'From the club’s own website', 'Every fee, visitor rule and link is read on the venue’s official site, never copied from other directories.' ),
 				array( 'Dated, so you know it’s current', 'Each listing shows when we last checked it, and prices carry their season.' ),
 				array( 'Visitor rules up front', 'Handicap, dress code and visitor times on the course page, where the club publishes them.' ),
-				array( 'Book with the club', 'Tee-time buttons go straight to the club’s own booking page.' ),
+				array( 'Book with the club', 'A “Book a tee time” button only where the club publishes its own booking link and we have checked it. Otherwise, the club’s contact details.' ),
 			);
 			$li = '';
 			foreach ( $items as $i => $x ) {
@@ -209,6 +223,8 @@ add_action( 'template_redirect', function () {
 				. '<p class="ds-meta">Not live data. Check the forecast before you travel.</p></section>';
 			$html = preg_replace( '#(<aside class="ds-vside"[^>]*>.*?)(</aside>)#s', '$1' . $ph . '$2', $html, 1 );
 		}
-		return $html;
+		return dirs_design_round2( $html );
 	} );
 } );
+
+require_once __DIR__ . '/design-review.php'; // round 2 (Carp Directory review, 8 Oct 2026): header, fee notes, booking fallback, fonts

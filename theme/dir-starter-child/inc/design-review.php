@@ -1,0 +1,139 @@
+<?php
+/**
+ * Design directions, round 2 (Carp Directory review, 8 Oct 2026). Loaded by inc/design.php; runs ONLY when a design
+ * skin is active (dirs_design() !== ''), on the finished HTML, so the default look and the data are untouched.
+ *
+ *  1. Booking: "Book a tee time" comes only from dirs_booking_button() (allowlist + exact URL + host rule, inc/booking.php).
+ *     Where there is no checked link, the first action is "Contact the club" (jumps to the contact box), then Website.
+ *  2. Every "Green fee from £X" says what it covers: "From £30 · weekday, 18 holes, 2026 summer rates". When the stored
+ *     figure does not say (the researched green_fee_from), it says the season and links to the fee table instead.
+ *  3. No Sign in / Register / Add a course in the skins (accounts and submissions undecided). Save and Compare stay:
+ *     they are kept in this browser only (localStorage), no account.
+ *  5. Fonts: the base theme's Nunito / Baloo 2 preloads (and the default hero image preload) are dropped on skin pages,
+ *     which use their own fonts (preloaded by inc/design.php) with metric-matched fallbacks (assets/css/design-*.css).
+ */
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * What a headline price covers, from the stored note and the row: array( text, known ). $note is the label the theme
+ * printed ("18 holes, weekday", "9 holes", "Visitor green fee, from", "driving range, 60 balls"...).
+ */
+function dirs_design_fee_cover( $r, $note ) {
+	$note  = trim( html_entity_decode( (string) $note, ENT_QUOTES ), " ()\t\n" );
+	$map   = array(
+		'18 holes, weekday' => 'weekday, 18 holes',
+		'18 holes, weekend' => 'weekend, 18 holes',
+		'9 holes'           => '9 holes',
+	);
+	$golf  = in_array( $note, array_merge( array_keys( $map ), array( 'Visitor green fee, from', '' ) ), true );
+	$cover = $map[ $note ] ?? '';
+	if ( 'Visitor green fee, from' === $note || '' === $note ) {
+		// The researched figure is "the cheapest current-season public visitor green fee": it does not record the day or
+		// holes. An optional column green_fee_from_covers ("weekday, 18 holes") is used when a site adds it.
+		$cover = function_exists( 'dirs_col' ) && dirs_col( 'green_fee_from_covers' ) ? trim( (string) ( $r['green_fee_from_covers'] ?? '' ) ) : '';
+	} elseif ( ! $golf ) {
+		$cover = $note; // activity prices already say what they buy ("60 balls", "adult, 18 holes")
+	}
+	$season = trim( (string) preg_replace( '/\s*\([^)]*\)/', '', (string) ( $r['price_season'] ?? '' ) ) );
+	$pc     = (string) ( $r['prices_checked'] ?? '' );
+	$year   = preg_match( '/^(\d{4})-\d\d-\d\d$/', $pc, $m ) ? $m[1] : '';
+	if ( '' === $season && '' !== $year ) {
+		$season = 'checked ' . wp_date( 'M Y', strtotime( $pc . ' 12:00:00' ) );
+	} elseif ( '' !== $season && '' !== $year && ! preg_match( '/\b(19|20)\d\d\b/', $season ) ) {
+		$season .= ' ' . $year;
+	}
+	$text = implode( ', ', array_filter( array( $cover, $season ) ) );
+	return array( $text, '' !== $cover );
+}
+
+/** "£30 <small>(9 holes)</small>" (card) -> "£30 <small class="dz-fc">· 9 holes, 2026 summer rates</small>". */
+function dirs_design_fee_dd( $dd, $r ) {
+	if ( ! $r || ! preg_match( '#^\s*(£[\d.,]+)\s*(?:<small>(.*?)</small>)?\s*$#s', $dd, $m ) ) {
+		return $dd;
+	}
+	list( $txt, $known ) = dirs_design_fee_cover( $r, $m[2] ?? '' );
+	if ( ! $known ) {
+		$txt = implode( ' · ', array_filter( array( $txt, 'fee table on the listing' ) ) );
+	}
+	return $m[1] . ( '' !== $txt ? ' <small class="dz-fc">· ' . esc_html( $txt ) . '</small>' : '' );
+}
+
+/** Listing ID from a listing permalink (/places/<slug>/): GeoDirectory permalinks are not resolved by url_to_postid(). */
+function dirs_design_url_id( $url ) {
+	$path = trim( (string) wp_parse_url( html_entity_decode( (string) $url ), PHP_URL_PATH ), '/' );
+	$slug = sanitize_title( basename( $path ) );
+	if ( '' === $slug ) {
+		return 0;
+	}
+	$p = get_page_by_path( $slug, OBJECT, function_exists( 'dirs_post_type' ) ? dirs_post_type() : 'gd_place' );
+	return $p ? (int) $p->ID : (int) url_to_postid( $url );
+}
+
+function dirs_design_round2( $html ) {
+	if ( '' === dirs_design() ) {
+		return $html;
+	}
+	/* 3. header and footer: no Sign in / Register / Your account / Add a course in the mock-ups */
+	$html = preg_replace( '#<div class="ds-acts">.*?</div>#s', '', $html, 1 );
+	$html = preg_replace( '#<li><a class="ds-pill[^"]*" href="[^"]*(?:sign-in|register|wp-login\.php|/account/|action=logout)[^"]*"[^>]*>.*?</a></li>#s', '', $html );
+	$html = preg_replace( '#<a class="ds-btn-gold" href="[^"]*add-listing[^"]*">.*?</a>#s', '', $html );
+	$html = preg_replace( '#<a href="[^"]*add-listing[^"]*">[^<]*</a>#', '', $html );
+
+	/* 5. fonts: drop the base theme's preloads that a skin never uses */
+	$html = preg_replace( '#<link rel="preload" href="[^"]*/assets/fonts/(?:nunito-400-900|baloo2-800)\.woff2"[^>]*>\s*#', '', $html );
+	$html = preg_replace( '#<link rel="preload" as="image" href="[^"]*/assets/img/hero\.webp"[^>]*>\s*#', '', $html );
+
+	/* 2. what the "from" price covers: result rows (data-id) and home cards (link) */
+	$html = preg_replace_callback(
+		'#(<li class="ds-row"[^>]*data-id="(\d+)"(?:(?!<li class="ds-row").)*?<dt>(?:Green fee from|From)</dt><dd>)(.*?)(</dd>)#s',
+		function ( $m ) {
+			return $m[1] . dirs_design_fee_dd( $m[3], dirs_venue_row( (int) $m[2] ) ) . $m[4];
+		},
+		$html
+	);
+	$html = preg_replace_callback(
+		'#(<a class="ds-card" href="([^"]+)">(?:(?!<a class="ds-card").)*?<dt>(?:Green fee from|From)</dt><dd>)(.*?)(</dd>)#s',
+		function ( $m ) {
+			$id = dirs_design_url_id( $m[2] );
+			return $m[1] . ( $id ? dirs_design_fee_dd( $m[3], dirs_venue_row( $id ) ) : $m[3] ) . $m[4];
+		},
+		$html
+	);
+	// compare page: one column per ?v= listing (same order); left alone if the counts do not line up
+	if ( isset( $_GET['v'] ) && preg_match( '#<tr><th scope="row">Green fee from</th>(.*?)</tr>#s', $html, $cm ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		$ids = array_values( array_filter( array_map( 'absint', explode( ',', sanitize_text_field( wp_unslash( $_GET['v'] ) ) ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		$ids = array_values( array_filter( $ids, function ( $i ) { return (bool) dirs_venue_row( $i ); } ) );
+		if ( preg_match_all( '#<td>(.*?)</td>#s', $cm[1], $tds ) && count( $tds[1] ) === count( $ids ) ) {
+			$cells = '';
+			foreach ( $tds[1] as $i => $td ) {
+				$cells .= '<td>' . ( false !== strpos( $td, '£' ) ? dirs_design_fee_dd( $td, dirs_venue_row( $ids[ $i ] ) ) : $td ) . '</td>';
+			}
+			$html = str_replace( $cm[0], '<tr><th scope="row">Green fee from</th>' . $cells . '</tr>', $html );
+		}
+	}
+	if ( false !== strpos( $html, '<aside class="ds-vside"' ) && is_singular() ) {
+		$r  = dirs_venue_row( get_queried_object_id() );
+		$mp = $r ? dirs_from_price( $r, array() ) : null;
+		if ( $mp ) {
+			list( $txt, $known ) = dirs_design_fee_cover( $r, $mp[2] );
+			$add = $known ? esc_html( $txt ) : implode( ' · ', array_filter( array( esc_html( $txt ), '<a href="#ds-kf-h">see fee table</a>' ) ) );
+			// venue strip: "Green fee from £95" -> "From £95 · 2026 season · see fee table"
+			$html = preg_replace( '#(<p class="ds-strip"><span>)(?:Green fee from|From) (£[\d.,]+)(?: \([^)<]*\))?(</span>)#', '$1From $2 <small class="dz-fc">· ' . $add . '</small>$3', $html, 1 );
+		}
+		// the one-line summary: its "green fee from £X" links to the fee table (text unchanged)
+		$html = preg_replace( '#(<p class="ds-summary">[^<]*?)((?:green fee|prices) from £[\d.,]+)#i', '$1<a class="dz-feel" href="#ds-kf-h">$2</a>', $html, 1 );
+
+		/* 1. no checked booking link: "Contact the club" first (never a booking-style button), Website next */
+		if ( false === strpos( $html, 'ds-btn-book' ) && false !== strpos( $html, 'id="ds-ct-h"' ) ) {
+			$who  = false !== strpos( $html, 'Visitor green fees' ) || ( $r && function_exists( 'dirs_is_golf' ) && dirs_is_golf( $r ) ) ? 'club' : 'venue';
+			$btn  = '<a class="ds-btn ds-btn-contact" href="#ds-ct-h">' . ( function_exists( 'dirs_icon' ) ? dirs_icon( 'phone' ) : '' ) . 'Contact the ' . $who . '</a>';
+			$html = preg_replace( '#<div class="ds-vacts">#', '<div class="ds-vacts">' . $btn, $html, 1 );
+			// phones hide .ds-vacts (bottom bar instead): same button where a checked booking button would sit
+			$html = preg_replace( '#(<div class="ds-vtools">)#', '<div class="ds-vbookm dz-contactm">' . $btn . '</div>$1', $html, 1 );
+			// the own-site prices link is not a checked booking link: do not call that box "booking"
+			$html = str_replace( 'Prices and booking</h2>', 'Prices</h2>', $html );
+			$html = str_replace( 'Prices and booking on the', 'Prices on the', $html );
+		}
+	}
+	return $html;
+}

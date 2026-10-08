@@ -4,20 +4,45 @@
 **For:** Carp Directory to review before it goes to Damon. **This is not legal advice.** A trademark attorney or a manual UK IPO search should confirm the final pick.
 **Companion doc:** `design-directions.md` (look and feel, logos, benchmark).
 
-## Headline
-- **The current working name "UK Golf Directory" clashes.** ukgolfdirectory.co.uk is a live rival site ("UK Golf Directory – Find Courses Near You", registered Aug 2025), and ukgolfdirectory.com is registered. Don't launch under it.
-- Of Carp's three suggestions:
-  - **Golf Course Finder** is taken by an active UK rival (golfcoursefinder.uk). "Golf Course Finder" is also the title of golfcoursenearme.co.uk.
-  - **UK Golf Courses** has the .co.uk, .uk and .com all registered.
-  - **Everything Golf** can only get .uk, and it collides with several existing businesses.
-- **Recommendation: "Visitor Golf"**, or **"Golf Gazetteer"** if Damon prefers a more distinctive and more brandable name. Both have .co.uk, .uk and .golf free; Golf Gazetteer has .com free as well.
+## Headline (updated 8 Oct 2026 after Carp Directory's review)
+
+> **Before any choice: a manual UK IPO trademark search is still needed** (https://trademarks.ipo.gov.uk/ipo-tmtext; it sits behind a captcha, so I didn't run it). TMview, which carries UK IPO, EUIPO and WIPO data, found no marks for either name below. **Nothing has been bought, registered, reserved or contacted.** Domain status is from registry RDAP on 8 Oct 2026 and can change at any time.
+
+**The current working name "UK Golf Directory" can't be used.** ukgolfdirectory.co.uk is a live rival site, and the .com is registered.
+
+### The top two, side by side
+
+| | **Golf Gazetteer** | **Visitor Golf** |
+|---|---|---|
+| Domains (.co.uk / .uk / .com / .golf) | **all four free** | .co.uk, .uk and .golf free; **.com taken** (registered 1999, no site responds) |
+| Character | distinctive, ownable, "a reference book for golf"; fits the dated, sourced-from-the-club approach | plain and descriptive: says exactly who it's for |
+| Spelling and typing | **harder**: "gazetteer" is often misspelt (gazeteer, gazetter) and is long to type on a phone | easy to say, spell and type |
+| Search | **less search-friendly**: nobody searches "gazetteer"; the brand has to earn its traffic | **search-friendly**: matches what people type ("visitor golf", "golf for visitors") |
+| Trademark | **stronger**: a distinctive name is easier to protect | **weaker**: descriptive names are harder to register and defend, so others can use similar wording |
+| Risks | people may not get the meaning at first; needs a clear strapline | someone else holds the .com; easy for a rival to copy the wording |
+| TMview (GB, EU, WIPO) | no hits | no hits |
+
+**In short:** Golf Gazetteer is the better *brand* (domains complete, more protectable). Visitor Golf is the better *signpost* (clear, easy to find), but you'd own less of it. Either works with the approved design (A+). The mock-ups show Golf Gazetteer in A/A+ and Visitor Golf in C.
+
+### Everything Golf (family name)
+**Everything Golf** would sit alongside **Everything Carp** as a family of sites. However:
+- **only everythinggolf.uk is free.** The .co.uk was registered in 2017 (no site), the .com is parked, and the .golf was registered in Nov 2025;
+- **the name is already in use** by several existing golf businesses, so it would be hard to stand out or protect.
+
+It's possible only with the .uk, and it's the riskiest of the three.
+
+### Carp's other suggestions
+- **Golf Course Finder** is taken by an active UK rival (golfcoursefinder.uk).
+- **UK Golf Courses** has the .co.uk, .uk and .com all registered.
+
+**Next step, if Damon wants one of these:** run the manual UK IPO search (and ideally get a trademark attorney's view on the descriptive-name risk for Visitor Golf). Then Damon decides and buys. Registering the free domains together on the same day reduces the risk of losing them. That's a spend decision for Damon only.
 
 ## Ranked shortlist
 
 | # | Name | .co.uk | .uk | .com | .golf | Trademark (TMview: GB, EU, WIPO) | Verdict |
 |---|---|---|---|---|---|---|---|
-| 1 | **Visitor Golf** | free | free | registered 1999 (Swedish NS, no site responds) | free | no hits | Recommended |
-| 2 | **Golf Gazetteer** | free | free | free | free | no hits | Strong alternative |
+| 1 | **Visitor Golf** | free | free | registered 1999 (Swedish NS, no site responds) | free | no hits | Top two (plain) |
+| 2 | **Golf Gazetteer** | free | free | free | free | no hits | Top two (distinctive) |
 | 3 | **UK Golf Map** | free | free | free | free | only "Sustainable Golf Map" (GB, class 42) | Good, plain |
 | 4 | **Green Fee Finder** | free | free | free | free | "Greenfee" marks exist (see below) | Possible, some risk |
 | 5 | **Everything Golf** (Carp) | registered 2017 (no site) | **free** | parked (GoDaddy lander) | registered Nov 2025 | no hits | Only with .uk; crowded name |

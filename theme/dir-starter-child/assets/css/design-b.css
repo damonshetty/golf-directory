@@ -230,6 +230,19 @@ body.ds-design,body.ds-design.home{background:var(--dz-bg)}
  .ds-design .ds-foot{margin-top:56px}
 }
 
+body.ds-design :is(button,input,select,textarea,option,summary,.ds-tbtn,.ds-tbtn *,.ds-svdn,.ds-cbar,.ds-cbar *,.ds-sharepop,.ds-sharepop *,.ds-toast,.leaflet-container,.leaflet-container *,.ds-pin,.ds-clu,.ds-cmb,.ds-qchip,.ds-qchip *,.ds-tog *){font-family:var(--dz-body)}
+body.ds-design .ds-cmf h2{font-family:var(--dz-display)}
+
+/* "From £30 · weekday, 18 holes, 2026": what the headline price covers (inc/design.php adds the text) */
+.ds-design .dz-fc{font-size:.8em;font-weight:500;color:var(--dz-muted);letter-spacing:0}
+.ds-design .ds-strip .dz-fc a,.ds-design .dz-fc a{color:var(--dz-brand2);text-decoration:underline;text-underline-offset:2px}
+.ds-design .ds-kv dd .dz-fc,.ds-design .ds-facts dd .dz-fc{display:block;font-size:12.5px;line-height:1.35;margin-top:2px;font-family:var(--dz-body)}
+.ds-design .ds-summary a.dz-feel{color:inherit;text-decoration:underline;text-decoration-color:var(--dz-rule);text-underline-offset:3px}
+/* no checked booking link: "Contact the club" is the first action (never a booking button) */
+.ds-design .ds-btn-contact{background:var(--dz-brand);border-color:var(--dz-brand);color:#fff!important}
+.ds-design .ds-btn-contact .fi{color:#fff}
+.ds-design .ds-btn-contact:hover{filter:brightness(1.1)}
+
 /* B: Scorecard - white, ink, signal green; numbers set like a scorecard; flag-yellow only for highlights */
 body.ds-design-b{--dz-herobg:#fff url(../img/brand/contour-b.svg) 85% 50%/1100px auto no-repeat;--dz-heroink:#0e1a16;--dz-herolead:#3d4944;--dz-chipbg:#fff;--dz-chipink:#0e1a16;--dz-chipline:#c9d2cd;--dz-chiphover:#f2f5f3;--dz-statline:#d5ddd8;--dz-iconfill:transparent;--dz-tint:#eef1ef;--dz-focus:#0b6b3a;--dz-book:#f2c230;--dz-bookink:#0e1a16}
 .ds-design-b .ds-btn-book{border:2px solid #0e1a16}
