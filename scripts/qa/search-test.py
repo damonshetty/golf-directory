@@ -10,6 +10,8 @@ CSV columns (header row required):
   expect_text      optional text that must appear on the page (e.g. a listing name, "Did you mean"); several with " && "
   reject_text      optional text that must NOT appear in the results area (e.g. an English listing for "Down"); " && "
   expect_title     optional text the <title> must contain (e.g. "in County Down")
+  expect_first     optional text the FIRST result card must contain (ranking checks)
+  reject_text may also be "Card name>>text": that text must not be on the card of that listing (e.g. "Old Harlech>>Green fee from")
   url              optional path + query to fetch instead of a /search/ query (filter pages: /places/?access=payplay)
   notes            free text, ignored
 Optional columns may be left out of the CSV entirely.
@@ -91,9 +93,18 @@ def main():
         # reject_text is checked in the results list only (not the search box, suggestions or "Popular" blocks)
         res = re.search(r'<ol[^>]*class="[^"]*ds-list[^"]*"[^>]*>(.*?)</ol>', b, re.S) or re.search(r'id="ds-results"(.*?)(?:ds-nores|</main>)', b, re.S)
         rplain = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', res.group(1)))).lower() if res else ''
+        cards = [re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', c))).lower()
+                 for c in re.findall(r'<li class="ds-row".*?</li>', res.group(1) if res else '', re.S)]
         for rt in [x.strip() for x in (r.get('reject_text') or '').split('&&') if x.strip()]:
-            if rt.lower() in rplain:
+            if '>>' in rt:  # "Card name>>text": text must not be on that listing's card
+                cn, tx = [y.strip().lower() for y in rt.split('>>', 1)]
+                if any(cn in c and tx in c for c in cards):
+                    good = False; why.append('unexpected on card: ' + rt)
+            elif rt.lower() in rplain:
                 good = False; why.append('unexpected: ' + rt)
+        ef = (r.get('expect_first') or '').strip()
+        if ef and not (cards and ef.lower() in cards[0]):
+            good = False; why.append('first: ' + (cards[0][:50] if cards else 'none'))
         tm = re.search(r'<title>(.*?)</title>', b, re.S)
         title = html.unescape(tm.group(1)).strip() if tm else ''
         tt = (r.get('expect_title') or '').strip()

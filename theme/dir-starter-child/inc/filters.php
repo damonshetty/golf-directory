@@ -115,6 +115,23 @@ add_filter( 'geodir_main_query_posts_where', function ( $where, $query, $post_ty
 	return $f ? $where . dirs_filter_sql( $f, dirs_table() ) : $where;
 }, 20, 3 );
 
+/**
+ * 0.1.2: closed courses (temporarily or permanently, dirs_closed_ids()) stay out of browse and filtered results. A name
+ * search (words left after the search intent, and no filters) still finds them, with the red Closed chip; so do courses
+ * named after a typed town ("St Andrews") at the top of that town's results.
+ */
+function dirs_show_closed() {
+	$kw  = trim( (string) wp_unslash( $_REQUEST['s'] ?? '' ) ); // phpcs:ignore
+	$opt = array_diff_key( dirs_active_filters(), array( 'town' => 1, 'county' => 1, 'nation' => 1 ) );
+	return '' !== $kw && ! $opt;
+}
+add_filter( 'geodir_main_query_posts_where', function ( $where, $query, $post_type ) {
+	if ( 'gd_place' !== $post_type || dirs_show_closed() ) {
+		return $where;
+	}
+	return $where . dirs_open_sql( dirs_table(), function_exists( 'dirs_sp_named_clubs' ) ? dirs_sp_named_clubs() : array() );
+}, 21, 3 );
+
 /** SQL (" AND ...") for the filters on detail-table alias $t. Shared by results, map points, counts and home tiles. */
 function dirs_filter_sql( $f, $t ) {
 	global $wpdb;

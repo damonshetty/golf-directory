@@ -8,10 +8,10 @@ Harlch,,>=1,Harlech Links,,Harlech,,town typo
 Harlek,,0,Did you mean,,,,two-letter slip on a short word: no guess; no-results suggests
 Wharfemead,,1,Aireborough Parkland && Has a course called,,,,course within a club (course_names)
 Braid Hills,,1,Braid Hills Public,,,,course name
-St Andrews,,1,St Andrews Test Links,,Results for,,town that is also in a course name -> name search (carp rule; decision for Damon)
+St Andrews,,2,St Andrews Test Links && St Andrews Park && in the name come first,,near St Andrews,,"0.1.2: town also in course names -> named courses first (St Andrews Park is in Glasgow), then within 25 miles"
 St Andrew links,,1,St Andrews Test Links,,Links courses near St Andrews,,town typo + type
 Leeds,,2,Aireborough && Kirkstall,Sevenoaks,near Leeds,,town
-Sevenoaks,,1,Sevenoaks Heath,,Results for,,town that is also in a course name -> name search (carp rule; decision for Damon)
+Sevenoaks,,1,Sevenoaks Heath && in the name comes first,,near Sevenoaks,,"0.1.2: town also in a course name -> that course first, then within 25 miles"
 Sevenoks,,1,Sevenoaks Heath,,near Sevenoaks,,town typo
 Southprt,,1,Southport Links,,Southport,,town typo
 Belfst,,>=1,Belfast Parkland,,Belfast,,town typo
@@ -28,7 +28,7 @@ Fiffe,,1,St Andrews Test Links,,in Fife,,Scottish council typo
 Tyronne,,1,Omagh Test,,in County Tyrone,,NI county typo
 Armagh,,1,Armagh City,,in County Armagh,,bare NI county beats a club named after it (0.1.1)
 Down,,2,Royal County Down Test Links && Carnalea,Downham Market,in County Down,,bare Down -> County Down not Downham Market
-Antrim,,1,Belfast Parkland,,in County Antrim,,bare county
+Antrim,,2,Belfast Parkland,,in County Antrim,,bare county
 Tyrone,,1,Omagh Test,,in County Tyrone,,bare county
 Fermanagh,,1,Enniskillen Lakeside,,in County Fermanagh,,bare county
 Co. Armagh,,1,Armagh City,,in County Armagh,,
@@ -38,8 +38,8 @@ Londonderry,,1,Foyle Golf Centre,,,,
 County Londonderry,,1,Foyle Golf Centre,,County Derry / Londonderry,,stored from 'County Londonderry' on save (0.1.1)
 County Derry,,1,Foyle Golf Centre,,County Derry / Londonderry,,
 Royal County Down,,>=1,Royal County Down Test Links,,,,keyword search; club first
-Nothern Ireland,,7,,Leeds,in Northern Ireland,,
-Scotand,,3,,Leeds,in Scotland,,
+Nothern Ireland,,8,,Leeds,in Northern Ireland,,
+Scotand,,4,,Leeds,in Scotland,,
 Wales,,4,,,in Wales,,
 Cymru,,4,,,in Wales,,
 Engand,,5,,,in England,,
@@ -49,8 +49,8 @@ LS1 4DY,,2,,,,,full GB postcode
 ls14dy,,2,,,,,full postcode typed without space in lower case
 KY16 9,,1,St Andrews Test Links,,,,Scottish sector
 CF10 1,,>=1,Cardiff Parkland,,,,Welsh sector
-BT74 7,,7,Distances from Northern Ireland postcodes,,in Northern Ireland,,NI postcode -> NI list (no licence yet)
-golf near me,,19,Tap Near me,,,,no location: prompt + everything
+BT74 7,,8,Distances from Northern Ireland postcodes,,in Northern Ireland,,NI postcode -> NI list (no licence yet)
+golf near me,,21,Tap Near me,,,,no location: prompt + everything
 near me,,2,Aireborough && Kirkstall,Sevenoaks,,/search/?geodir_search=1&stype=gd_place&s=&snear=near+me&sgeo_lat=53.7997&sgeo_lon=-1.5492&dist=25,near me with a location (what the Near me button sends)
 pay and play near me,,4,,,,,typed filter + near me without location
 visitors welcome,,>=10,,Sevenoaks Heath,that welcome visitors,,typed filter
@@ -59,7 +59,7 @@ pay & play,,4,,,pay and play,,typed filter (& form)
 pay as you play,,4,,,pay and play,,typed filter (0.1.1 phrase)
 9 hole,,3,,Braid Hills,9 holes,,typed filter
 nine hole golf northern ireland,,1,Foyle Golf Centre,,9 holes in Northern Ireland,,typed filter + nation
-links,,6,,Cardiff Parkland,Links,,typed type
+links,,7,,Cardiff Parkland,Links,,typed type
 links Scotland,,2,,,Links courses in Scotland,,
 under £30,,6,,,under £30,,typed fee
 cheap golf near leeds,,1,Kirkstall,Aireborough,under £30 near Leeds,,typed fee + town
@@ -67,7 +67,7 @@ driving range,,5,,,driving range,,typed facility
 footgolf,,2,Kirkstall && Foyle,,,,typed facility
 twilight golf,,2,Aireborough && Harlech,,twilight,,typed (0.1.1 phrase)
 junior golf leeds,,2,Aireborough && Kirkstall,,near Leeds,,ignored word dropped (0.1.1 carp 'ign')
-society golf scotland,,3,,,in Scotland,,ignored word dropped (0.1.1)
+society golf scotland,,4,,,in Scotland,,ignored word dropped (0.1.1)
 book online,,0,,,book online,,booking allowlist empty: decision for Damon
 visitors welcome + 9 holes,,3,Kirkstall && Menai && Foyle,,,/search/?geodir_search=1&stype=gd_place&s=&access=welcome&holes=9,filter combo (visitors welcome includes pay and play)
 pay and play + 9 holes,,3,Kirkstall && Menai && Foyle,,,/search/?geodir_search=1&stype=gd_place&s=&access=payplay&holes=9,filter combo

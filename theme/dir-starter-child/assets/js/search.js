@@ -182,7 +182,7 @@
 				if ( row[ 3 ] >= 0 && idx.c[ row[ 3 ] ] !== row[ 2 ] ) { meta.push( idx.c[ row[ 3 ] ] ); }
 				var type = row[ 5 ] >= 0 ? idx.t[ row[ 5 ] ] : '';
 				var note = lk ? '<span class="lk">' + esc( ( lk.length > 1 ? 'Has ' + SUB[ 1 ] + ' called ' + lk.slice( 0, 2 ).join( ' and ' ) : 'Has a ' + SUB[ 0 ] + ' called ' + lk[ 0 ] ) ) + '</span>' : '';
-				addRow( lk ? 'is-lake' : '', row[ 6 ] ? idx.b + encodeURIComponent( row[ 6 ] ) + '/' : '/?p=' + row[ 0 ], '<span class="nm">' + mark( row[ 1 ], q ) + '</span>' + note + '<span class="mt">' + esc( meta.join( ', ' ) ) + ( type ? '<span class="ty">' + esc( type ) + '</span>' : '' ) + '</span>' );
+				addRow( lk ? 'is-lake' : '', row[ 6 ] ? idx.b + encodeURIComponent( row[ 6 ] ) + '/' : '/?p=' + row[ 0 ], '<span class="nm">' + mark( row[ 1 ], q ) + '</span>' + note + '<span class="mt">' + esc( meta.join( ', ' ) ) + ( type ? '<span class="ty">' + esc( type ) + '</span>' : '' ) + ( row[ 7 ] ? '<span class="ty shut">Closed</span>' : '' ) + '</span>' );
 			} );
 			var bits = it ? [ 'a search with filters' ] : [], nc = ( clubs || [] ).length, na = ( areas || [] ).length;
 			if ( nc ) { bits.push( plural( nc, 'club', 'clubs' ) ); }
@@ -225,11 +225,13 @@
 				var lakes = F.lakeSearch ? F.lakeSearch( p, q, true ) : {};
 				res = res.filter( function ( r ) { return r.score >= top - 0.15; } ); /* drop weak tail matches */
 				var lakeById = {}, seen = {}, venues = [];
-				function add( row ) { if ( ! seen[ row[ 0 ] ] ) { seen[ row[ 0 ] ] = 1; venues.push( row ); } }
+				var qw = F.norm( q ).split( ' ' ).filter( Boolean ), it = intent( p, q ), isPlace = !! ( p.areaNames && p.areaNames[ F.norm( q ) ] );
+				/* 0.1.2: a closed course (row[7]) is suggested only when its name is typed, never for a town ("Harlech", "Leeds") */
+				function named( row ) { var n = ' ' + F.norm( row[ 1 ] ) + ' '; return ! isPlace && qw.every( function ( w, i ) { return n.indexOf( ' ' + w + ( i === qw.length - 1 ? '' : ' ' ) ) >= 0; } ); }
+				function add( row ) { if ( ! seen[ row[ 0 ] ] && ( ! row[ 7 ] || named( row ) ) ) { seen[ row[ 0 ] ] = 1; venues.push( row ); } }
 				res.forEach( function ( r ) { if ( r.score >= 0.7 ) { add( r.row ); } } ); /* good venue-name matches first, then lake names */
 				Object.keys( lakes ).forEach( function ( ri ) { var row = p.idx.r[ ri ]; lakeById[ row[ 0 ] ] = lakes[ ri ]; add( row ); } );
 				res.forEach( function ( r ) { add( r.row ); } );
-				var it = intent( p, q );
 				if ( it && it.kw && clubs.length ) { it = null; } /* "telford aa": a club, not a place + keyword */
 				if ( it && ! it.amb ) { areas = []; } /* the row already names the place (1.5.55: not when it could be either Bangor) */
 				render( q, venues.slice( 0, Math.max( 0, 8 - clubs.length - areas.length - ( it ? 1 : 0 ) ) ), clubs, areas, lakeById, it );

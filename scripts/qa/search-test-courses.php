@@ -1,6 +1,6 @@
 <?php
 /**
- * Temporary FAKE courses for the search tests (scripts/qa/search-tests-golf.csv), spread across all four nations.
+ * Temporary FAKE courses (23) for the search tests (scripts/qa/search-tests-*.csv), spread across all four nations.
  * Local test site only. Names end in "(TEST)", websites are example.com, pins sit on town centres (not on any course).
  *   sudo -u www-data wp --path=$WP_PATH eval-file scripts/qa/search-test-courses.php          # create
  *   sudo -u www-data wp --path=$WP_PATH eval-file scripts/qa/search-test-courses.php delete   # remove them cleanly
@@ -76,6 +76,12 @@ $rows = array(
 	array( 'Foyle Golf Centre (TEST)', 'par-3', 'Derry/Londonderry', 'County Londonderry', 'Northern Ireland', 'BT48 6AA', 54.9966, -7.3086, array( 'access_type' => 'pay_and_play', 'holes' => '9', 'green_fee_weekday' => 14, 'green_fee_9' => 14, 'driving_range' => 'yes', 'footgolf' => 'yes' ) ),
 	array( 'Armagh City Golf Club (TEST)', 'parkland', 'Armagh', 'Co. Armagh', 'Northern Ireland', 'BT61 7AA', 54.3503, -6.6528, array( 'access_type' => 'visitors_welcome', 'holes' => '18', 'green_fee_weekday' => 30 ) ),
 	array( 'Enniskillen Lakeside Golf (TEST)', 'parkland', 'Enniskillen', 'County Fermanagh', 'Northern Ireland', 'BT74 6AA', 54.3438, -7.6315, array( 'access_type' => 'visitors_welcome', 'holes' => '18', 'green_fee_weekday' => 28 ) ),
+	// 0.1.2: a club named after a town 50+ miles away (town search shows it first); an exact course name holding a town
+	// ("Royal Portrush"); two closed courses (left out of browse/filter results and counts, found by name).
+	array( 'St Andrews Park Golf Club (TEST)', 'parkland', 'Glasgow', 'Glasgow City', 'Scotland', 'G1 1AA', 55.8609, -4.2514, array( 'access_type' => 'members_guests', 'holes' => '18', 'green_fee_weekday' => 60 ) ),
+	array( 'Royal Portrush Test Links (TEST)', 'links', 'Portrush', 'County Antrim', 'Northern Ireland', 'BT56 8AA', 55.2045, -6.6529, array( 'access_type' => 'visitors_some_days', 'holes' => '18', 'green_fee_weekday' => 250 ) ),
+	array( 'Wetherby Lane Golf Club (TEST)', 'parkland', 'Leeds', 'West Yorkshire', 'England', 'LS2 7AA', 53.8050, -1.5550, array( 'access_type' => 'visitors_welcome', 'holes' => '9', 'green_fee_weekday' => 20, 'green_fee_9' => 20, 'driving_range' => 'yes', 'course_status' => 'temporarily_closed' ) ),
+	array( 'Old Harlech Golf Club (TEST)', 'parkland', 'Harlech', 'Gwynedd', 'Wales', 'LL46 2AB', 52.8600, -4.1100, array( 'access_type' => 'visitors_welcome', 'holes' => '9', 'green_fee_weekday' => 25, 'post_content' => 'Temporary test listing for the search tests. Not a real course. This course is permanently closed.' ) ),
 	array( 'Omagh Test Golf Club (TEST)', 'parkland', 'Omagh', 'County Tyrone', 'Northern Ireland', 'BT78 1AA', 54.5977, -7.3100, array( 'access_type' => 'visitors_welcome', 'holes' => '18', 'green_fee_weekday' => 25, 'handicap_certificate' => 'not_required' ) ),
 );
 foreach ( $rows as $r ) {

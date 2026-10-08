@@ -50,8 +50,10 @@ function dirs_listing_ctx() {
 
 	// Stats for the intro (only stored facts): lowest headline price and how many listings share it.
 	$st = array( 'min' => null, 'min_n' => 0 );
-	if ( $ids && dirs_price_cols() ) {
-		$mins = array_filter( array_map( 'floatval', (array) $wpdb->get_col( 'SELECT ' . dirs_price_min_sql( 'd' ) . ' FROM ' . dirs_table() . ' d WHERE d.post_id IN (' . implode( ',', $ids ) . ')' ) ), function ( $m ) { return $m < 999999; } ); // phpcs:ignore
+	$open_ids = array_values( array_diff( $ids, dirs_closed_ids() ) ); // 0.1.2: a closed course's fee is not a "from" price
+	if ( $open_ids && dirs_price_cols() ) {
+		$ids_p = $open_ids;
+		$mins = array_filter( array_map( 'floatval', (array) $wpdb->get_col( 'SELECT ' . dirs_price_min_sql( 'd' ) . ' FROM ' . dirs_table() . ' d WHERE d.post_id IN (' . implode( ',', $ids_p ) . ')' ) ), function ( $m ) { return $m < 999999; } ); // phpcs:ignore
 		if ( $mins ) {
 			$st['min']   = min( $mins );
 			$st['min_n'] = count( array_filter( $mins, function ( $m ) use ( $st ) { return abs( $m - $st['min'] ) < 0.001; } ) );
@@ -226,6 +228,12 @@ function dirs_listing_intro( $c ) {
 		$first = sprintf( 'We list %s %s.', number_format_i18n( $n ), esc_html( 1 === $n ? preg_replace( '/' . preg_quote( dirs_n( 'many' ), '/' ) . '\b/', dirs_n( 'one' ), $L['intro_phrase'], 1 ) : $L['intro_phrase'] ) );
 	}
 	$out = array( $first );
+	// 0.1.2: a town that is also in course names ("St Andrews"): say why those come first.
+	$nc = function_exists( 'dirs_sp_named_clubs' ) ? dirs_sp_named_clubs() : array();
+	if ( $nc && ! empty( $GLOBALS['dirs_intent']['place']['label'] ) ) {
+		$pl    = (string) $GLOBALS['dirs_intent']['place']['label'];
+		$out[] = sprintf( '%s with “%s” in the name %s first%s.', esc_html( ucfirst( 1 === count( $nc ) ? dirs_n( 'one' ) : dirs_n( 'many' ) ) ), esc_html( $pl ), 1 === count( $nc ) ? 'comes' : 'come', ! empty( $c['loc'] ) ? esc_html( sprintf( ', then every %s within %s miles of %s', dirs_n( 'one' ), number_format_i18n( (float) ( $_GET['dist'] ?? 25 ) ), $pl ) ) : '' ); // phpcs:ignore
+	}
 	if ( ! empty( $GLOBALS['dirs_geo_fail'] ) ) {
 		array_unshift( $out, ! empty( $GLOBALS['dirs_geo_fail_ni'] )
 			? sprintf( 'Distances from Northern Ireland postcodes such as “%s” aren’t available yet, so these are all the ' . esc_html( dirs_n( 'many' ) ) . ' in Northern Ireland.', esc_html( $GLOBALS['dirs_geo_fail'] ) )
@@ -410,7 +418,7 @@ function dirs_result_card( $r, $num, $c ) {
 	if ( dirs_vtype( $r ) ) {
 		$chips .= '<span class="ds-chip g">' . esc_html( dirs_vtype( $r ) ) . '</span>';
 	}
-	if ( dirs_booking_url( $r ) ) {
+	if ( dirs_booking_url( $r ) && ! dirs_is_closed( $r ) ) {
 		$chips .= '<span class="ds-chip bk">' . dirs_icon( 'ticket' ) . esc_html( (string) dirs_cfg( 'booking.label', 'Book online' ) ) . '</span>';
 	}
 	// Ticked 'checks' options (up to 3), so each card shows why it matched.

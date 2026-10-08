@@ -287,6 +287,12 @@ function dirs_uk_places() {
 	if ( null === $d ) {
 		$f = DIRS_DIR . '/inc/data/uk-places-nations.php';
 		$d = is_file( $f ) ? (array) include $f : array();
+		// 0.1.2: Northern Ireland towns and villages from the OSNI gazetteer (OGL), so "Newry" or "Ballycastle" finds the
+		// place and the courses near it with no course in that town (scripts/data/build-ni-places.py).
+		$ni = DIRS_DIR . '/inc/data/ni-places-osni.php';
+		if ( is_file( $ni ) ) {
+			$d = array_merge( $d, (array) include $ni );
+		}
 	}
 	return $d;
 }
@@ -1423,14 +1429,27 @@ function dirs_sp_intent( $q ) {
 	if ( $place && ! $f && ! $nm && '' === $kws && ! $nfill && ! in_array( $place['type'], array( 'country', 'county' ), true ) ) {
 		// 1.5.55 NATIONS: a place on its own ("Fife", "Wales", "Kent", "Belfast") runs the place search (country / county
 		// filter, or within 25 miles of a town), with the area card on top, unless the words are a venue, club or lake name.
-		$pad = ' ' . $n . ' ';
-		foreach ( dirs_sp_vdata()['rn'] as $rn ) {
-			if ( false !== strpos( $rn, $pad ) ) {
-				return null;
+		// 0.1.2 (golf): a town that is also in course names ("St Andrews", "Sevenoaks") runs the town search with those
+		// courses first (wherever they are), then every course within 25 miles. Only when the name match is a club or
+		// course-within-a-club we cannot tie to listings does it stay a name search, as before.
+		$pad   = ' ' . $n . ' ';
+		$idx   = dirs_search_index();
+		$clubs = array();
+		foreach ( dirs_sp_vdata()['rn'] as $ri => $rn ) {
+			if ( false !== strpos( $rn, $pad ) && isset( $idx['r'][ $ri ] ) ) {
+				$clubs[] = (int) $idx['r'][ $ri ][0];
 			}
 		}
-		if ( ( function_exists( 'dirs_club_search_match' ) && dirs_club_search_match( $q ) ) || dirs_sp_lake_match( $q ) ) {
-			return null;
+		$named = (bool) $clubs;
+		$clubs = array_values( array_diff( $clubs, function_exists( 'dirs_closed_ids' ) ? dirs_closed_ids() : array() ) ); // a closed course never tops a town search
+		if ( ! $clubs ) {
+			if ( ! $named && ( ( function_exists( 'dirs_club_search_match' ) && dirs_club_search_match( $q ) ) || dirs_sp_lake_match( $q ) ) ) {
+				return null;
+			}
+		} elseif ( count( $clubs ) > 12 ) {
+			return null; // a word in many names ("Royal") is a name search, not a town with clubs on top
+		} else {
+			$place['clubs'] = array_values( array_unique( $clubs ) );
 		}
 	}
 	if ( '' !== $kws ) {
@@ -1448,7 +1467,7 @@ function dirs_sp_intent( $q ) {
 		global $wpdb;
 		$ll = $wpdb->get_row( $wpdb->prepare( "SELECT latitude, longitude FROM {$wpdb->prefix}geodir_post_locations WHERE city = %s AND region = %s AND country = %s AND latitude <> '' LIMIT 1", $place['area'][8] ?? $place['area'][0], $place['area'][1], $place['area'][5] ), ARRAY_N );
 		if ( ! $ll ) {
-			$place = array( 'type' => 'county', 'label' => $place['area'][1], 'area' => null ); // no town centre: use its county
+			$place = array( 'type' => 'county', 'label' => $place['area'][1], 'area' => null, 'clubs' => $place['clubs'] ?? array() ); // no town centre: use its county
 		} else {
 			$place['lat'] = (float) $ll[0];
 			$place['lon'] = (float) $ll[1];
@@ -1544,6 +1563,31 @@ add_filter( 'the_posts', function ( $posts, $q ) {
 	$q->max_num_pages = 0;
 	return array();
 }, 50, 2 );
+/**
+ * 0.1.2: a town that is also in course names ("St Andrews"): those courses are part of the results wherever they are
+ * (GeoDirectory's radius box and HAVING distance are widened to keep them) and come first.
+ */
+function dirs_sp_named_clubs() {
+	$x = $GLOBALS['dirs_intent'] ?? null;
+	return ( $x && ! empty( $x['place']['clubs'] ) ) ? array_map( 'intval', $x['place']['clubs'] ) : array();
+}
+add_filter( 'posts_clauses', function ( $cl, $q ) {
+	$ids = dirs_sp_named_clubs();
+	if ( ! $ids || ! $q instanceof WP_Query || ! $q->is_main_query() ) {
+		return $cl;
+	}
+	global $wpdb;
+	$t   = dirs_table();
+	$in  = implode( ',', $ids );
+	$cl['where'] = preg_replace( '/AND\s*\(\s*latitude BETWEEN ([-\d.]+) AND ([-\d.]+)\s*\)\s*AND\s*\(\s*longitude BETWEEN ([-\d.]+) AND ([-\d.]+)\s*\)/', "AND ( ( latitude BETWEEN $1 AND $2 AND longitude BETWEEN $3 AND $4 ) OR {$t}.post_id IN ($in) )", $cl['where'] );
+	foreach ( array( 'where', 'groupby' ) as $k ) {
+		$cl[ $k ] = preg_replace( '/HAVING\s+distance\s*<=\s*([\d.]+)/', "HAVING ( distance <= $1 OR {$wpdb->posts}.ID IN ($in) )", (string) $cl[ $k ] );
+	}
+	if ( in_array( $_REQUEST['sort_by'] ?? 'distance_asc', array( '', 'distance_asc' ), true ) ) { // phpcs:ignore
+		$cl['orderby'] = "CASE WHEN {$wpdb->posts}.ID IN ($in) THEN 0 ELSE 1 END ASC" . ( '' !== trim( (string) $cl['orderby'] ) ? ', ' . $cl['orderby'] : '' );
+	}
+	return $cl;
+}, 100000, 2 );
 function dirs_sp_town_first( $orderby, $q ) {
 	$x = $GLOBALS['dirs_intent'] ?? null;
 	if ( ! $x || ! $q->is_main_query() || empty( $x['place'] ) || ! in_array( $x['place']['type'], array( 'town', 'place' ), true ) || ! in_array( $_REQUEST['sort_by'] ?? 'distance_asc', array( '', 'distance_asc' ), true ) ) {

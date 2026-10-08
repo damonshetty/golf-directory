@@ -449,7 +449,7 @@ return array(
 	'credits' => array(
 		'map'      => 'Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL)',
 		'postcode' => 'Contains OS data © Crown copyright and database right; contains Royal Mail data © Royal Mail copyright and database right; source: Office for National Statistics licensed under the Open Government Licence v3.0',
-		'places'   => 'Place names © OpenStreetMap contributors (ODbL)',
+		'places'   => 'Place names © OpenStreetMap contributors (ODbL); Northern Ireland place names contain public sector information licensed under the Open Government Licence v3.0 (© Crown copyright, OSNI)',
 		'weather'  => 'Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0)',
 	),
 	'legal'   => array(

@@ -1,0 +1,43 @@
+query,near,expect,expect_text,reject_text,expect_title,expect_first,url,notes
+St Andrews,,2,St Andrews Test Links && St Andrews Park && in the name come first,,near St Andrews,St Andrews,,1: town also in course names: named courses first (St Andrews Park is in Glasgow) then 25 miles
+Sevenoaks,,1,Sevenoaks Heath && in the name comes first,,near Sevenoaks,Sevenoaks Heath,,1: town + club named after it
+Portrush,,1,Royal Portrush Test Links && in the name comes first,,near Portrush,Royal Portrush,,1: NI town in a famous course name
+Harlech,,1,Harlech Links && in the name comes first,Old Harlech,near Harlech,Harlech Links,,1+2: a closed course never tops a town search
+Royal Portrush,,>=1,Royal Portrush Test Links,,Results for,Royal Portrush Test Links,,1: exact course name stays a name search (the 'Royal Birkdale' case)
+Royal Portrush Test Links,,>=1,Royal Portrush Test Links,,Results for,Royal Portrush Test Links,,1: full course name (other TEST courses follow on the words 'test' and 'links')
+St Andrews Park,,>=1,St Andrews Park Golf Club,,Results for,St Andrews Park,,1: full course name holding a town
+Sevenoaks Heath,,1,Sevenoaks Heath,,Results for,Sevenoaks Heath,,1: course name holding a town
+St Andrews Test Links,,>=1,St Andrews Test Links,,Results for,St Andrews Test Links,,1: course name holding a town (others follow on 'test'/'links')
+Royal County Down,,>=1,Royal County Down Test Links,,,Royal County Down,,1: unchanged
+Wetherby Lane,,1,Wetherby Lane Golf Club && Temporarily closed,Wetherby Lane>>Green fee from,Results for,,,2: closed course found by name with its chip and no green fee
+Old Harlech,,>=1,Old Harlech Golf Club && Permanently closed,Old Harlech>>Green fee from,Results for,Old Harlech,,"2: text closure found by name, chip, no green fee on its card (Harlech Links follows)"
+Old Harlech Golf Club,,>=1,Permanently closed,Old Harlech>>Green fee from,,Old Harlech,,2
+Leeds,,2,Aireborough && Kirkstall,Wetherby Lane,near Leeds,,,2: closed course left out of a town search
+West Yorkshire,,2,,Wetherby Lane,in West Yorkshire,,,2: left out of a county search
+Gwynedd,,2,,Old Harlech,in Gwynedd,,,2
+England,,5,,Wetherby Lane,in England,,,2: left out of a nation search
+Wales,,4,,Old Harlech,in Wales,,,2
+UK,,21,,Wetherby Lane && Old Harlech,,,,2: 23 TEST courses minus 2 closed
+visitors welcome + under £30,,6,,Wetherby Lane,,,/search/?geodir_search=1&stype=gd_place&s=&access=welcome&fee=u30,2: closed course (welcome; £20) left out of a filter
+driving range,,5,,Wetherby Lane,,,/search/?geodir_search=1&stype=gd_place&s=&fac=driving_range,2
+9 holes,,3,Kirkstall && Menai && Foyle,Wetherby Lane && Old Harlech,,,/search/?geodir_search=1&stype=gd_place&s=&holes=9,2
+name + filter,,0,,Wetherby Lane,,,/search/?geodir_search=1&stype=gd_place&s=Wetherby+Lane&access=welcome,2: a filter on a name search also leaves closed courses out
+near me (Leeds),,2,,Wetherby Lane,,,/search/?geodir_search=1&stype=gd_place&s=&snear=near+me&sgeo_lat=53.7997&sgeo_lon=-1.5492&dist=25,2: Near me
+browse all,,21,,Wetherby Lane,,,/search/?geodir_search=1&stype=gd_place&s=,2: browse (all courses)
+West Yorkshire page,,,2 courses,Wetherby Lane,Golf in West Yorkshire,,/location/england/west-yorkshire/,2: location page count
+Leeds page,,,2 courses,Wetherby Lane,Golf in Leeds,,/location/england/west-yorkshire/leeds/,2
+Gwynedd page,,,2 courses,Old Harlech,Golf in Gwynedd,,/location/wales/gwynedd/,2
+home,,,21 courses,,,,/,2: home total
+Newry,,2,Royal County Down Test Links && Armagh City,,near Newry,,,3: NI town with no course (OSNI)
+golf near Newry,,2,,,near Newry,,,3
+Newry links,,1,Royal County Down Test Links,,near Newry,,,3: place + filter
+Ballymena,,>=1,Belfast Parkland,,near Ballymena,,,3
+Portstewart,,1,Royal Portrush,,near Portstewart,,,3
+Dundrum,,>=1,Royal County Down Test Links,,near Dundrum,Royal County Down,,3: village
+Crossmaglen,,>=1,Armagh City,,near Crossmaglen,,,3: village
+Ballycastle,,1,Royal Portrush,,near Ballycastle,,,3: OSNI town with no course; Royal Portrush is 16 miles away
+Ballycastel,,1,,,near Ballycastle,,,3: typo of an OSNI town
+Helen's Bay,,>=1,Carnalea,,near Helen,,,3: apostrophe
+Holywood,,0,,,,,,3: left out on purpose (also a village in Dumfries and Galloway): decision
+Enniskillen,,>=1,Enniskillen Lakeside,,near Enniskillen,,,3: unchanged
+BT34,,8,Distances from Northern Ireland postcodes,,in Northern Ireland,,,4: BT fallback unchanged (Newry postcode)

@@ -32,13 +32,15 @@ function dirs_sidx_sig() {
 		return $sig;
 	}
 	global $wpdb;
-	$J   = dirs_join();
+	$J   = dirs_join( true ); // 0.1.2: closed courses stay in the name index (findable by name)
 	$X   = dirs_sidx_cols();
 	$row = $wpdb->get_row( "SELECT COUNT(*) AS n, BIT_XOR(CRC32(CONCAT_WS('|', p.ID, p.post_title, p.post_name, d.city, {$X['county']}, d.zip, d.default_category, d.post_category, {$X['subs']}, d.region))) AS x FROM $J", ARRAY_A );
 	// 1.5.47: the club index (club hubs, inc/club-search.php) rides in the same file, so its checksum is part of the version.
 	$ch  = function_exists( 'dirs_club_search_index' ) ? dirs_club_search_index()['h'] : '';
 	$gz  = DIRS_DIR . '/inc/data/uk-places-nations.php'; // 1.5.55: the places gazetteer rides in the index too
-	$sig = substr( md5( ( $row['n'] ?? 0 ) . ':' . ( $row['x'] ?? 0 ) . ':6:' . $ch . ':' . ( is_file( $gz ) ? filemtime( $gz ) : 0 ) ), 0, 10 ); // 1.5.48: ':4:' = index with lakes, areas and search synonyms; 1.5.55 ':6:' = 1.5.59 NI short county aliases (Down, Antrim)
+	$gn  = DIRS_DIR . '/inc/data/ni-places-osni.php'; // 0.1.2: NI towns and villages (OSNI)
+	$cl  = function_exists( 'dirs_closed_ids' ) ? implode( ',', dirs_closed_ids() ) : ''; // 0.1.2: area counts leave closed courses out
+	$sig = substr( md5( ( $row['n'] ?? 0 ) . ':' . ( $row['x'] ?? 0 ) . ':7:' . $ch . ':' . ( is_file( $gz ) ? filemtime( $gz ) : 0 ) . ':' . ( is_file( $gn ) ? filemtime( $gn ) : 0 ) . ':' . md5( $cl ) ), 0, 10 ); // 0.1.2 ':7:' = rows carry a closed flag; 1.5.48: ':4:' = index with lakes, areas and search synonyms; 1.5.55 ':6:' = 1.5.59 NI short county aliases (Down, Antrim)
 	set_transient( 'dirs_sidx_sig', $sig, MINUTE_IN_SECONDS );
 	return $sig;
 }
@@ -112,12 +114,13 @@ function dirs_search_index() {
 		return $mem = $cached;
 	}
 	global $wpdb;
-	$J     = dirs_join();
+	$J     = dirs_join( true ); // 0.1.2: closed courses stay findable by name
 	$X     = dirs_sidx_cols();
 	$rows  = $wpdb->get_results( "SELECT p.ID, p.post_title, p.post_name, d.city, {$X['county']} AS county, d.zip, d.default_category, d.post_category, {$X['subs']} AS lake_names FROM $J ORDER BY p.post_title ASC, p.ID ASC", ARRAY_A ); // lake_names = the sub-unit names (historic key)
 	$c     = array();
 	$t     = array();
 	$r     = array();
+	$shut  = array_flip( function_exists( 'dirs_closed_ids' ) ? dirs_closed_ids() : array() );
 	foreach ( $rows as $row ) {
 		$county = trim( (string) $row['county'] );
 		$type   = dirs_vtype( $row );
@@ -135,6 +138,7 @@ function dirs_search_index() {
 			dirs_outward( $row['zip'] ),
 			'' !== $type ? $t[ $type ] : -1,
 			rawurldecode( (string) $row['post_name'] ),
+			isset( $shut[ (int) $row['ID'] ] ) ? 1 : 0, // 0.1.2: closed now (suggested only when its name is typed)
 		);
 	}
 	$base = trailingslashit( wp_make_link_relative( get_post_type_archive_link( 'gd_place' ) ?: home_url( '/places/' ) ) );

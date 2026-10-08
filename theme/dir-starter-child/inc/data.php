@@ -13,13 +13,76 @@ function dirs_table() {
 	return $wpdb->prefix . 'geodir_gd_place_detail';
 }
 
-function dirs_join() {
+/**
+ * Published listings joined to their posts. 0.1.2: temporarily and permanently closed courses (dirs_closed_ids()) are left
+ * out of browse lists, maps and counts; pass $with_closed = true where a closed course must still be found (name search
+ * index, club pages).
+ */
+function dirs_join( $with_closed = false ) {
 	global $wpdb;
-	return dirs_table() . " d JOIN {$wpdb->posts} p ON p.ID = d.post_id AND p.post_type = 'gd_place' AND p.post_status = 'publish'";
+	return dirs_table() . " d JOIN {$wpdb->posts} p ON p.ID = d.post_id AND p.post_type = 'gd_place' AND p.post_status = 'publish'" . ( $with_closed ? '' : dirs_open_sql( 'd' ) );
+}
+
+/**
+ * 0.1.2: IDs of listings closed now: course_status temporarily / permanently closed, or a full closure in the text (the same
+ * rule as the red "Closed" chip, dirs_closure_info()). A partial closure ("back nine closed") does not count. Cached.
+ */
+function dirs_closed_ids() {
+	static $mem = null;
+	if ( null !== $mem ) {
+		return $mem;
+	}
+	$c = get_transient( 'dirs_closed_ids' );
+	if ( is_array( $c ) ) {
+		return $mem = $c;
+	}
+	global $wpdb;
+	$t    = dirs_table();
+	$cols = array( 'd.post_id', 'p.post_content', 'd.last_checked' );
+	$or   = array( "p.post_content LIKE '%closed%'" );
+	$sf   = (string) dirs_cfg( 'fields.status', '' );
+	if ( '' !== $sf && dirs_col( $sf ) ) {
+		$cols[] = "d.`$sf`";
+		$vals   = array_map( function ( $v ) use ( $wpdb ) { return $wpdb->prepare( '%s', $v ); }, array_keys( (array) dirs_cfg( 'course_status', array() ) ) );
+		if ( $vals ) {
+			$or[] = "d.`$sf` IN (" . implode( ',', $vals ) . ')';
+		}
+	}
+	foreach ( array( 'price_notes', 'open_hours' ) as $k ) {
+		$fk = dirs_field( $k );
+		if ( '' !== $fk && dirs_col( $fk ) ) {
+			$cols[] = "d.`$fk`";
+			$or[]   = "d.`$fk` LIKE '%closed%'";
+		}
+	}
+	if ( ! dirs_col( 'last_checked' ) ) {
+		$cols = array_diff( $cols, array( 'd.last_checked' ) );
+	}
+	$rows = (array) $wpdb->get_results( 'SELECT ' . implode( ', ', $cols ) . " FROM $t d JOIN {$wpdb->posts} p ON p.ID = d.post_id AND p.post_type = 'gd_place' AND p.post_status = 'publish' WHERE " . implode( ' OR ', $or ), ARRAY_A ); // phpcs:ignore
+	$ids  = array();
+	foreach ( $rows as $r ) {
+		$ci = dirs_closure_info( $r );
+		if ( $ci && 'full' === $ci['scope'] ) {
+			$ids[] = (int) $r['post_id'];
+		}
+	}
+	sort( $ids );
+	set_transient( 'dirs_closed_ids', $ids, 12 * HOUR_IN_SECONDS );
+	return $mem = $ids;
+}
+/** 0.1.2: " AND {alias}.post_id NOT IN (closed)" ('' when nothing is closed). $keep: IDs to keep even when closed. */
+function dirs_open_sql( $a = 'd', $keep = array() ) {
+	$ids = array_diff( dirs_closed_ids(), array_map( 'intval', (array) $keep ) );
+	return $ids ? " AND {$a}.post_id NOT IN (" . implode( ',', array_map( 'intval', $ids ) ) . ')' : '';
+}
+/** 0.1.2: is this listing row closed now (whole course)? */
+function dirs_is_closed( $r ) {
+	$ci = dirs_closure_info( $r );
+	return $ci && 'full' === $ci['scope'];
 }
 
 function dirs_flush_cache() {
-	foreach ( array( 'dirs_home_data_v1', 'dirs_map_points_v1', 'dirs_club_groups_v1', 'dirs_club_sidx_v1', 'dirs_sidx_sig', 'dirs_cols', 'dirs_sp_popular' ) as $k ) {
+	foreach ( array( 'dirs_home_data_v1', 'dirs_map_points_v1', 'dirs_club_groups_v1', 'dirs_club_sidx_v1', 'dirs_sidx_sig', 'dirs_cols', 'dirs_sp_popular', 'dirs_closed_ids' ) as $k ) {
 		delete_transient( $k );
 	}
 }
@@ -391,6 +454,9 @@ function dirs_price_label( $k ) {
 }
 /** Card / compare price rows: array( label, html ). One neutral line when nothing is stored. */
 function dirs_price_rows( $r ) {
+	if ( isset( $r['post_content'] ) && dirs_is_closed( $r ) ) {
+		return array(); // 0.1.2: no "Green fee from" on a closed course (the red Closed chip says why)
+	}
 	$m = dirs_min_price( $r );
 	if ( $m ) {
 		return array( array( (string) dirs_cfg( 'prices.from_label', 'From' ), esc_html( dirs_money( $m[0] ) ) . ( '' !== $m[1] ? ' <small>(' . esc_html( $m[1] ) . ')</small>' : '' ) ) );

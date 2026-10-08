@@ -118,7 +118,7 @@ function dirs_location_venue_ids( $loc ) {
 	if ( 'city' === $loc['type'] && '' !== $loc['city'] ) {
 		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare(
 			"SELECT d.post_id FROM {$t} d JOIN {$wpdb->posts} p ON p.ID = d.post_id
-			 WHERE d.post_status = 'publish' AND p.post_status = 'publish' AND d.country = %s AND d.region = %s AND d.city = %s
+			 WHERE d.post_status = 'publish' AND p.post_status = 'publish'" . dirs_open_sql( 'd' ) . " AND d.country = %s AND d.region = %s AND d.city = %s
 			 ORDER BY p.post_title ASC",
 			$loc['country'],
 			$loc['region'],
@@ -128,14 +128,14 @@ function dirs_location_venue_ids( $loc ) {
 	if ( 'country' === $loc['type'] ) {
 		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare(
 			"SELECT d.post_id FROM {$t} d JOIN {$wpdb->posts} p ON p.ID = d.post_id
-			 WHERE d.post_status = 'publish' AND p.post_status = 'publish' AND d.country = %s
+			 WHERE d.post_status = 'publish' AND p.post_status = 'publish'" . dirs_open_sql( 'd' ) . " AND d.country = %s
 			 ORDER BY p.post_title ASC",
 			$loc['country']
 		) ) );
 	}
 	return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare(
 		"SELECT d.post_id FROM {$t} d JOIN {$wpdb->posts} p ON p.ID = d.post_id
-		 WHERE d.post_status = 'publish' AND p.post_status = 'publish' AND d.country = %s AND d.region = %s
+		 WHERE d.post_status = 'publish' AND p.post_status = 'publish'" . dirs_open_sql( 'd' ) . " AND d.country = %s AND d.region = %s
 		 ORDER BY p.post_title ASC",
 		$loc['country'],
 		$loc['region']
@@ -205,7 +205,7 @@ function dirs_location_counties( $loc ) {
 	$t    = dirs_table();
 	$rows = $wpdb->get_results( $wpdb->prepare(
 		"SELECT d.region AS name, COUNT(*) AS n FROM {$t} d JOIN {$wpdb->posts} p ON p.ID = d.post_id
-		 WHERE d.post_status = 'publish' AND p.post_status = 'publish' AND d.country = %s AND d.region <> ''
+		 WHERE d.post_status = 'publish' AND p.post_status = 'publish'" . dirs_open_sql( 'd' ) . " AND d.country = %s AND d.region <> ''
 		 GROUP BY d.region ORDER BY d.region ASC",
 		$loc['country']
 	), ARRAY_A );

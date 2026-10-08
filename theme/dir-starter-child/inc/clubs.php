@@ -103,7 +103,7 @@ function dirs_club_groups() {
 	if ( '' === $gf || ! dirs_col( $gf ) || ! dirs_col( $wf ) ) {
 		return array( 'by' => array(), 'g' => array() );
 	}
-	$rows = $wpdb->get_results( "SELECT d.post_id, p.post_title, d.`$gf` AS `$gf`, d.`$wf` AS website, d.latitude, d.longitude FROM " . dirs_join() . '', ARRAY_A ); // phpcs:ignore
+	$rows = $wpdb->get_results( "SELECT d.post_id, p.post_title, d.`$gf` AS `$gf`, d.`$wf` AS website, d.latitude, d.longitude FROM " . dirs_join( true ) . '', ARRAY_A ); // 0.1.2: a club page lists every course, closed ones with their chip // phpcs:ignore
 	$skip = dirs_club_skip_posts();
 	$sg   = dirs_club_skip_groups();
 	$g    = array();

@@ -144,6 +144,7 @@ body.home{background:var(--ds-cream)}
 .ti-club{background:#e6dcf5}.ti-none{background:#eef1ea}
 /* one tint per type key (directory-config.php 'types'): .ti-{key} */
 .ti-parkland{background:#d6ebc9}.ti-links{background:#c6e8ee}.ti-heathland{background:#efe0f5}.ti-moorland{background:#e9e1d0}.ti-downland{background:#e5f2cf}.ti-pitch{background:#ffe7a3}.ti-clifftop{background:#dbe7f3}
+.ds-sugg .ty.shut{background:#fde2e1;color:#8a1c14}
 .ds-tags{display:flex;gap:6px;flex-wrap:wrap}
 .ds-chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;background:#f3efe2;border-radius:999px;padding:3px 10px;white-space:nowrap;color:var(--ds-ink)}
 .ds-chip .fi{width:18px;height:18px;margin-left:-4px}
