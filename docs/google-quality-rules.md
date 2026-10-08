@@ -1,6 +1,6 @@
 # Google-safe content rules (golf directory)
 
-Written 8 Oct 2026 at Damon's request. Based on Google Search Essentials and its spam policies (scaled content abuse, scraped content, doorway pages, thin content, structured data rules). Goal: every page is genuinely useful, factual and original, so the site earns rankings and never gets a manual action or a quality demotion.
+Written 8 Oct 2026 at Damon's request, merged with Carp Directory's points from Everything Carp. Based on Google Search Essentials and its spam policies (scaled content abuse, scraped content, doorway pages, thin content, structured data rules). Goal: every page is genuinely useful, factual and original, so the site earns rankings and never gets a manual action or a quality demotion.
 
 ## Facts (already in the fact-check skill)
 1. Every visible fact comes from the club's or operator's own site (or official body), with the source link and date checked stored.
@@ -11,6 +11,7 @@ Written 8 Oct 2026 at Damon's request. Based on Google Search Essentials and its
 ## Writing
 5. No mass-produced filler. No AI-written "about this course" blurbs that just rephrase the facts or say generic things ("a great day out for golfers of all abilities"). Descriptions are short, factual and specific, or left out.
 6. Don't rewrite the club's own description and pass it off as ours. Short factual summaries in our own words only.
+7a. Plain factual wording: no marketing hype, no keyword stuffing, no fake reviews. Coverage claims are honest ("UK-wide" only where we really have venues).
 7. Location and category intros must say something real about that place (number of courses, pay-and-play options, links vs parkland, notable courses), not a template with the town name swapped in.
 
 ## Pages
@@ -33,8 +34,11 @@ Written 8 Oct 2026 at Damon's request. Based on Google Search Essentials and its
 18. Every listing shows "Checked on <date> from the club's website" and a link to the source.
 19. Recheck routine (twice monthly for closures, prices, links) keeps facts current; stale facts are re-dated or hidden.
 
-## Speed and mobile
-20. Fast, mobile-first pages (Core Web Vitals), equally good on desktop.
+## Speed, technical and credits
+20. Fast, mobile-first pages (Core Web Vitals), equally good on desktop; HTTPS; accessible.
+21. Correct canonicals; XML sitemap of indexable pages only; old tag pages removed; /location/uk/ style duplicates 301 to one canonical page.
+22. No broken links: run scripts/qa/linkcheck.py before launch and after big imports.
+23. Open data credited as each licence requires (OGL, ODbL, OSNI/LPS) on the data credits page.
 
 ## Pre-launch checks
 - [ ] Sample 50 indexable pages: every fact has a source and date; no filler text.
