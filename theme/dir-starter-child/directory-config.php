@@ -213,9 +213,9 @@ return array(
 	/* ---------------------------------------------------------------- venue page */
 	'venue'   => array(
 		'jsonld_type'   => 'GolfCourse',              // schema.org type (SportsActivityLocation for most others)
-		// pin_source values that unlock the Directions button. 'os_access_point' (0.2.0: OS Open Greenspace entrance point,
-		// cross-checked against the club's official postcode) is a valid source but is NOT listed here until Damon says so.
-		'pin_confirmed' => array( 'official_site', 'official_map', 'owner' ),
+		// pin_source values that unlock the Directions button. 0.2.1 (decided 8 Oct 2026, Damon may object): 'os_access_point'
+		// (OS Open Greenspace vehicle entrance, cross-checked against the club's official postcode) unlocks it too.
+		'pin_confirmed' => array( 'official_site', 'official_map', 'owner', 'os_access_point' ),
 		'strip'         => array(                     // short facts under the title: field => format ('%s' = value)
 			'holes'  => '%s holes',
 			'par'    => 'Par %s',

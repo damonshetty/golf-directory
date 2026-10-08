@@ -102,3 +102,7 @@ Decisions of 8 Oct 2026 (Damon may object; see /workspace/golf/plan/golf-directo
   that left the JSON). Applied here with:
   `... make-fields.php setup/fields-golf.json update drop=driving_range,practice_area,buggy_hire,trolley_hire,club_hire`
 - Tests: TEST courses use the merged fields; new `scripts/qa/search-tests-golf-020.csv` (8). All 231 pass.
+
+## 0.2.1 (8 Oct 2026): OS access point pins unlock Directions
+- `venue.pin_confirmed` now includes `os_access_point` (OS Open Greenspace vehicle entrance checked against the club's official postcode). Decided 8 Oct 2026, Damon may object.
+- Test fixture Harlech Links uses `pin_source = os_access_point`; new `scripts/qa/search-tests-golf-021.csv` (Directions shown for it, still hidden for a postcode pin). All sets pass: 80 + 82 + 42 + 19 + 8 + 2 = 233.
