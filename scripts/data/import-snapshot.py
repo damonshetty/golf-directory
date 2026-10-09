@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a read-only import snapshot of the fact-checked golf listings (pilot + batches 01-23) for the LOCAL test site.
+"""Build a read-only import snapshot of the fact-checked golf listings (pilot + batches 01-25) for the LOCAL test site.
 
 Reads (never writes) /workspace/golf/pilot, /workspace/golf/batches/batch-NN and /workspace/golf/master.
 Writes /workspace/golf/import/snapshot-<YYYYmmdd-HHMM>/:
@@ -22,7 +22,7 @@ import argparse, csv, glob, hashlib, json, os, re, shutil, sys, time, collection
 G = '/workspace/golf'
 ap = argparse.ArgumentParser()
 ap.add_argument('--out', default='')
-ap.add_argument('--batches', default='1-23')
+ap.add_argument('--batches', default='1-25')
 a = ap.parse_args()
 lo, hi = map(int, a.batches.split('-'))
 stamp = time.strftime('%Y%m%d-%H%M')
@@ -82,9 +82,18 @@ rows, outcome, allow, rq, gnow, files = [], {}, {}, collections.defaultdict(list
 for n in range(lo, hi + 1):
     b = f'{G}/batches/batch-{n:02d}'
     bn = f'batch-{n:02d}'
+    if not os.path.exists(f'{b}/{bn}-listings.csv'):
+        continue                      # 0.3.11: a retry batch with no listings (e.g. batch-24)
     L = rd(f'{b}/{bn}-listings.csv'); files.append(f'{b}/{bn}-listings.csv')
     for r in L:
         r['_batch'] = bn
+    if os.path.exists(f'{b}/CORRECTIONS'):
+        # 0.3.11 correction batch: its rows replace earlier rows with the same listing_id, and earlier outcome-only
+        # records for those ids no longer apply (the official site has now been read).
+        ids = {r['listing_id'] for r in L}
+        rows = [r for r in rows if r['listing_id'] not in ids]
+        for i in ids | {r['master_id'] for r in L}:
+            outcome.pop(i, None)
     rows += L
     for f in glob.glob(f'{b}/records/*.json'):
         d = json.load(open(f))
@@ -94,6 +103,10 @@ for n in range(lo, hi + 1):
             outcome[d['id']] = 'merged into ' + str(d['merge_into'])
     for q in rd(copy(f'{b}/review-queue.csv', f'{bn}-review-queue.csv')):
         rq[q['master_id']].append(q['issue'].strip())
+    if os.path.exists(f'{b}/review-resolved.csv'):
+        # 0.3.11: review rows answered later (master_id + issue text), with the resolution kept in the file
+        for x in rd(copy(f'{b}/review-resolved.csv', f'{bn}-review-resolved.csv')):
+            rq[x['master_id']] = [i for i in rq[x['master_id']] if x['issue_contains'].lower() not in i.lower()]
     for x in rd(copy(f'{b}/booking-allowlist-{bn}.csv')):
         allow[(x['master_id'], x['booking_url'].strip())] = x
     if os.path.exists(f'{b}/golfnow-flags.csv'):
@@ -409,6 +422,14 @@ for cid, rs in by.items():
                             'course': '', 'reason': f'booking link dropped (host {host(bu)} not approved or not in the batch allowlist); listing imported'})
     f['booking_url'] = book
     town0 = m['nearest_town'] or m['locality'] or m['council_area']
+    # 0.3.11 (decided 9 Oct, Damon may object): on islands and in remote areas the OS 'nearest town' can be over 30 km
+    # away and across the sea (Askernish -> Tobermory, Barra -> Tobermory, Gairloch -> Stornoway). Then the OS locality
+    # within 5 km is used instead when the address gives no town.
+    try:
+        if float(m['nearest_town_m'] or 0) > 30000 and m['locality'] and float(m['locality_m'] or 1e9) <= 5000:
+            town0 = m['locality']
+    except ValueError:
+        pass
     town, tpart = address_town(p.get('address'), nation, m['county'], lat, lon)
     if not town:
         town = town0

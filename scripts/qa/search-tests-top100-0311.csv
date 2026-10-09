@@ -1,0 +1,11 @@
+query,near,expect,expect_text,notes
+St Andrews,,>=3,St Andrews Links,0.3.11 St Andrews Links venue (6 courses) on the town search
+St Andrews Links,,>=1,St Andrews Links,0.3.11 the venue is found by its name
+Castle Course,,>=1,The Castle Course,0.3.11 Castle Course own listing
+Formby,,>=2,Formby Golf Club,0.3.11 Formby Golf Club added (top-100)
+Aldeburgh,,>=1,Aldeburgh Golf Club,0.3.11 Aldeburgh untangled
+Southerndown,,>=1,Southerndown Golf Club,0.3.11 Southerndown added
+Trump,,>=1,"Trump International, Scotland",0.3.11 club name fixed (was New Course)
+Port Ellen,,>=1,The Machrie Links,0.3.11 Machrie from the operator site (open now; winter break worded as reopening dates)
+Elie,,>=1,Elie,0.3.11 review row resolved
+Fairmont St Andrews,,>=1,Fairmont St Andrews,0.3.11 Torrance + Kittocks
