@@ -371,3 +371,12 @@ body.ds-design-cartoon{--ds-ink:#1d3a2f;--ds-line:#e6dfcc;--ds-green:#2f8a5f;--d
 .ds-design-cartoon .ds-hdr.is-bar,.ds-design-cartoon .ds-hdr.is-over{--dz-hdrbtn:#1d3a2f;--dz-hdrline:#d9d1bc}
 .ds-design-cartoon .ds-svd,.ds-design-cartoon .ds-burger{background:#fff;border-width:2px;border-radius:50%}
 .ds-design-cartoon :is(.ds-card,.ds-row):has(.dz-cbook) .ds-chip.bk{display:none}
+/* mascot: friendly golf-ball golfer on the hero hills (decorative; home hero only) */
+.ds-design-cartoon .ds-hero{position:relative;overflow:hidden}
+.ds-design-cartoon .ds-hero .ds-hc{position:relative;z-index:1}
+.ds-design-cartoon .ds-hero::after{content:"";position:absolute;z-index:0;pointer-events:none;right:max(24px,calc(50% - 690px));bottom:34px;width:440px;aspect-ratio:755/640;background:url(../img/brand/cartoon-golfer.webp) center bottom/contain no-repeat;transform-origin:50% 100%;animation:dz-bob 4.5s ease-in-out infinite}
+@keyframes dz-bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(-1.2deg)}}
+@media (max-width:1180px){.ds-design-cartoon .ds-hero::after{width:300px;bottom:24px;opacity:.95}}
+@media (max-width:980px){.ds-design-cartoon .ds-hero::after{width:210px;right:12px;bottom:14px}}
+@media (max-width:760px){.ds-design-cartoon .ds-hero::after{width:138px;right:8px;bottom:6px}}
+@media (prefers-reduced-motion:reduce){.ds-design-cartoon .ds-hero::after{animation:none}}
