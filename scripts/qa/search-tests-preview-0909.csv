@@ -18,3 +18,10 @@ Kent,,>=30,,,Golf in Kent,,,,,,county search
 ,,,,,,,/places/st-enodoc-golf-club/,noindex,comment-form && write a review,,listing noindex; reviews off
 ,,,,,,,/guides/,noindex,,,guides preview stays noindex
 ,,,,,,,/places/,ds-row && dz-fc,,,A+ default: /places/ not blank with ~1950 listings (0.3.8 per-row rewrite)
+sycamore driving range,,>=1,,,,Sycamores Golf Centre,,,,,b26: singular + kind phrase finds Sycamores Golf Centre (Golborne range Damon knows as Sycamore Driving Range)
+sycamors golf,,>=1,,,,Sycamores Golf Centre,,,,,b26: misspelt name -> Sycamores first
+leigh driving range,,>=5,Sycamores Golf Centre,,Driving ranges near Leigh,,,,,,b26: kind + town
+leygh driving range,,>=5,Sycamores Golf Centre,,Driving ranges near Leigh,,,,,,b26: misspelt town + kind
+leygh,,>=20,Sycamores Golf Centre,,Golf near Leigh,,,,,,b26: misspelt town alone
+,,>=1,Sycamores Golf Centre,,,,/search/?geodir_search=1&stype=gd_place&design=cartoon&s=sycamore+driving+range,,,,b26: cartoon skin
+,,>=1,Sycamores Golf Centre,,,,/search/?geodir_search=1&stype=gd_place&design=cartoon&s=leygh+driving+range,,,,b26: cartoon skin misspelt town
