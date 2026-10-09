@@ -380,3 +380,9 @@ body.ds-design-cartoon{--ds-ink:#1d3a2f;--ds-line:#e6dfcc;--ds-green:#2f8a5f;--d
 @media (max-width:980px){.ds-design-cartoon .ds-hero::after{width:210px;right:12px;bottom:14px}}
 @media (max-width:760px){.ds-design-cartoon .ds-hero::after{width:138px;right:8px;bottom:6px}}
 @media (prefers-reduced-motion:reduce){.ds-design-cartoon .ds-hero::after{animation:none}}
+/* 0.3.16 logo: bold golf-ball crest (owner's pick) instead of the small flag; "Fairway Friends" working name beside it */
+.ds-design-cartoon .ds-logo.dz-crest{width:auto;height:78px;aspect-ratio:227/192;object-fit:contain;filter:drop-shadow(0 2px 0 rgba(23,32,27,.12))}
+.ds-design-cartoon .ds-hdr.is-bar .ds-logo.dz-crest{width:auto;height:62px}
+.ds-design-cartoon .ds-brand{gap:12px;align-items:center;font-size:27px}
+.ds-design-cartoon .ds-foot .ds-logo.dz-crest{height:48px}
+@media (max-width:720px){.ds-design-cartoon .ds-logo.dz-crest,.ds-design-cartoon .ds-hdr.is-bar .ds-logo.dz-crest{height:54px}.ds-design-cartoon .ds-brand{font-size:21px;gap:8px}}

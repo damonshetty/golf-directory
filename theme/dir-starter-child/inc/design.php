@@ -53,7 +53,8 @@ function dirs_design_defs() {
 			'label' => 'Fairway Friends (cartoon)',
 			'fonts' => array(), // the base theme already preloads Nunito + Baloo 2
 			'theme' => '#fdf8ee',
-			'name'  => 'Golf Gazetteer',
+			'name'  => 'Fairway Friends', // working name only (owner has not picked the brand)
+			'logo'  => array( 'cartoon-crest.webp', 227, 192 ), // bold golf-ball crest (owner's pick, 9 Oct 2026); file, width, height
 			'copy'  => array(
 				'home_h1'            => 'Find your next round of golf',
 				'home_lead'          => 'Courses, driving ranges, pitch and putt and crazy golf across the UK, with green fees, visitor rules and booking links taken from each venue’s own website.',
@@ -207,7 +208,15 @@ add_action( 'template_redirect', function () {
 			return $html;
 		}
 		$logo = '/assets/img/brand/' . ( dirs_design_defs()[ $k ]['mark'] ?? $k ) . '-mark.svg';
-		if ( is_readable( DIRS_DIR . $logo ) ) {
+		$lg   = dirs_design_defs()[ $k ]['logo'] ?? null;
+		if ( $lg && is_readable( DIRS_DIR . '/assets/img/brand/' . $lg[0] ) ) {
+			// Raster crest (not square): swap the file and set width/height from its own ratio at the requested height.
+			$src  = DIRS_URI . '/assets/img/brand/' . $lg[0] . '?v=' . rawurlencode( wp_get_theme()->get( 'Version' ) );
+			$html = preg_replace_callback( '#(<img[^>]*class="ds-logo")([^>]*?) src="[^"]*/assets/img/logo\.svg" width="(\d+)" height="(\d+)"#', function ( $m ) use ( $lg, $src ) {
+				$h = (int) $m[4];
+				return str_replace( 'class="ds-logo"', 'class="ds-logo dz-crest"', $m[1] ) . $m[2] . ' src="' . esc_url( $src ) . '" width="' . (int) round( $h * $lg[1] / $lg[2] ) . '" height="' . $h . '"';
+			}, $html );
+		} elseif ( is_readable( DIRS_DIR . $logo ) ) {
 			$html = str_replace( DIRS_URI . '/assets/img/logo.svg', DIRS_URI . $logo, $html );
 		}
 		// Home: a short "how we check" strip under the hero (true statements about the fact-check rules, no claims beyond them).
