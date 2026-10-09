@@ -75,6 +75,10 @@ directory-starter/
 5. Optional: `sudo -u www-data wp --path=$WP_PATH eval-file scripts/qa/sample-listings.php` adds 5 clearly FAKE "(TEST)" listings to see the layout
    (`... delete` removes them). Never on a real site.
 6. Add real listings one at a time with the fact-check skill (below). Back up first: `bash scripts/db/backup.sh`.
+6b. Bulk preview import (local only): `python3 scripts/data/import-snapshot.py` builds a read-only snapshot of the checked
+   batch rows in `/workspace/golf/import/snapshot-<time>/` (with `skipped.csv` and the reasons), then
+   `sudo -u www-data wp --path=$WP_PATH eval-file scripts/data/import-listings.php <snapshot>/venues.jsonl` loads it
+   (`... import-listings.php delete` removes exactly those posts). Booking links go through `mu-plugins/dirs-local-preview.php`.
 7. After any theme change: `bash scripts/build-assets.sh`, `--theme-only` sync, then the QA scripts.
 
 ### QA scripts (all read-only against the site; run them after every batch of changes)

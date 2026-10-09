@@ -70,6 +70,23 @@ function dirs_design_url_id( $url ) {
 	return $p ? (int) $p->ID : (int) url_to_postid( $url );
 }
 
+/**
+ * 0.3.8: run $re (anchored at ^) once on each chunk of $html that starts with $tag, so a pattern never scans further than
+ * the next row. A chunk where PCRE fails (null) is kept unchanged; the page is never emptied.
+ */
+function dirs_design_each( $html, $tag, $re, $cb ) {
+	if ( false === strpos( $html, $tag ) ) {
+		return $html;
+	}
+	$parts = explode( $tag, $html );
+	$out   = array_shift( $parts );
+	foreach ( $parts as $p ) {
+		$c    = preg_replace_callback( $re, $cb, $tag . $p, 1 );
+		$out .= null === $c ? $tag . $p : $c;
+	}
+	return $out;
+}
+
 function dirs_design_round2( $html ) {
 	if ( '' === dirs_design() ) {
 		return $html;
@@ -85,21 +102,15 @@ function dirs_design_round2( $html ) {
 	$html = preg_replace( '#<link rel="preload" as="image" href="[^"]*/assets/img/hero\.webp"[^>]*>\s*#', '', $html );
 
 	/* 2. what the "from" price covers: result rows (data-id) and home cards (link) */
-	$html = preg_replace_callback(
-		'#(<li class="ds-row"[^>]*data-id="(\d+)"(?:(?!<li class="ds-row").)*?<dt>(?:Green fee from|From)</dt><dd>)(.*?)(</dd>)#s',
-		function ( $m ) {
-			return $m[1] . dirs_design_fee_dd( $m[3], dirs_venue_row( (int) $m[2] ) ) . $m[4];
-		},
-		$html
-	);
-	$html = preg_replace_callback(
-		'#(<a class="ds-card" href="([^"]+)">(?:(?!<a class="ds-card").)*?<dt>(?:Green fee from|From)</dt><dd>)(.*?)(</dd>)#s',
-		function ( $m ) {
-			$id = dirs_design_url_id( $m[2] );
-			return $m[1] . ( $id ? dirs_design_fee_dd( $m[3], dirs_venue_row( $id ) ) : $m[3] ) . $m[4];
-		},
-		$html
-	);
+	// 0.3.8: per row / card (split at each opening tag) instead of one tempered pattern over the whole page: with ~2,000
+	// real listings that pattern hit PCRE's backtrack limit, preg_replace_callback() returned null and /places/ was blank.
+	$html = dirs_design_each( $html, '<li class="ds-row"', '#^(<li class="ds-row"[^>]*data-id="(\d+)".*?<dt>(?:Green fee from|From)</dt><dd>)(.*?)(</dd>)#s', function ( $m ) {
+		return $m[1] . dirs_design_fee_dd( $m[3], dirs_venue_row( (int) $m[2] ) ) . $m[4];
+	} );
+	$html = dirs_design_each( $html, '<a class="ds-card"', '#^(<a class="ds-card" href="([^"]+)">.*?<dt>(?:Green fee from|From)</dt><dd>)(.*?)(</dd>)#s', function ( $m ) {
+		$id = dirs_design_url_id( $m[2] );
+		return $m[1] . ( $id ? dirs_design_fee_dd( $m[3], dirs_venue_row( $id ) ) : $m[3] ) . $m[4];
+	} );
 	// compare page: one column per ?v= listing (same order); left alone if the counts do not line up
 	if ( isset( $_GET['v'] ) && preg_match( '#<tr><th scope="row">Green fee from</th>(.*?)</tr>#s', $html, $cm ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 		$ids = array_values( array_filter( array_map( 'absint', explode( ',', sanitize_text_field( wp_unslash( $_GET['v'] ) ) ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification

@@ -223,7 +223,8 @@ add_action( 'template_redirect', function () {
 				. '<p class="ds-meta">Not live data. Check the forecast before you travel.</p></section>';
 			$html = preg_replace( '#(<aside class="ds-vside"[^>]*>.*?)(</aside>)#s', '$1' . $ph . '$2', $html, 1 );
 		}
-		return dirs_design_round2( $html );
+		$out = dirs_design_round2( $html );
+		return is_string( $out ) && '' !== $out ? $out : $html; // 0.3.8: never send an empty page if a rewrite fails
 	} );
 } );
 

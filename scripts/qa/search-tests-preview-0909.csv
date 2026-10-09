@@ -1,0 +1,20 @@
+query,near,expect,expect_text,reject_text,expect_title,expect_first,url,expect_page,reject_page,expect_status,notes
+Bangor,,,"Bangor, Gwynedd, Wales && Bangor, County Down, Northern Ireland",,,,,,,,preview 0909 (real data): two Bangors -> both choice cards
+Harrogate,,>=20,,,Golf near Harrogate,,,,,,real data: town search with distance
+HG1 2RQ,,>=20,,,Golf near HG1 2RQ,,,,,,full GB postcode
+LS1,,>=20,,,Golf near LS1,,,,,,postcode district
+golf near me,,,,,,,,,,,near-me intent: prompt (no location given)
+Royal County Down,,>=1,,,,Royal County Down Golf Club,,,,,club name first
+St Enodoc,,>=1,,,,St Enodoc Golf Club,,,,,club name first
+crazy golf Blackpool,,>=2,,,Crazy,,,,,,kind + town
+Kent,,>=30,,,Golf in Kent,,,,,,county search
+,,,,,,,/location/england/kent/,golf in kent,,,county page (Location Manager)
+,,,,,,,/location/england/rutland/,"noindex",,,thin county page (3 listings) is noindex
+,,,,,,,/places/royal-county-down-golf-club/,Pin from Sport NI open data && google.com/maps/dir,,,NI HIGH pin = sportni_checked: Directions
+,,,,,,,/places/royal-portrush-golf-club/,,google.com/maps/dir,,NI pin not checked: no Directions
+,,,,,,,/places/st-enodoc-golf-club/,ds-btn-book && intelligentgolf,,,approved booking host (club's own system)
+,,,,,,,/places/staverton-park-golf-club/,,golfnow.co.uk/tee-times,,GolfNow never linked (decisions 16/32)
+,,,,,,,/places/strokes-adventure-golf/,£7.50,,,crazy golf activity price
+,,,,,,,/places/st-enodoc-golf-club/,noindex,comment-form && write a review,,listing noindex; reviews off
+,,,,,,,/guides/,noindex,,,guides preview stays noindex
+,,,,,,,/places/,ds-row && dz-fc,,,A+ default: /places/ not blank with ~1950 listings (0.3.8 per-row rewrite)
