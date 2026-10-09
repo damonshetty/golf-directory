@@ -109,11 +109,17 @@
 	} );
 } )();
 
-/* Desktop only: cursor in the homepage hero search box (same rules as /places/; listings.js handles /places/). */
+/* Desktop only: put the cursor in the search box on search pages (home hero, /places/, search results, town/county
+   lists; inputs marked data-ds-af), in every skin. Never on phones/tablets (touch or narrow screens) so no keyboard pops
+   up, never when the visitor is already in another field, a modal/dialog is open, or the URL jumps to an anchor.
+   A pre-filled query keeps its text with the cursor at the end. */
 ( function () {
-	var i = document.querySelector( '.ds-hc #ds-s[data-ds-af]' ), a = document.activeElement;
-	if ( ! i || i.value || location.search || innerWidth < 900 || ! matchMedia( '(hover: hover) and (pointer: fine)' ).matches || ( a && a !== document.body && a !== document.documentElement ) ) { return; }
+	var i = document.querySelector( '#ds-s[data-ds-af]' ), a = document.activeElement, m = window.matchMedia;
+	if ( ! i || ! m || innerWidth < 900 || m( '(pointer: coarse)' ).matches || m( '(max-width: 768px)' ).matches || ! m( '(hover: hover) and (pointer: fine)' ).matches ) { return; }
+	if ( location.hash || ( a && a !== document.body && a !== document.documentElement ) ) { return; }
+	if ( document.querySelector( 'dialog[open], [aria-modal="true"]:not([hidden])' ) || i.disabled || ! i.offsetParent ) { return; }
 	i.focus( { preventScroll: true } );
+	try { var n = i.value.length; n && i.setSelectionRange( n, n ); } catch ( e ) {}
 } )();
 
 /* 1.5.51 VENUE-FEATURES: Save (heart) and Compare lists, kept ONLY in this browser (localStorage "dirs-saved" /

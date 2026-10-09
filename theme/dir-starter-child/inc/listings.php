@@ -744,7 +744,7 @@ function dirs_render_listings() {
 			<form class="ds-search ds-search-sm" role="search" action="<?php echo esc_url( dirs_search_url() ); ?>" method="get" data-ds-search>
 				<input type="hidden" name="geodir_search" value="1"><input type="hidden" name="stype" value="gd_place"><input type="hidden" name="snear" value=""><input type="hidden" name="sgeo_lat" value=""><input type="hidden" name="sgeo_lon" value="">
 				<label class="ds-sr" for="ds-s"><?php echo esc_html( $ph ); ?></label><?php echo dirs_icon( 'search' ); // phpcs:ignore ?>
-				<input id="ds-s" type="search" name="s" value="<?php echo esc_attr( $sval ); ?>"<?php echo ( is_post_type_archive( 'gd_place' ) && ! is_tax() && empty( $_GET ) ) ? ' data-ds-af' : ''; // phpcs:ignore ?> placeholder="<?php echo esc_attr( $ph ); ?>" autocomplete="off">
+				<input id="ds-s" type="search" name="s" value="<?php echo esc_attr( $sval ); ?>" data-ds-af placeholder="<?php echo esc_attr( $ph ); ?>" autocomplete="off">
 				<button type="submit">Search</button>
 			</form>
 			<button type="button" class="ds-nearbtn" data-ds-near data-ds-keep="<?php echo esc_attr( $keep ); ?>"><?php echo dirs_icon( 'pin' ); // phpcs:ignore ?>Near me</button>

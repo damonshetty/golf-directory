@@ -361,12 +361,3 @@
 		}
 	} );
 } )();
-
-/* Desktop only: put the cursor in the search box on the bare /places/ page (no query/filters), unless the visitor is already elsewhere. */
-( function () {
-	var i = document.querySelector( '#ds-s[data-ds-af]' );
-	if ( ! i || i.value || location.search || innerWidth < 900 || ! matchMedia( '(hover: hover) and (pointer: fine)' ).matches ) { return; }
-	var a = document.activeElement;
-	if ( a && a !== document.body && a !== document.documentElement ) { return; }
-	i.focus( { preventScroll: true } );
-} )();
