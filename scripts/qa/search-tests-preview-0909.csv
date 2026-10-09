@@ -25,3 +25,6 @@ leygh driving range,,>=5,Sycamores Golf Centre,,Driving ranges near Leigh,,,,,,b
 leygh,,>=20,Sycamores Golf Centre,,Golf near Leigh,,,,,,b26: misspelt town alone
 ,,>=1,Sycamores Golf Centre,,,,/search/?geodir_search=1&stype=gd_place&design=cartoon&s=sycamore+driving+range,,,,b26: cartoon skin
 ,,>=1,Sycamores Golf Centre,,,,/search/?geodir_search=1&stype=gd_place&design=cartoon&s=leygh+driving+range,,,,b26: cartoon skin misspelt town
+,,>=1,Newport Golf Club,,,,/search/?geodir_search=1&stype=gd_place&s=newport+golf+club,,,,b27: Gwent club listed (IoW domain stays blocked)
+,,>=1,Cricket St Thomas Golf Club,,,,/search/?geodir_search=1&stype=gd_place&s=cricket+st+thomas,,,,b27: web-search find
+,,>=1,Bruntwood Park Pitch and Putt,,,,/search/?geodir_search=1&stype=gd_place&s=bruntwood+pitch+and+putt,,,,b27: web-search find

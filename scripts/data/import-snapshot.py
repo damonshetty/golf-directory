@@ -60,7 +60,9 @@ HOSTS = set(re.findall(r"'([a-z0-9.\-]+)'", m.group(1))) if m else set()
 if not {'e-s-p.com', 'golf.charthampark.com'} <= HOSTS:
     sys.exit('booking.hosts in directory-config.php is missing the decision 18/32 hosts')
 # Compromised / taken-over sites named in the batch reports (decision 39): nothing from them is ever listed.
-HACKED = ['renishaw', 'charnock richard', 'sawdon pines', 'weston turville', 'newport golf club', 'cullen links',
+# Newport (Isle of Wight) is matched by its taken-over domain only, so Newport Golf Club in Gwent (own clean site,
+# newportgolfclub.org.uk, batch 27) is not caught by the name.
+HACKED = ['renishaw', 'charnock richard', 'sawdon pines', 'weston turville', 'newportgolfclub.co.uk', 'cullen links',
           'sapey', 'millport', "dragon's tooth", 'dragons tooth', 'strathpeffer', 'brecon golf', 'rhosgoch',
           'bright castle', 'rusper', 'archerfield']
 BLOCK = re.compile(r'clos|duplicate|dup\b|site integrity|website not official|website not venue|belongs to another|'
