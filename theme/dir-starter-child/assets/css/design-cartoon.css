@@ -258,7 +258,7 @@ body.ds-design-cartoon{--ds-ink:#1d3a2f;--ds-line:#e6dfcc;--ds-green:#2f8a5f;--d
 .ds-design-cartoon .ds-hdr.is-bar .ds-pill:hover,.ds-design-cartoon .ds-hdr.is-over .ds-pill:hover{background:var(--dz-mint)}
 .ds-design-cartoon .ds-brand{font-size:25px}
 /* hero: sky-to-cream wash with the hills scene (SVG) */
-.ds-design-cartoon .ds-hero{background:url(../img/brand/cartoon-hero.svg?v=0317) center bottom/1440px auto no-repeat,var(--dz-herobg);border-bottom:0}
+.ds-design-cartoon .ds-hero{background:url(../img/brand/cartoon-hero.svg?v=0320) center bottom/1440px auto no-repeat,var(--dz-herobg);border-bottom:0}
 .ds-design-cartoon .ds-hc{padding-top:132px;padding-bottom:190px!important}
 .ds-design-cartoon .ds-hero h1{font-size:62px;line-height:1.02}
 .ds-design-cartoon .ds-hero h1 em,.ds-design-cartoon .dz-hl{font-style:normal;background:linear-gradient(transparent 62%,#ffd9c7 62%,#ffd9c7 92%,transparent 92%);padding:0 4px}
@@ -397,7 +397,7 @@ body.ds-design-cartoon{--ds-ink:#1d3a2f;--ds-line:#e6dfcc;--ds-green:#2f8a5f;--d
  radial-gradient(620px 500px at -10% 64%,rgba(227,242,252,.95),rgba(227,242,252,0) 70%),
  radial-gradient(580px 460px at 110% 86%,rgba(255,241,199,.9),rgba(255,241,199,0) 70%),
  var(--dz-doodle) 0 0/240px 240px repeat,var(--dz-bg)}
-.ds-design-cartoon .ds-hero{background:var(--dz-cloud) 52% 66px/128px auto no-repeat,var(--dz-cloud) 87% 132px/92px auto no-repeat,var(--dz-cloud) 36% 20px/70px auto no-repeat,url(../img/brand/cartoon-hero.svg?v=0317) center bottom/1440px auto no-repeat,var(--dz-herobg)}
+.ds-design-cartoon .ds-hero{background:var(--dz-cloud) 52% 66px/128px auto no-repeat,var(--dz-cloud) 87% 132px/92px auto no-repeat,var(--dz-cloud) 36% 20px/70px auto no-repeat,url(../img/brand/cartoon-hero.svg?v=0320) center bottom/1440px auto no-repeat,var(--dz-herobg)}
 .ds-design-cartoon .ds-list-page{background:var(--dz-cloud) right max(28px,calc(50% - 600px)) top 26px/120px auto no-repeat,linear-gradient(180deg,#e3f2fc 0,rgba(241,249,242,.7) 150px,rgba(253,248,238,0) 300px)}
 /* home sections sit in soft rounded "fairway" panels so the page reads as distinct areas, not one flat sheet */
 .ds-design-cartoon .ds-main .ds-sec.ds-kinds,.ds-design-cartoon .ds-main .ds-sec#map{background:rgba(255,255,255,.55);border:2px dashed #d9ecdf;border-radius:32px;margin-top:40px!important;padding-top:28px;padding-bottom:30px}
@@ -409,7 +409,7 @@ body.ds-design-cartoon{--ds-ink:#1d3a2f;--ds-line:#e6dfcc;--ds-green:#2f8a5f;--d
   radial-gradient(380px 340px at -20% 70%,rgba(227,242,252,.95),rgba(227,242,252,0) 70%),
   radial-gradient(360px 320px at 120% 90%,rgba(255,241,199,.9),rgba(255,241,199,0) 70%),
   var(--dz-doodle) 0 0/200px 200px repeat,var(--dz-bg)}
- .ds-design-cartoon .ds-hero{background:url(../img/brand/cartoon-hero.svg?v=0317) 72% bottom/900px auto no-repeat,var(--dz-herobg)}
+ .ds-design-cartoon .ds-hero{background:url(../img/brand/cartoon-hero.svg?v=0320) 72% bottom/900px auto no-repeat,var(--dz-herobg)}
  .ds-design-cartoon .ds-list-page{background:linear-gradient(180deg,#e3f2fc 0,rgba(241,249,242,.7) 120px,rgba(253,248,238,0) 240px)}
  .ds-design-cartoon .ds-main .ds-sec.ds-kinds,.ds-design-cartoon .ds-main .ds-sec#map{border-radius:24px;margin-left:8px!important;margin-right:8px!important;padding-left:14px!important;padding-right:14px!important}
 }
@@ -452,3 +452,23 @@ body.ds-design-cartoon{--ds-ink:#1d3a2f;--ds-line:#e6dfcc;--ds-green:#2f8a5f;--d
 }
 @media (prefers-reduced-motion:reduce){.ds-design-cartoon.geodir-page-search .ds-list-page>.ds-wrap>.ds-ttl::after,.ds-design-cartoon .ds-loc-page>.ds-wrap>.ds-ttl::after,.ds-design-cartoon.ds-venue-body .ds-vh>.ds-ttl::after,.ds-design-cartoon.home .ds-sec.ds-kinds::before{animation:none}}
 @media print{.ds-design-cartoon .ds-ttl::after,.ds-design-cartoon .ds-sec.ds-kinds::before{display:none}}
+
+/* 0.3.20 brighter scenery (owner: beige too plain). CSS + inline SVG only, no downloads: bright sky-to-fairway wash,
+   faint mowing stripes, rolling hills with a flag at the foot of every page running into the footer, clouds in the side
+   margins (desktop), white header. Cards, rows and the search box stay solid white; text that sits on the scenery is
+   dark ink on pale sky/green (>=4.5:1). Backgrounds only, nothing changes size, so CLS stays 0. */
+.ds-design-cartoon{--dz-hills:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'%3E%3Cg stroke='%231d3a2f' stroke-width='3'%3E%3Cpath d='M-9 110C240 50 480 52 720 92s480 46 729 18v99H-9z' fill='%23a6e3b4'/%3E%3Cpath d='M-9 160c300-46 560-36 809-8s440 22 649 8v49H-9z' fill='%236cc488'/%3E%3Cpath d='M1180 158v-50' fill='none'/%3E%3C/g%3E%3Cpath d='M1182 108l28 10-28 10z' fill='%23ff8a65'/%3E%3C/svg%3E");
+ --dz-sky2:linear-gradient(180deg,#c4e7fc 0,#daf0fd 360px,#eaf7f0 820px,#dcf2dc 100%);--dz-mow:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 90px,rgba(255,255,255,.2) 90px 180px)}
+body.ds-design-cartoon{background:#6cc488;--dz-muted:#4b5d55;--ds-muted:#4b5d55}
+.ds-design-cartoon .ds-hdr.is-bar{background:#fff;border-bottom-color:#cfe8d6}
+.ds-design-cartoon .ds-main{padding-bottom:170px!important;background:
+ var(--dz-cloud) 4% 220px/110px auto no-repeat,var(--dz-cloud) 95% 470px/130px auto no-repeat,var(--dz-cloud) 3% 900px/90px auto no-repeat,
+ var(--dz-hills) center bottom/100% 200px no-repeat,var(--dz-mow) 0 100%/100% 60% no-repeat,var(--dz-doodle) 0 0/240px 240px repeat,var(--dz-sky2)}
+.ds-design-cartoon.home .ds-main{--dz-sky2:linear-gradient(180deg,#d5f0dc 0,#e6f7e6 700px,#e3f3fc 1500px,#d9f0d8 100%)}
+.ds-design-cartoon .ds-hero{--dz-herobg:linear-gradient(180deg,#9ed8fa 0%,#cdecfd 55%,#e8f7ff 100%)}
+.ds-design-cartoon .ds-list-page{background:none}
+.ds-design-cartoon .ds-foot{margin-top:0}
+@media (max-width:760px){
+ .ds-design-cartoon .ds-main{padding-bottom:110px!important;background:var(--dz-hills) center bottom/100% 130px no-repeat,var(--dz-mow) 0 100%/100% 60% no-repeat,var(--dz-doodle) 0 0/200px 200px repeat,var(--dz-sky2)}
+}
+@media print{body.ds-design-cartoon,.ds-design-cartoon .ds-main{background:#fff}}

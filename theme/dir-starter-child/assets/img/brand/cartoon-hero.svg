@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-<path d="M0 300c180-70 360-80 560-40s400 30 560-20 260-40 320-30v210H0z" fill="#c9ecd6" stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round"/>
-<path d="M0 350c220-40 420-30 640 0s480 20 800-30v150H0z" fill="#8fd1a8" stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round"/>
-<g stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round"><path d="M250 330l18-60 18 60z" fill="#5aa77a"/><path d="M262 332h12v18h-12z" fill="#b98a5e"/><path d="M300 318l14-46 14 46z" fill="#7cc79a"/><path d="M309 320h10v14h-10z" fill="#b98a5e"/></g>
+<path d="M0 300c180-70 360-80 560-40s400 30 560-20 260-40 320-30v210H0z" fill="#a6e3b4" stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round"/>
+<path d="M0 350c220-40 420-30 640 0s480 20 800-30v150H0z" fill="#6cc488" stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round"/>
+<g stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round"><path d="M250 330l18-60 18 60z" fill="#3f9d63"/><path d="M262 332h12v18h-12z" fill="#b98a5e"/><path d="M300 318l14-46 14 46z" fill="#56b878"/><path d="M309 320h10v14h-10z" fill="#b98a5e"/></g>
 <path d="M560 400c40-20 110-22 160 0z" fill="#f6e3b4" stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round"/>
 </svg>
