@@ -13,7 +13,17 @@ defined( 'ABSPATH' ) || exit;
 
 /** post ID => exact checked URL. Filterable so a site can keep the list outside the theme ('dirs_booking_vetted'). */
 function dirs_booking_vetted() {
-	return (array) apply_filters( 'dirs_booking_vetted', (array) dirs_cfg( 'booking.allowlist', array() ) );
+	$v   = (array) dirs_cfg( 'booking.allowlist', array() );
+	$opt = (string) dirs_cfg( 'booking.vetted_option', '' ); // 0.3.9: links from the import (was the local mu-plugin)
+	if ( '' !== $opt ) {
+		$o = get_option( $opt, array() );
+		foreach ( is_array( $o ) ? $o : array() as $id => $url ) {
+			if ( ! isset( $v[ (int) $id ] ) && is_string( $url ) && false === stripos( $url, 'golfnow' ) ) {
+				$v[ (int) $id ] = $url;
+			}
+		}
+	}
+	return (array) apply_filters( 'dirs_booking_vetted', $v );
 }
 
 /** Checked booking URL for a listing row, or '' (unchecked, changed, invalid, or listing fully closed). */

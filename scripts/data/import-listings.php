@@ -6,7 +6,7 @@
  * Refuses on production. Back up first (scripts/db/backup.sh). One listing per venue (club): categories from the venue
  * type (+ links when links_wording is set), kinds synced from the facts (dirs_kinds_sync), Location Manager places from
  * city / region / country on save. Listings stay unreviewed (_dirs_owner_reviewed unset), so they are noindex.
- * Booking links go to option dirs_preview_booking_vetted (mu-plugins/dirs-local-preview.php). Every post gets meta
+ * Booking links go to option dirs_preview_booking_vetted (read by the theme, config booking.vetted_option). Every post gets meta
  * _dirs_import = snapshot name, so 'delete' removes exactly these (never "(TEST)" fixtures, never anything else).
  */
 if ( 'production' === wp_get_environment_type() ) {

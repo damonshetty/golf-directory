@@ -269,6 +269,13 @@ return array(
 		// Regex (case-insensitive) on the description, price notes and opening hours that means "closed now".
 		'full'    => 'permanently closed|closed (until further notice|for the (winter|season))|course (is )?closed\b',
 		'partial' => '(\d+|front|back) (nine|holes?) closed|(course|holes?) (temporarily )?closed for',
+		// 0.3.9 (9 Oct 2026): a timed or recurring closure in a price note or opening hours is a schedule, not a closure:
+		// "Course closed on racedays", "closed Sundays 8am-11.30am", "course closed for competitions Wed 10am-2pm".
+		// Sentences matching this are ignored, unless they also say permanently / until further notice / for the season.
+		'schedule' => 'closed\s+(on\s+)?(race ?days|race meetings|match ?days|event days|competition days|(mon|tues|wednes|thurs|fri|satur|sun)days?\b|(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b|week ?ends|bank holidays|christmas day|boxing day|mornings?|afternoons?|evenings?)|closed\s+(for|during)\s+(member(s\'?)?\s+|club\s+|the\s+)?(competitions?|matches|match play|events?|tournaments?|race ?days|race meetings|shotgun starts?|society days)|closed\s+(from\s+|between\s+)?\d{1,2}([:.]\d\d)?\s*(am|pm)',
+		// 0.3.9: a named part of the venue closed ("9-hole Fun Course closed until further notice") is a partial closure,
+		// checked before 'full' so the main course stays open.
+		'subunit' => '(\d+[- ]hole|fun|par[- ]?3|short|academy|pitch and putt|practice|adventure|crazy|mini|foot ?golf) (course|golf|area|range)s? (is |are )?(temporarily )?closed',
 	),
 
 	/* ---------------------------------------------------------------- venue page */
@@ -391,7 +398,16 @@ return array(
 			// venues' own booking engines (pilot)
 			'book.thebelfry.com', 'book.forestofardenhotel.com', 'members.manningsheath.com', 'topgolf.com',
 			'booking.carnoustie.com', 'book.celtic-collection.com', 'lundinladiesgolfclub.co.uk', 'castlerockgc.co.uk',
+			// 0.3.9: moved here from the retired local mu-plugin dirs-local-preview.php. Plan decision 18:
+			'e-s-p.com', 'yourgolfbooking.com', 'clubnet.golfgraffix.com', 'golf.chesfielddownsgolf.co.uk', 'book.mysimpleerb.com',
+			'teetimes4you.com', 'masterscoreboard.co.uk',
+			// plan decision 32:
+			'windleshamgolf.clubhouseonline-e3.com', 'meongolf.theelitevenueselection.co.uk', 'golf.charthampark.com',
+			// GolfNow is never a booking host (decisions 16, 32).
 		),
+		// 0.3.9: checked booking links written by the importer (scripts/data/import-listings.php): option holding
+		// post ID => exact URL from the club's own site. Merged under 'allowlist' (config wins). GolfNow URLs are dropped.
+		'vetted_option' => 'dirs_preview_booking_vetted',
 		'providers' => array(                         // host fragment => note under the button
 			'brsgolf.com'      => 'Booking is through BRS Golf, the club’s booking system.',
 			'intelligentgolf'  => 'Booking is through intelligentgolf, the club’s booking system.',

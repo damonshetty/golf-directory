@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a read-only import snapshot of the fact-checked golf listings (pilot + batches 01-20) for the LOCAL test site.
+"""Build a read-only import snapshot of the fact-checked golf listings (pilot + batches 01-23) for the LOCAL test site.
 
 Reads (never writes) /workspace/golf/pilot, /workspace/golf/batches/batch-NN and /workspace/golf/master.
 Writes /workspace/golf/import/snapshot-<YYYYmmdd-HHMM>/:
@@ -22,7 +22,7 @@ import argparse, csv, glob, hashlib, json, os, re, shutil, sys, time, collection
 G = '/workspace/golf'
 ap = argparse.ArgumentParser()
 ap.add_argument('--out', default='')
-ap.add_argument('--batches', default='1-20')
+ap.add_argument('--batches', default='1-23')
 a = ap.parse_args()
 lo, hi = map(int, a.batches.split('-'))
 stamp = time.strftime('%Y%m%d-%H%M')
@@ -56,13 +56,13 @@ RED = {r['dropped_id']: r['kept_id'] for r in rd(copy(f'{G}/master/id-redirects.
 cfg = open(f'{G}/repo/theme/dir-starter-child/directory-config.php', encoding='utf-8').read()
 m = re.search(r"'hosts'\s*=>\s*array\((.*?)\),", cfg, re.S)
 HOSTS = set(re.findall(r"'([a-z0-9.\-]+)'", m.group(1))) if m else set()
-HOSTS |= {'e-s-p.com', 'yourgolfbooking.com', 'clubnet.golfgraffix.com', 'golf.chesfielddownsgolf.co.uk',
-          'book.mysimpleerb.com', 'teetimes4you.com', 'masterscoreboard.co.uk',               # decision 18
-          'windleshamgolf.clubhouseonline-e3.com', 'meongolf.theelitevenueselection.co.uk', 'golf.charthampark.com'}  # 32
+# 0.3.9: decisions 18 / 32 hosts now live in directory-config.php booking.hosts (the local mu-plugin is retired).
+if not {'e-s-p.com', 'golf.charthampark.com'} <= HOSTS:
+    sys.exit('booking.hosts in directory-config.php is missing the decision 18/32 hosts')
 # Compromised / taken-over sites named in the batch reports (decision 39): nothing from them is ever listed.
 HACKED = ['renishaw', 'charnock richard', 'sawdon pines', 'weston turville', 'newport golf club', 'cullen links',
           'sapey', 'millport', "dragon's tooth", 'dragons tooth', 'strathpeffer', 'brecon golf', 'rhosgoch',
-          'bright castle', 'rusper']
+          'bright castle', 'rusper', 'archerfield']
 BLOCK = re.compile(r'clos|duplicate|dup\b|site integrity|website not official|website not venue|belongs to another|'
                    r'wrong website|website placeholder|website parked|no golf on official|^private', re.I)
 
@@ -103,7 +103,38 @@ for n in range(lo, hi + 1):
 P = rd(f'{G}/pilot/pilot-listings.csv'); files.append(f'{G}/pilot/pilot-listings.csv')
 for x in rd(copy(f'{G}/pilot/booking-allowlist-suggested.csv', 'pilot-booking-allowlist-suggested.csv')):
     allow[(x['master_id'], x['booking_url'].strip())] = x
+# 0.3.9 links backfill for batches 1-9 (built before the links_wording column): the club's own words from the saved
+# official pages, checked by hand (/workspace/golf/batches/links-backfill/). Only fills a blank links_wording.
+LB = f'{G}/batches/links-backfill/links-backfill-b01-09.csv'
+if os.path.exists(LB):
+    lbm = {x['master_id']: x['links_wording'] for x in rd(copy(LB))}
+    for r in rows:
+        if not r.get('links_wording') and r['master_id'] in lbm:
+            r['links_wording'] = lbm[r['master_id']]
 TYPES = ['parkland', 'heathland', 'moorland', 'downland', 'clifftop']
+def tidy_covers(c, season=''):
+    """0.3.9: tidy a green_fee_from_covers note without changing its meaning: one space, no repeated comma piece (or a
+    piece already inside an earlier one), no quoted 'From £40' echo of the price. When the note is still longer than the
+    theme shows (60 chars), pieces that repeat the price_season label are dropped (the season is printed beside it)."""
+    c = re.sub(r'\s+', ' ', (c or '')).strip().strip(',;').strip()
+    if not c:
+        return ''
+    key = lambda x: re.sub(r'[^a-z0-9£]+', ' ', x.lower()).strip()
+    out = []
+    for x in [x.strip() for x in c.split(',')]:
+        k = key(x)
+        if not k or re.fullmatch(r"from £\s*[\d.]+", k) or any(k == key(o) or (len(k) > 3 and k in key(o)) for o in out):
+            continue
+        out = [o for o in out if not (len(key(o)) > 3 and key(o) in k)]   # a later piece that contains an earlier one wins
+        out.append(x)
+    t = ', '.join(out)
+    if len(t) > 60 and season:
+        sk = key(season)
+        keep = [x for x in out if not (key(x) and key(x) in sk)]
+        if keep:
+            t = ', '.join(keep)
+    return t
+
 def links_ok(w):
     w = (w or '').lower()
     return 'links' in w and not re.search(r'links[- ]?(like|style)|inland links', w)
@@ -274,7 +305,7 @@ for cid, rs in by.items():
         'handicap_certificate': HCP.get((p.get('handicap_certificate') or '').lower(), ''),
         'handicap_limit': p.get('handicap_limit', ''), 'dress_code': p.get('dress_code', ''),
         'visitor_times': p.get('visitor_times', ''), 'visitor_rules': p.get('visitor_rules', ''),
-        'green_fee_from': gff, 'green_fee_from_covers': p.get('green_fee_from_covers', '') if gff else '',
+        'green_fee_from': gff, 'green_fee_from_covers': tidy_covers(p.get('green_fee_from_covers', ''), p.get('price_season', '')) if gff else '',
         'course_fees': '\n'.join(cf) if len(rs) > 1 or len(names) > 1 else '',
         'green_fee_weekday': num(p.get('green_fee_weekday')), 'green_fee_weekend': num(p.get('green_fee_weekend')),
         'green_fee_9': num(p.get('green_fee_9')), 'green_fee_twilight': num(p.get('green_fee_twilight')),

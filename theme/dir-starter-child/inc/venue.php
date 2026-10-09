@@ -80,6 +80,8 @@ function dirs_hours_lines( $txt ) {
 function dirs_venue_closures( $r ) {
 	$full = (string) dirs_cfg( 'closures.full', '' );
 	$part = (string) dirs_cfg( 'closures.partial', '' );
+	$sch  = (string) dirs_cfg( 'closures.schedule', '' ); // 0.3.9
+	$sub  = (string) dirs_cfg( 'closures.subunit', '' );  // 0.3.9
 	$out  = array();
 	foreach ( array( 'post_content', dirs_field( 'price_notes' ), dirs_field( 'open_hours' ) ) as $k ) {
 		if ( '' === $k || ! isset( $r[ $k ] ) ) {
@@ -90,7 +92,14 @@ function dirs_venue_closures( $r ) {
 			if ( '' === $s ) {
 				continue;
 			}
-			if ( '' !== $full && preg_match( '~' . $full . '~i', $s ) ) {
+			// 0.3.9: timed / recurring closures ("closed on racedays", "closed Sundays 8am-11.30am") are not closures,
+			// unless the same sentence also says it is permanent, until further notice or for the season.
+			if ( '' !== $sch && preg_match( '~' . $sch . '~i', $s ) && ! preg_match( '~permanently|until further notice|for the (winter|season)|indefinitely~i', $s ) ) {
+				continue;
+			}
+			if ( '' !== $sub && preg_match( '~' . $sub . '~i', $s ) ) {
+				$out[] = array( rtrim( $s, ';' ), 'partial' ); // 0.3.9: a named part closed, the main course stays open
+			} elseif ( '' !== $full && preg_match( '~' . $full . '~i', $s ) ) {
 				$out[] = array( rtrim( $s, ';' ), 'full' );
 			} elseif ( '' !== $part && preg_match( '~' . $part . '~i', $s ) ) {
 				$out[] = array( rtrim( $s, ';' ), 'partial' );
@@ -268,7 +277,7 @@ function dirs_venue_description() {
 		if ( $mp[1] === (string) dirs_cfg( 'prices.from_label', '' ) && ! $ci ) {
 			$pn[] = trim( (string) preg_replace( '/\s*\([^)]*\)/', '', dirs_v( $r, 'price_season' ) ) );
 		}
-		$pn = implode( ', ', array_filter( $pn, 'strlen' ) );
+		$pn = function_exists( 'dirs_join_notes' ) ? dirs_join_notes( $pn ) : implode( ', ', array_filter( $pn, 'strlen' ) ); // 0.3.9
 		$s .= ' ' . $mp[1] . ' ' . dirs_money( $mp[0] ) . ( '' !== $pn ? ' (' . $pn . ')' : '' ) . '.';
 	}
 	$go = dirs_is_golf( $r ) ? array() : (array) dirs_cfg( 'venue.golf_only', array() );

@@ -33,6 +33,27 @@ function dirs_and_list( $items ) {
 	return implode( ', ', $items ) . ' and ' . $last;
 }
 
+/**
+ * 0.3.9: join price notes with ', ' leaving out any comma-separated piece already said (case and spacing ignored), so a
+ * fee note that already names the season is not followed by the same season again ("2026, April to October, 2026, April
+ * to October" -> "2026, April to October").
+ */
+function dirs_join_notes( $parts ) {
+	$out  = array();
+	$seen = '';
+	foreach ( (array) $parts as $p ) {
+		foreach ( preg_split( '/\s*,\s*/', trim( (string) $p ) ) as $x ) {
+			$k = strtolower( preg_replace( '/[^a-z0-9£]+/i', ' ', $x ) );
+			$k = trim( $k );
+			if ( '' === $k || false !== strpos( $seen, '|' . $k . '|' ) || ( strlen( $k ) > 3 && false !== strpos( $seen, $k ) ) ) {
+				continue;
+			}
+			$out[] = trim( $x );
+			$seen .= '|' . $k . '|';
+		}
+	}
+	return implode( ', ', $out );
+}
 /** The date label that goes with a stored price: the club's own season label, else "checked October 2026". */
 function dirs_price_date_label( $r ) {
 	$season = dirs_v( $r, 'price_season' );
@@ -110,7 +131,7 @@ function dirs_venue_summary( $r ) {
 			$note = '';
 		}
 		$lab    = $mp[1] === (string) dirs_cfg( 'prices.from_label', '' ) ? strtolower( $mp[1] ) : 'prices from';
-		$bits[] = $lab . ' ' . dirs_money( $mp[0] ) . ' (' . implode( ', ', array_filter( array( $note, $dl ) ) ) . ')';
+		$bits[] = $lab . ' ' . dirs_money( $mp[0] ) . ' (' . dirs_join_notes( array( $note, $dl ) ) . ')'; // 0.3.9: no repeated season
 	}
 	if ( $bits ) {
 		$out[] = dirs_ucfirst( implode( '; ', $bits ) ) . '.';
@@ -271,7 +292,7 @@ function dirs_location_faqs( $loc, $ids ) {
 	if ( $best ) {
 		list( $r, $m ) = $best;
 		$note  = $m[1] === dirs_price_label( 'green_fee_from' ) ? '' : $m[1];
-		$paren = implode( ', ', array_filter( array( $note, '' !== dirs_v( $r, 'price_season' ) ? dirs_price_date_label( $r ) : '' ) ) );
+		$paren = dirs_join_notes( array( $note, '' !== dirs_v( $r, 'price_season' ) ? dirs_price_date_label( $r ) : '' ) ); // 0.3.9
 		$qa[]  = array(
 			'What is the cheapest green fee in ' . $label . '?',
 			'The lowest visitor green fee we list in ' . $label . ' is ' . dirs_money( $m[0] ) . ' at ' . html_entity_decode( (string) $r['post_title'], ENT_QUOTES )

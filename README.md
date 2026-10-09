@@ -78,7 +78,7 @@ directory-starter/
 6b. Bulk preview import (local only): `python3 scripts/data/import-snapshot.py` builds a read-only snapshot of the checked
    batch rows in `/workspace/golf/import/snapshot-<time>/` (with `skipped.csv` and the reasons), then
    `sudo -u www-data wp --path=$WP_PATH eval-file scripts/data/import-listings.php <snapshot>/venues.jsonl` loads it
-   (`... import-listings.php delete` removes exactly those posts). Booking links go through `mu-plugins/dirs-local-preview.php`.
+   (`... import-listings.php delete` removes exactly those posts). Booking links go to option `dirs_preview_booking_vetted`, read by the theme (config `booking.vetted_option`; approved hosts in `booking.hosts`). The old local mu-plugin `dirs-local-preview.php` is retired (0.3.9).
 7. After any theme change: `bash scripts/build-assets.sh`, `--theme-only` sync, then the QA scripts.
 
 ### QA scripts (all read-only against the site; run them after every batch of changes)
