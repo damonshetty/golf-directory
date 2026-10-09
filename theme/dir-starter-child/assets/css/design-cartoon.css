@@ -258,7 +258,7 @@ body.ds-design-cartoon{--ds-ink:#1d3a2f;--ds-line:#e6dfcc;--ds-green:#2f8a5f;--d
 .ds-design-cartoon .ds-hdr.is-bar .ds-pill:hover,.ds-design-cartoon .ds-hdr.is-over .ds-pill:hover{background:var(--dz-mint)}
 .ds-design-cartoon .ds-brand{font-size:25px}
 /* hero: sky-to-cream wash with the hills scene (SVG) */
-.ds-design-cartoon .ds-hero{background:url(../img/brand/cartoon-hero.svg?v=0321) center bottom/1440px auto no-repeat,var(--dz-herobg);border-bottom:0}
+.ds-design-cartoon .ds-hero{background:url(../img/brand/cartoon-hero.svg?v=0322) center bottom/1440px auto no-repeat,var(--dz-herobg);border-bottom:0}
 .ds-design-cartoon .ds-hc{padding-top:132px;padding-bottom:190px!important}
 .ds-design-cartoon .ds-hero h1{font-size:62px;line-height:1.02}
 .ds-design-cartoon .ds-hero h1 em,.ds-design-cartoon .dz-hl{font-style:normal;background:linear-gradient(transparent 62%,#ffd9c7 62%,#ffd9c7 92%,transparent 92%);padding:0 4px}
@@ -443,7 +443,7 @@ body.ds-design-cartoon{--ds-ink:#1d3a2f;--ds-line:#e6dfcc;--ds-green:#2f8a5f;--d
    faint mowing stripes, rolling hills with a flag at the foot of every page running into the footer, clouds in the side
    margins (desktop), white header. Cards, rows and the search box stay solid white; text that sits on the scenery is
    dark ink on pale sky/green (>=4.5:1). Backgrounds only, nothing changes size, so CLS stays 0. */
-.ds-design-cartoon{--dz-hills:url(../img/brand/cartoon-foot.svg?v=0321);
+.ds-design-cartoon{--dz-hills:url(../img/brand/cartoon-foot.svg?v=0322);
  --dz-sky2:linear-gradient(180deg,#c4e7fc 0,#daf0fd 360px,#eaf7f0 820px,#dcf2dc 100%);--dz-mow:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 90px,rgba(255,255,255,.2) 90px 180px)}
 body.ds-design-cartoon{background:#6cc488;--dz-muted:#4b5d55;--ds-muted:#4b5d55}
 .ds-design-cartoon .ds-hdr.is-bar{background:#fff;border-bottom-color:#cfe8d6}
@@ -463,7 +463,7 @@ body.ds-design-cartoon{background:#6cc488;--dz-muted:#4b5d55;--ds-muted:#4b5d55}
    Backgrounds only: nothing changes size (CLS 0); cards, rows and search stay solid white. */
 .ds-design-cartoon{--dz-birds:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Cpath d='M2 14q6-7 12 0q6-7 12 0M34 24q4-5 8 0q4-5 8 0M30 6q4-5 8 0q4-5 8 0' fill='none' stroke='%231d3a2f' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
  --dz-sunbg:radial-gradient(circle at 92% 118px,#ffe066 0 34px,#ffd23f 35px 38px,rgba(255,236,140,.55) 39px 66px,rgba(255,244,190,0) 110px)}
-.ds-design-cartoon .ds-hero{background:var(--dz-cloud) 52% 66px/128px auto no-repeat,var(--dz-cloud) 80% 150px/92px auto no-repeat,var(--dz-cloud) 36% 20px/70px auto no-repeat,url(../img/brand/cartoon-hero.svg?v=0321) center bottom/1440px auto no-repeat,var(--dz-sunbg),var(--dz-herobg)}
+.ds-design-cartoon .ds-hero{background:var(--dz-cloud) 52% 66px/128px auto no-repeat,var(--dz-cloud) 80% 150px/92px auto no-repeat,var(--dz-cloud) 36% 20px/70px auto no-repeat,url(../img/brand/cartoon-hero.svg?v=0322) center bottom/1440px auto no-repeat,var(--dz-sunbg),var(--dz-herobg)}
 .ds-design-cartoon:not(.home) .ds-main{--dz-sunbg2:radial-gradient(circle at calc(100% - 46px) 300px,#ffe066 0 26px,rgba(255,236,140,.5) 27px 48px,rgba(255,244,190,0) 84px)}
 .ds-design-cartoon .ds-main{background:var(--dz-sunbg2,linear-gradient(transparent,transparent)),
  var(--dz-birds) 3% 140px/60px auto no-repeat,var(--dz-cloud) 4% 220px/110px auto no-repeat,var(--dz-cloud) 95% 470px/130px auto no-repeat,var(--dz-birds) 96% 700px/48px auto no-repeat,var(--dz-cloud) 3% 900px/90px auto no-repeat,var(--dz-birds) 4% 1500px/54px auto no-repeat,
@@ -471,7 +471,36 @@ body.ds-design-cartoon{background:#6cc488;--dz-muted:#4b5d55;--ds-muted:#4b5d55}
  radial-gradient(520px 380px at 2% 640px,rgba(255,236,150,.55),rgba(255,236,150,0) 70%),radial-gradient(560px 420px at 98% 1200px,rgba(255,236,150,.5),rgba(255,236,150,0) 70%),radial-gradient(480px 360px at 0 1900px,rgba(255,214,190,.45),rgba(255,214,190,0) 70%),
  var(--dz-mow) 0 100%/100% 60% no-repeat,var(--dz-doodle) 0 0/240px 240px repeat,var(--dz-sky2)}
 @media (max-width:760px){
- .ds-design-cartoon .ds-hero{background:url(../img/brand/cartoon-hero.svg?v=0321) 72% bottom/900px auto no-repeat,radial-gradient(circle at 91% 128px,#ffe066 0 22px,rgba(255,236,140,.5) 23px 40px,rgba(255,244,190,0) 66px),var(--dz-herobg)}
+ .ds-design-cartoon .ds-hero{background:url(../img/brand/cartoon-hero.svg?v=0322) 72% bottom/900px auto no-repeat,radial-gradient(circle at 91% 128px,#ffe066 0 22px,rgba(255,236,140,.5) 23px 40px,rgba(255,244,190,0) 66px),var(--dz-herobg)}
  .ds-design-cartoon .ds-main{background:var(--dz-hills) center bottom/100% 130px no-repeat,radial-gradient(300px 260px at 100% 520px,rgba(255,236,150,.5),rgba(255,236,150,0) 70%),var(--dz-mow) 0 100%/100% 60% no-repeat,var(--dz-doodle) 0 0/200px 200px repeat,var(--dz-sky2)}
 }
 @media print{.ds-design-cartoon .ds-hero,.ds-design-cartoon .ds-main{background:#fff}}
+
+/* 0.3.22 more detail + golfers in action (owner: more detail on grass and trees; characters swinging a club hitting a
+   ball). Scenery SVGs: grass tufts and mowing stripes on every hill (SVG patterns), trees with layered foliage, shade
+   and highlights, two-tone pines, bushes, raked bunkers, reeds and lily pads on the pond, a dashed path edge. Swingers:
+   a decorative <div class="dz-swing" aria-hidden="true"><i></i><b></b></div> (added by inc/design-cartoon.php) holds a
+   reused pal sticker (<i>: tee in the home hero; ball at the foot of every page, tee on search results where the ball
+   already stands by the title) and a tiny ball (<b>). Every 7s: a quick wind-up, the strike, the ball flies off in an arc
+   and fades, then a pause and a new ball. Absolutely placed in space the scenery already reserves (foot one stands clear of the footer's wave), so CLS stays 0.
+   prefers-reduced-motion: still pose, ball at the feet. Hidden in print. */
+.ds-design-cartoon .ds-main{position:relative}
+.ds-design-cartoon .dz-swing{position:absolute;z-index:0;pointer-events:none;width:198px;height:150px}
+.ds-design-cartoon .dz-swing i{position:absolute;inset:0;background:var(--dz-pal-tee) center bottom/contain no-repeat;transform-origin:42% 96%;animation:dz-sw 7s ease-in-out 1.2s infinite}
+.ds-design-cartoon .dz-swing b{position:absolute;left:66%;bottom:1px;width:10px;height:10px;box-sizing:border-box;border-radius:50%;background:#fff;border:2px solid #1d3a2f;animation:dz-fly 7s linear 1.2s infinite}
+.ds-design-cartoon .ds-hero .dz-swing{left:calc(50% - 270px);bottom:24px}
+.ds-design-cartoon .dz-sw-foot{left:calc(50% - 250px);bottom:36px;width:174px;height:120px}
+.ds-design-cartoon .dz-sw-foot i{background-image:var(--dz-pal-ball);animation-delay:3.5s}
+.ds-design-cartoon .dz-sw-foot b{left:78%;animation-delay:3.5s}
+.ds-design-cartoon.geodir-page-search .dz-sw-foot i{background-image:var(--dz-pal-tee)}
+.ds-design-cartoon.geodir-page-search .dz-sw-foot b{left:66%}
+@keyframes dz-sw{0%,24%,100%{rotate:0deg}8%{rotate:-9deg}11%{rotate:16deg}15%{rotate:-4deg}19%{rotate:2deg}}
+@keyframes dz-fly{0%,11%{translate:0 0;scale:1;opacity:1}15%{translate:46px -44px;scale:.9}20%{translate:96px -62px;scale:.75}26%{translate:146px -44px;scale:.6;opacity:1}30%{translate:176px -26px;scale:.5;opacity:0}31%,40%{translate:0 0;scale:1;opacity:0}46%,100%{translate:0 0;scale:1;opacity:1}}
+@media (max-width:760px){
+ .ds-design-cartoon .dz-swing{width:92px;height:70px}
+ .ds-design-cartoon .ds-hero .dz-swing{left:14px;bottom:8px}
+ .ds-design-cartoon .dz-sw-foot{left:14px;bottom:36px;width:96px;height:66px}
+ .ds-design-cartoon .dz-swing b{width:8px;height:8px}
+}
+@media (prefers-reduced-motion:reduce){.ds-design-cartoon .dz-swing :is(i,b){animation:none}}
+@media print{.ds-design-cartoon .dz-swing{display:none}}

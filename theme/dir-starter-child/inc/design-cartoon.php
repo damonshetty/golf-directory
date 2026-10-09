@@ -59,5 +59,10 @@ function dirs_design_cartoon( $html ) {
 		}
 		return $body . $book . $m[3];
 	} );
+	// 0.3.22 golfers in action: a decorative swinger (pal sticker + a tiny ball, CSS only, aria-hidden) on the home
+	// hero hills and at the foot of every page's scenery.
+	$sw   = '<div class="dz-swing%s" aria-hidden="true"><i></i><b></b></div>';
+	$html = preg_replace( '#(<section class="ds ds-hero[^"]*"[^>]*>)#', '$1' . sprintf( $sw, '' ), $html, 1 );
+	$html = preg_replace( '#</main>#', sprintf( $sw, ' dz-sw-foot' ) . '</main>', $html, 1 );
 	return $html;
 }
