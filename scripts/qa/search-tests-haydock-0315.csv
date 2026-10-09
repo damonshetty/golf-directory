@@ -1,0 +1,16 @@
+query,near,expect,expect_text,reject_text,expect_title,expect_first,url,expect_page,reject_page,expect_status,notes
+Haydock,,>=20,,Golf near Baldock,Golf near Haydock,Haydock Park Golf Club,,,,,0.3.15: real village (OSM) beats close spelling of Baldock; club named after it first
+Haydock golf,,>=20,,Golf near Baldock,Golf near Haydock,Haydock Park Golf Club,,,,,0.3.15: filler word keeps named club first
+haydock golf course,,>=20,,Golf near Baldock,Golf near Haydock,Haydock Park Golf Club,,,,,0.3.15: type words keep named club first
+Haydock Park,,>=1,,Golf near Baldock,,Haydock Park Golf Club,,,,,0.3.15: club name search
+haydock driving range,,>=5,Sycamores Golf Centre,,Driving ranges near Haydock,,,,,,0.3.15: kind + suburb
+,,>=20,,Golf near Baldock,Golf near Haydock,Haydock Park Golf Club,/search/?geodir_search=1&stype=gd_place&design=cartoon&s=Haydock,,,,0.3.15: cartoon skin
+Baldock,,>=20,,,Golf near Baldock,,,,,,0.3.15: Baldock itself unchanged
+Baldok,,>=20,,,Golf near Baldock,,,,,,0.3.15: real typo of Baldock still corrected
+Harogate,,>=20,,,Golf near Harrogate,,,,,,0.3.15: Harrogate (1 edit) beats Margate (2 edits); was 0 results
+Belffast,,>=20,,,Golf near Belfast,,,,,,0.3.15: alternative name of the same place still resolves
+Ashley,,>=1,,Golf near Astley,,,,,,,0.3.15: several real Ashleys: never corrected to Astley
+Altham,,>=20,,Golf near Eltham,Golf near Altham,,,,,,0.3.15: Lancashire village near clubs (was Eltham)
+Ainsworth,,>=20,,Golf near Tilsworth,Golf near Ainsworth,,,,,,0.3.15: Bury village (was Tilsworth)
+Aldwick,,>=20,,Golf near Alnwick,Golf near Aldwick,,,,,,0.3.15: West Sussex village (was Alnwick)
+Abridge,,>=20,,Golf near Aldridge,Golf near Abridge,,,,,,0.3.15: Essex village (was Aldridge)

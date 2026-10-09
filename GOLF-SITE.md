@@ -371,3 +371,16 @@ Each item below: **decided 9 Oct, Damon may object.**
   town's own venues. Config `places.town_near_miles` / `places.town_near_max`.
 - **Tests:** new `search-tests-towns-0310.csv` (24) and `town-sweep.py` (every town in the site's town table + every
   OSM town/city + hyphen / apostrophe / le / upon / on-sea names, `town-sweep-names.txt`, 2,738 queries).
+
+## 0.3.15 (9 Oct 2026): real suburbs and villages beat close spellings of other towns
+
+- **Bug:** "Haydock" searched as "Golf near Baldock" (Haydock is an OSM village, not a town page, so the close-spelling
+  step corrected it to Baldock). `dirs_sp_area_resolve()` now returns an exact OSM place (town, or a village with a venue
+  within 10 miles, one place only) as a place row (25 miles) before any correction (`dirs_sp_gazetteer_place()`). A name
+  that is several real places ("Ashley", "Botley") is never corrected to another town (`dirs_sp_gazetteer_blocks()`);
+  alternative names of the same place ("Belffast", "Breichin") still resolve. Sweep: 862 villages / suburbs within 3 miles
+  of a venue were being sent to a different town (Altham->Eltham, Aldwick->Alnwick, Abridge->Aldridge…); all fixed.
+- Equal close spellings: fewest edits wins ("Harogate" -> Harrogate, not Margate; was 0 results).
+- A town or place with filler / type words ("Haydock golf", "Haydock golf course") also puts courses named after it first.
+- **Tests:** `search-tests-haydock-0315.csv` (15). All 475 older rows give identical results; town sweep unchanged
+  (2,704 ok, 33 choice, 1 zero: Hugh Town).

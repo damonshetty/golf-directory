@@ -1289,10 +1289,31 @@ function dirs_sp_area_resolve( $norm ) {
 	if ( ! $hits ) {
 		return null;
 	}
+	// 0.3.15: a real place of exactly that name beats a close spelling of another town ("Haydock" is the St Helens village
+	// next to Haydock Park Golf Club, not a typo for Baldock). OSM town, or a village with a venue within 10 miles; one
+	// place only (a name that is several places is left alone, never guessed). Returned as a place row (kind 3, 25 miles).
+	$g = dirs_sp_gazetteer_place( $norm );
+	if ( $g ) {
+		return $g;
+	}
+	// A name that is several real places ("Ashley", "Botley", "Brook"): no correction to another town either; the near
+	// search gives its choice cards. Alternative names of the same place ("Belffast", "Breichin") still resolve.
+	if ( dirs_sp_gazetteer_blocks( $norm, $hits[0][0] ) ) {
+		return null;
+	}
 	$top  = $hits[0][1];
 	$tops = array_values( array_filter( $hits, function ( $x ) use ( $top ) {
 		return abs( $x[1] - $top ) < 0.01;
 	} ) );
+	// 0.3.15: among equal close spellings, the fewest edits wins ("Harogate": Harrogate, 1 edit, not Margate, 2).
+	if ( $top < 1 && count( $tops ) > 1 ) {
+		$ed = array();
+		foreach ( $tops as $i => $h ) {
+			$ed[ $i ] = dirs_fz_osa( $norm, implode( ' ', dirs_fz_tokens( $h[0][0], true ) ), 3 );
+		}
+		$min  = min( $ed );
+		$tops = array_values( array_filter( $tops, function ( $i ) use ( $ed, $min ) { return $ed[ $i ] === $min; }, ARRAY_FILTER_USE_KEY ) );
+	}
 	$by = array();
 	foreach ( $tops as $h ) {
 		$a          = $h[0];
@@ -1326,6 +1347,65 @@ function dirs_sp_area_resolve( $norm ) {
 		$GLOBALS['dirs_area_fuzzy']         = array( $norm, reset( $names ) );
 	}
 	return null;
+}
+
+/**
+ * 0.3.15: an exact place name from the near table (inc/near.php: OSM towns and villages) as an area place row
+ * [name, county, '', 25, 3, country, lat, lon], or null. Towns always; a village only with a venue within 10 miles.
+ * Only one place of that name (after the near search's own merging), and never a corrected spelling.
+ */
+function dirs_sp_gazetteer_place( $norm ) {
+	if ( ! function_exists( 'dirs_near_lookup' ) || ! function_exists( 'dirs_near_resolve' ) ) {
+		return null;
+	}
+	$L = dirs_near_lookup( $norm );
+	if ( ! $L['places'] || $L['areas'] ) {
+		return null;
+	}
+	$r = dirs_near_resolve( $norm );
+	if ( ! $r || 'point' !== $r['type'] || '' !== (string) $r['fix'] || ! empty( $r['also'] ) || ! empty( $r['multi'] ) || dirs_near_norm( (string) $r['label'] ) !== $norm ) {
+		return null;
+	}
+	$p = null;
+	foreach ( $L['places'] as $c ) {
+		if ( abs( $c[4] - $r['lat'] ) < 1e-6 && abs( $c[5] - $r['lon'] ) < 1e-6 ) {
+			$p = $c;
+		}
+	}
+	if ( ! $p || ( $p[1] < 3 && ! dirs_near_has_listing( $p[4], $p[5], 10 ) ) ) {
+		return null;
+	}
+	return array( (string) $p[0], (string) $p[2], '', 25, 3, (string) $p[3], (float) $p[4], (float) $p[5] );
+}
+
+/**
+ * 0.3.15: is $norm the exact name of a real place (a town, or a village with a venue within 10 miles) that is not the
+ * fuzzy area row $a (no place of $a's name within 10 miles of it)? Then a close spelling must not replace it.
+ */
+function dirs_sp_gazetteer_blocks( $norm, $a ) {
+	if ( ! function_exists( 'dirs_near_lookup' ) ) {
+		return false;
+	}
+	$L = dirs_near_lookup( $norm );
+	if ( ! $L['places'] || $L['areas'] ) {
+		return false;
+	}
+	$to = dirs_near_lookup( dirs_near_norm( (string) ( $a[8] ?? $a[0] ) ) )['places'];
+	foreach ( $L['places'] as $p ) {
+		if ( $p[1] < 3 && ! dirs_near_has_listing( $p[4], $p[5], 10 ) ) {
+			continue;
+		}
+		$same = false;
+		foreach ( $to as $t ) {
+			if ( $t[3] === $p[3] && dirs_near_mi( $t[4], $t[5], $p[4], $p[5] ) < 10 ) {
+				$same = true;
+			}
+		}
+		if ( ! $same ) {
+			return true;
+		}
+	}
+	return false;
 }
 
 function dirs_sp_intent( $q ) {
@@ -1488,6 +1568,21 @@ function dirs_sp_intent( $q ) {
 			return null; // a word in many names ("Royal") is a name search, not a town with clubs on top
 		} else {
 			$place['clubs'] = array_values( array_unique( $clubs ) );
+		}
+	} elseif ( $place && ! $nm && '' === $kws && ! $nign && ! in_array( $place['type'], array( 'country', 'county' ), true ) ) {
+		// 0.3.15: the same "courses named after the town first" with filler or type words around it ("Haydock golf",
+		// "Haydock golf course", "St Andrews links"): ordering only; the search stays the town search either way.
+		$pad   = ' ' . dirs_fz_norm( (string) $place['label'] ) . ' ';
+		$idx   = dirs_search_index();
+		$clubs = array();
+		foreach ( dirs_sp_vdata()['rn'] as $ri => $rn ) {
+			if ( false !== strpos( $rn, $pad ) && isset( $idx['r'][ $ri ] ) ) {
+				$clubs[] = (int) $idx['r'][ $ri ][0];
+			}
+		}
+		$clubs = array_values( array_unique( array_diff( $clubs, function_exists( 'dirs_closed_ids' ) ? dirs_closed_ids() : array() ) ) );
+		if ( $clubs && count( $clubs ) <= 12 ) {
+			$place['clubs'] = $clubs;
 		}
 	}
 	if ( '' !== $kws ) {
