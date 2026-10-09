@@ -415,3 +415,40 @@ body.ds-design-cartoon{--ds-ink:#1d3a2f;--ds-line:#e6dfcc;--ds-green:#2f8a5f;--d
 }
 .ds-design-cartoon :is(.ds-clear,.ds-places li span){color:var(--dz-brand)}
 @media print{.ds-design-cartoon .ds-main,.ds-design-cartoon .ds-list-page{background:#fff}}
+
+/* 0.3.19 golf pals (owner liked all four): one small cut-out sticker per page type, decorative only (CSS backgrounds on
+   pseudo-elements, no text, nothing focusable). Home "What to play" panel = birdie, search results = ball, town/county
+   pages = tee, venue pages = flag. Each box has a fixed size before the image arrives and sits out of the text's way, so
+   nothing shifts (CLS 0). Motion: a short pop-in on load, then now and then a little swing (flag: a wave); uses the
+   individual translate/rotate/scale properties so the two never fight. prefers-reduced-motion: static, no animation. */
+.ds-design-cartoon{--dz-pal-ball:url(../img/brand/cartoon-pal-ball.webp?v=0319);--dz-pal-flag:url(../img/brand/cartoon-pal-flag.webp?v=0319);--dz-pal-tee:url(../img/brand/cartoon-pal-tee.webp?v=0319);--dz-pal-birdie:url(../img/brand/cartoon-pal-birdie.webp?v=0319)}
+.ds-design-cartoon.geodir-page-search .ds-list-page>.ds-wrap>.ds-ttl::after,
+.ds-design-cartoon .ds-loc-page>.ds-wrap>.ds-ttl::after,
+.ds-design-cartoon.ds-venue-body .ds-vh>.ds-ttl::after,
+.ds-design-cartoon.home .ds-sec.ds-kinds::before{content:"";flex:none;pointer-events:none;background:center bottom/contain no-repeat;transform-origin:50% 100%;
+ animation:dz-pal-pop .7s cubic-bezier(.3,1.5,.5,1) .6s both,dz-pal-swing 9s ease-in-out 2.5s infinite}
+/* in the title row: pushed right, bottom-aligned, the negative top margin lets it rise beside the breadcrumb without
+   making the row taller */
+.ds-design-cartoon.geodir-page-search .ds-list-page>.ds-wrap>.ds-ttl::after{background-image:var(--dz-pal-ball);width:160px;height:110px;margin:-58px 0 -6px auto;align-self:flex-end}
+.ds-design-cartoon .ds-loc-page>.ds-wrap>.ds-ttl::after{background-image:var(--dz-pal-tee);width:150px;height:114px;margin:-60px 0 -8px auto;align-self:flex-end;animation-delay:.6s,4s}
+.ds-design-cartoon.ds-venue-body .ds-vh>.ds-ttl::after{background-image:var(--dz-pal-flag);width:48px;height:120px;margin:-66px 4px -8px auto;align-self:flex-end;transform-origin:20% 100%;animation-name:dz-pal-pop,dz-pal-wave;animation-duration:.7s,7s}
+/* home: the birdie peeks over the top-right edge of the dashed "What do you want to play?" panel */
+.ds-design-cartoon.home .ds-sec.ds-kinds{position:relative}
+.ds-design-cartoon.home .ds-sec.ds-kinds::before{position:absolute;right:28px;top:-30px;width:128px;height:100px;background-image:var(--dz-pal-birdie);animation-delay:.6s,6s;z-index:0}
+.ds-design-cartoon.home .ds-sec.ds-kinds>h2,.ds-design-cartoon.home .ds-sec.ds-kinds>.ds-sub{padding-right:140px}
+@keyframes dz-pal-pop{0%{opacity:0;translate:0 18px;scale:.8}100%{opacity:1;translate:0 0;scale:1}}
+@keyframes dz-pal-swing{0%,72%,100%{rotate:0deg;translate:0 0}77%{rotate:-7deg;translate:0 -5px}83%{rotate:5deg;translate:0 0}88%{rotate:-2deg}93%{rotate:1deg}}
+@keyframes dz-pal-wave{0%,60%,100%{rotate:0deg}68%{rotate:-4deg}76%{rotate:3deg}84%{rotate:-2deg}92%{rotate:1deg}}
+@media (max-width:760px){
+ /* phones: search and town pals leave the title row (the heading keeps its full width) and stand at the right end of
+    the breadcrumb, which gets matching right padding so its text never runs under them */
+ .ds-design-cartoon.geodir-page-search .ds-list-page>.ds-wrap>.ds-ttl,.ds-design-cartoon .ds-loc-page>.ds-wrap>.ds-ttl{position:relative}
+ .ds-design-cartoon.geodir-page-search .ds-list-page>.ds-wrap>.ds-crumb,.ds-design-cartoon .ds-loc-page>.ds-wrap>.ds-crumb{padding-right:84px}
+ .ds-design-cartoon.geodir-page-search .ds-list-page>.ds-wrap>.ds-ttl::after{position:absolute;right:0;bottom:calc(100% - 4px);width:80px;height:55px;margin:0}
+ .ds-design-cartoon .ds-loc-page>.ds-wrap>.ds-ttl::after{position:absolute;right:0;bottom:calc(100% - 4px);width:76px;height:58px;margin:0}
+ .ds-design-cartoon.ds-venue-body .ds-vh>.ds-ttl::after{width:30px;height:76px;margin:-34px 2px -4px auto}
+ .ds-design-cartoon.home .ds-sec.ds-kinds::before{right:14px;top:-52px;width:92px;height:72px}
+ .ds-design-cartoon.home .ds-sec.ds-kinds>h2,.ds-design-cartoon.home .ds-sec.ds-kinds>.ds-sub{padding-right:0}
+}
+@media (prefers-reduced-motion:reduce){.ds-design-cartoon.geodir-page-search .ds-list-page>.ds-wrap>.ds-ttl::after,.ds-design-cartoon .ds-loc-page>.ds-wrap>.ds-ttl::after,.ds-design-cartoon.ds-venue-body .ds-vh>.ds-ttl::after,.ds-design-cartoon.home .ds-sec.ds-kinds::before{animation:none}}
+@media print{.ds-design-cartoon .ds-ttl::after,.ds-design-cartoon .ds-sec.ds-kinds::before{display:none}}
