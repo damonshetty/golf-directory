@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><g id="t"><path d="M-3 2h6v14h-6z" fill="#b98a5e"/><circle cy="-9" r="15" fill="#3f9d63"/></g><g id="u"><path d="M-3 2h6v12h-6z" fill="#b98a5e"/><circle cy="-7" r="12" fill="#56b878"/></g><g id="p"><path d="M-3 0h6v10h-6z" fill="#b98a5e"/><path d="M0-34l14 36h-28z" fill="#2f8a5f"/></g><g id="f" stroke="none"><circle cx="-4" r="3.4"/><circle cx="4" r="3.4"/><circle cy="-4" r="3.4"/><circle cy="4" r="3.4"/><circle r="2.3" fill="#ffd54f"/></g></defs>
+<g stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M-9 110C240 50 480 52 720 92s480 46 729 18v99H-9z" fill="#a6e3b4"/>
+<g fill="#e6f8b4" stroke="none" opacity=".75"><ellipse cx="300" cy="86" rx="110" ry="11"/><ellipse cx="1000" cy="110" rx="90" ry="10"/></g>
+<use href="#t" x="60" y="104"/><use href="#p" x="96" y="100"/><use href="#u" x="130" y="90"/><use href="#t" x="166" y="84"/><use href="#u" x="560" y="82"/><use href="#p" x="1310" y="112"/><use href="#t" x="1346" y="106"/><use href="#u" x="1382" y="104"/><use href="#t" x="1420" y="100"/>
+<ellipse cx="1160" cy="112" rx="56" ry="11" fill="#8be09d"/><path d="M1180 112v-46"/><path d="M1181 66l28 10-28 10z" fill="#ff8a65"/>
+<path d="M1030 124c8-12 60-16 84-4 8 6-8 13-36 13s-56-2-48-9z" fill="#f6e3b4"/>
+<path d="M-9 160c300-46 560-36 809-8s440 22 649 8v49H-9z" fill="#6cc488"/>
+<g fill="none"><path d="M880 205c20-30-70-30 20-56s190-16 250-36" stroke-width="18"/><path d="M880 205c20-30-70-30 20-56s190-16 250-36" stroke="#f7e7bf" stroke-width="12"/></g>
+<path d="M300 178c12-16 92-20 126-5 12 8-12 16-58 16s-80-3-68-11z" fill="#f6e3b4"/>
+<use href="#t" x="640" y="170"/><use href="#u" x="1300" y="176"/>
+<use href="#f" fill="#ff8fb1" x="40" y="186"/><use href="#f" fill="#fff" x="80" y="192"/><use href="#f" fill="#c49bff" x="200" y="182"/><use href="#f" fill="#ff8fb1" x="520" y="190"/><use href="#f" fill="#ffb86b" x="760" y="186"/><use href="#f" fill="#fff" x="980" y="190"/><use href="#f" fill="#ff8fb1" x="1060" y="184"/><use href="#f" fill="#c49bff" x="1220" y="190"/><use href="#f" fill="#fff" x="1400" y="186"/>
+</g></svg>

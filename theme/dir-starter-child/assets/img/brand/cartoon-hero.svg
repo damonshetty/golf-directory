@@ -1,6 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-<path d="M0 300c180-70 360-80 560-40s400 30 560-20 260-40 320-30v210H0z" fill="#a6e3b4" stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round"/>
-<path d="M0 350c220-40 420-30 640 0s480 20 800-30v150H0z" fill="#6cc488" stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round"/>
-<g stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round"><path d="M250 330l18-60 18 60z" fill="#3f9d63"/><path d="M262 332h12v18h-12z" fill="#b98a5e"/><path d="M300 318l14-46 14 46z" fill="#56b878"/><path d="M309 320h10v14h-10z" fill="#b98a5e"/></g>
-<path d="M560 400c40-20 110-22 160 0z" fill="#f6e3b4" stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round"/>
-</svg>
+<defs><g id="t"><path d="M-3 2h6v16h-6z" fill="#b98a5e"/><circle cy="-10" r="17" fill="#3f9d63"/><path d="M-9-16a9 9 0 0 1 8-7" fill="none" stroke="#9be0ae"/></g><g id="u"><path d="M-3 2h6v14h-6z" fill="#b98a5e"/><circle cy="-8" r="14" fill="#56b878"/></g><g id="p"><path d="M-3 0h6v12h-6z" fill="#b98a5e"/><path d="M0-38l16 40h-32z" fill="#2f8a5f"/></g><g id="f" stroke="none"><circle cx="-4" r="3.6"/><circle cx="4" r="3.6"/><circle cy="-4" r="3.6"/><circle cy="4" r="3.6"/><circle r="2.4" fill="#ffd54f"/></g><path id="b" d="M0 0q6-7 12 0q6-7 12 0" fill="none" stroke-width="2.5"/></defs>
+<g stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M0 262c120-30 260-42 400-20s260 12 380-14 300-32 420-8 180 12 240 2V420H0z" fill="#c4ead0" stroke="#6aa985" stroke-width="2"/>
+<g stroke-width="2"><path d="M720 250v-24M1310 238v-22"/><path d="M721 226l14 5-14 5zM1311 216l14 5-14 5z" fill="#ff8a65"/></g>
+<use href="#p" transform="translate(150 262)scale(.45)"/><use href="#p" transform="translate(172 258)scale(.55)"/><use href="#p" transform="translate(1000 244)scale(.45)"/><use href="#p" transform="translate(1024 248)scale(.5)"/><use href="#p" transform="translate(640 252)scale(.4)"/>
+<path d="M0 300c180-70 360-80 560-40s400 30 560-20 260-40 320-30v210H0z" fill="#a6e3b4"/>
+<g fill="#e6f8b4" stroke="none" opacity=".75"><ellipse cx="420" cy="292" rx="120" ry="14"/><ellipse cx="1060" cy="282" rx="100" ry="12"/><ellipse cx="760" cy="300" rx="70" ry="9"/></g>
+<use href="#t" x="40" y="292"/><use href="#u" x="76" y="294"/><use href="#t" x="110" y="284"/><use href="#p" x="150" y="296"/><use href="#u" x="186" y="282"/><use href="#t" x="226" y="276"/><use href="#t" x="1180" y="268"/><use href="#p" x="1216" y="266"/><use href="#u" x="1252" y="258"/><use href="#t" x="1290" y="256"/><use href="#p" x="1330" y="260"/><use href="#t" x="1372" y="262"/><use href="#u" x="1410" y="266"/>
+<ellipse cx="930" cy="316" rx="66" ry="13" fill="#8be09d"/><ellipse cx="948" cy="318" rx="6" ry="2.5" fill="#1d3a2f"/><path d="M948 318v-52"/><path d="M949 266l30 10-30 10z" fill="#ff6b6b"/>
+<path d="M800 344c10-16 72-20 98-6 10 8-8 16-42 16s-66-2-56-10z" fill="#f6e3b4"/>
+<path d="M0 350c220-40 420-30 640 0s480 20 800-30v150H0z" fill="#6cc488"/>
+<g fill="none"><path d="M640 425c30-36-80-48 10-74s170-6 222-30" stroke-width="22"/><path d="M640 425c30-36-80-48 10-74s170-6 222-30" stroke="#f7e7bf" stroke-width="16"/></g>
+<path d="M330 404c14-20 110-24 150-6 14 10-14 20-70 20s-96-4-80-14z" fill="#f6e3b4"/>
+<path d="M1130 392c20-14 170-16 200 0 8 12-40 18-100 18s-116-8-100-18z" fill="#8fd3f4"/><path d="M1180 396h40M1250 402h30" stroke="#fff" stroke-width="2"/>
+<use href="#t" x="560" y="384"/><use href="#u" x="1390" y="372"/><use href="#t" x="1060" y="380"/>
+<g><use href="#f" fill="#ff8fb1" x="60" y="400"/><use href="#f" fill="#fff" x="90" y="410"/><use href="#f" fill="#c49bff" x="200" y="396"/><use href="#f" fill="#ff8fb1" x="520" y="410"/><use href="#f" fill="#fff" x="700" y="404"/><use href="#f" fill="#ffb86b" x="760" y="412"/><use href="#f" fill="#ff8fb1" x="860" y="398"/><use href="#f" fill="#c49bff" x="900" y="408"/><use href="#f" fill="#fff" x="1000" y="400"/><use href="#f" fill="#ff8fb1" x="1100" y="412"/><use href="#f" fill="#ffb86b" x="1360" y="408"/><use href="#f" fill="#fff" x="1420" y="400"/><use href="#f" fill="#ff8fb1" x="260" y="412"/></g>
+<use href="#b" x="660" y="206"/><use href="#b" transform="translate(700 190)scale(.7)"/><use href="#b" transform="translate(1110 214)scale(.6)"/>
+</g></svg>
