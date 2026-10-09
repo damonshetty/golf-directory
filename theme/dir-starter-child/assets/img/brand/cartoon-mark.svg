@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="Golf Gazetteer logo"><circle cx="48" cy="48" r="46" fill="#dff3e8" stroke="#1d3a2f" stroke-width="3"/>
+<path d="M6 62c12-9 26-11 42-6s30 3 42-4v6a46 46 0 0 1-84 4z" fill="#7cc79a" stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round"/>
+<path d="M44 60V20" stroke="#1d3a2f" stroke-width="4" stroke-linecap="round"/>
+<path d="M46 20l24 8-24 9z" fill="#ff8f7a" stroke="#1d3a2f" stroke-width="3" stroke-linejoin="round"/>
+<ellipse cx="44" cy="61" rx="7" ry="2.6" fill="#1d3a2f"/>
+<circle cx="62" cy="58" r="5" fill="#fff" stroke="#1d3a2f" stroke-width="2.5"/></svg>

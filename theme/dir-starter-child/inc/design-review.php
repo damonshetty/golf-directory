@@ -98,7 +98,9 @@ function dirs_design_round2( $html ) {
 	$html = preg_replace( '#<a href="[^"]*add-listing[^"]*">[^<]*</a>#', '', $html );
 
 	/* 5. fonts: drop the base theme's preloads that a skin never uses */
-	$html = preg_replace( '#<link rel="preload" href="[^"]*/assets/fonts/(?:nunito-400-900|baloo2-800)\.woff2"[^>]*>\s*#', '', $html );
+	if ( 'cartoon' !== dirs_design() ) { // the cartoon skin uses the base theme's own Nunito / Baloo 2
+		$html = preg_replace( '#<link rel="preload" href="[^"]*/assets/fonts/(?:nunito-400-900|baloo2-800)\.woff2"[^>]*>\s*#', '', $html );
+	}
 	$html = preg_replace( '#<link rel="preload" as="image" href="[^"]*/assets/img/hero\.webp"[^>]*>\s*#', '', $html );
 
 	/* 2. what the "from" price covers: result rows (data-id) and home cards (link) */

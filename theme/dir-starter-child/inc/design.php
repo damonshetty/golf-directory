@@ -6,6 +6,7 @@
  *   ?design=a   Clubhouse Editorial  (Fraunces + Inter, deep course green on paper, brass accent)
  *   ?design=b   Scorecard            (system fonts only, ink and signal green, flag-yellow highlights)
  *   ?design=c   Links Contour        (Manrope, links green and sea blue on sand, contour-map motif)
+ *   ?design=cartoon Fairway Friends  (Baloo 2 + Nunito, soft mint/cream/peach, rounded course cards with booking; 9 Oct 2026 mock-up)
  *   ?design=default (or none)        the current look, unchanged
  *
  * Choosing a skin:
@@ -46,6 +47,18 @@ function dirs_design_defs() {
 				'home_lead'          => 'Green fees, visitor rules and booking links for golf courses, driving ranges and crazy golf across the UK, taken from each club’s own website and dated.',
 				'search_placeholder' => 'Town, postcode or club',
 				'search_example'     => 'Try “links in Fife”, “pay and play near Leeds” or a postcode',
+			),
+		),
+		'cartoon' => array(
+			'label' => 'Fairway Friends (cartoon)',
+			'fonts' => array(), // the base theme already preloads Nunito + Baloo 2
+			'theme' => '#fdf8ee',
+			'name'  => 'Golf Gazetteer',
+			'copy'  => array(
+				'home_h1'            => 'Find your next round of golf',
+				'home_lead'          => 'Courses, driving ranges, pitch and putt and crazy golf across the UK, with green fees, visitor rules and booking links taken from each venue’s own website.',
+				'search_placeholder' => 'Town, postcode or club',
+				'search_example'     => 'Try “St Andrews”, “crazy golf Brighton” or a postcode',
 			),
 		),
 		'b' => array(
@@ -224,8 +237,13 @@ add_action( 'template_redirect', function () {
 			$html = preg_replace( '#(<aside class="ds-vside"[^>]*>.*?)(</aside>)#s', '$1' . $ph . '$2', $html, 1 );
 		}
 		$out = dirs_design_round2( $html );
+		if ( 'cartoon' === $k && is_string( $out ) && '' !== $out ) {
+			$c2  = dirs_design_cartoon( $out );
+			$out = is_string( $c2 ) && '' !== $c2 ? $c2 : $out;
+		}
 		return is_string( $out ) && '' !== $out ? $out : $html; // 0.3.8: never send an empty page if a rewrite fails
 	} );
 } );
 
-require_once __DIR__ . '/design-review.php'; // round 2 (Carp Directory review, 8 Oct 2026): header, fee notes, booking fallback, fonts
+require_once __DIR__ . '/design-review.php';
+require_once __DIR__ . '/design-cartoon.php'; // cartoon mock-up (9 Oct 2026): course cards with visitor note + booking button // round 2 (Carp Directory review, 8 Oct 2026): header, fee notes, booking fallback, fonts
