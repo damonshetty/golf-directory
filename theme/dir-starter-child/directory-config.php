@@ -721,6 +721,8 @@ return array(
 			'Northern Ireland' => array( 'northern-ireland', 'counties' ),
 		),
 		'thin_page_min'   => 3,                       // location / filter pages with fewer listings than this are noindex
+		'town_near_miles' => 5,                       // 0.3.10: town pages also list venues filed under other towns within this many miles
+		'town_near_max'   => 8,                       // … at most this many
 		'places_path'     => 'places',                // GeoDirectory archive slug (/places/)
 		'group_path'      => 'club',                  // group hub base (/club/{slug}/)
 	),

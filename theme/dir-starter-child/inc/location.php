@@ -431,6 +431,44 @@ add_action( 'wp', function () {
 	}, 30 );
 } );
 
+/**
+ * 0.3.10 (decided 9 Oct, Damon may object): a town page also lists the venues within places.town_near_miles (5) of the
+ * town centre that are filed under another town ("Also near Newton-le-Willows": Haydock Park, Alder Root, Golborne…),
+ * nearest first, at most places.town_near_max (8), same landmass, no hidden NI pins. The town's own count, title, FAQ
+ * and the thin-page noindex rule still use only the town's own venues, so a village page with one course is still thin.
+ */
+function dirs_location_also_near( $loc, $ids ) {
+	global $wpdb;
+	$mi = (float) dirs_cfg( 'places.town_near_miles', 5 );
+	if ( 'city' !== $loc['type'] || $mi <= 0 || ! function_exists( 'dirs_near_osm_centre' ) ) {
+		return array( null, array() );
+	}
+	$ll = $ids ? $wpdb->get_row( 'SELECT latitude, longitude FROM ' . dirs_table() . ' WHERE post_id = ' . (int) $ids[0] . " AND latitude <> ''", ARRAY_N ) : null; // phpcs:ignore
+	$c  = dirs_near_osm_centre( $loc['city'], $loc['country'], $loc['region'], $ll ? (float) $ll[0] : null, $ll ? (float) $ll[1] : null );
+	if ( ! $c && ! $ll ) {
+		return array( null, array() );
+	}
+	$la  = $c ? (float) $c[0] : (float) $ll[0];
+	$lo  = $c ? (float) $c[1] : (float) $ll[1];
+	$sql = $wpdb->prepare(
+		'SELECT d.*, p.post_title, p.post_content, p.post_modified, ( 3958.8 * 2 * ASIN( SQRT( POWER( SIN( RADIANS( d.latitude - %f ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( d.latitude ) ) * POWER( SIN( RADIANS( d.longitude - %f ) / 2 ), 2 ) ) ) ) AS mi FROM ' . dirs_table() . " d JOIN {$wpdb->posts} p ON p.ID = d.post_id WHERE p.post_status = 'publish' AND d.latitude <> ''" . dirs_pin_shown_sql( 'd' ) . ' HAVING mi <= %f ORDER BY mi ASC LIMIT 40',
+		$la, $la, $lo, $mi
+	);
+	$own  = array_flip( array_map( 'intval', $ids ) );
+	$home = ( $ids && function_exists( 'dirs_row_landmass' ) ) ? dirs_row_landmass( (array) $wpdb->get_row( 'SELECT * FROM ' . dirs_table() . ' WHERE post_id = ' . (int) $ids[0], ARRAY_A ) ) : ''; // phpcs:ignore
+	$out  = array();
+	foreach ( (array) $wpdb->get_results( $sql, ARRAY_A ) as $row ) { // phpcs:ignore
+		if ( isset( $own[ (int) $row['post_id'] ] ) || ( '' !== $home && dirs_row_landmass( $row ) !== $home ) ) {
+			continue;
+		}
+		$out[] = $row;
+		if ( count( $out ) >= (int) dirs_cfg( 'places.town_near_max', 8 ) ) {
+			break;
+		}
+	}
+	return array( array( $la, $lo ), $out );
+}
+
 function dirs_render_location() {
 	if ( ! dirs_is_location_hub() ) {
 		return '';
@@ -546,6 +584,18 @@ function dirs_render_location() {
 
 	$cat_html = dirs_location_types_html( $cats, $loc['label'] ); // 0.3.0: kinds first, then course types
 
+	list( $nc, $near ) = dirs_location_also_near( $loc, $ids );
+	$near_html = '';
+	if ( $near ) {
+		$nctx = array( 'f' => array(), 'loc' => true, 'lat' => $nc[0], 'lon' => $nc[1], 'dist' => 0 );
+		$ncards = '';
+		foreach ( $near as $j => $row ) {
+			$ncards .= dirs_result_card( $row, $total + $j + 1, $nctx );
+		}
+		$nmi       = dirs_num( (float) dirs_cfg( 'places.town_near_miles', 5 ) );
+		$near_html = '<section class="ds-loc-near" aria-labelledby="ds-loc-near-h"><h2 id="ds-loc-near-h">' . esc_html( sprintf( 'Also near %s (within %s miles)', $loc['city'], $nmi ) ) . '</h2><ol class="ds-list" aria-labelledby="ds-loc-near-h">' . $ncards . '</ol></section>'; // cards escaped inside
+	}
+
 	$pq = array();
 	if ( 'city' === $loc['type'] ) {
 		$pq['town']   = $loc['city'];
@@ -590,6 +640,7 @@ function dirs_render_location() {
 			<?php echo $pag; // phpcs:ignore ?>
 			<?php echo $view_all; // phpcs:ignore ?>
 		</div>
+		<?php echo $near_html; // 0.3.10 "Also near" (escaped above) // phpcs:ignore ?>
 
 		<?php echo $cat_html; // phpcs:ignore ?>
 		<?php echo dirs_location_faq_html( $loc, $ids ); // 0.3.2: factual Q&As (none on thin pages) // phpcs:ignore ?>

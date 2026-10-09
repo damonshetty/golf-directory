@@ -176,6 +176,72 @@ except Exception as e:  # noqa
 
 # ---- filter ----
 skipped, keep = [], []
+# ---- 0.3.10 venue town: the town in the club's own address line, not the OS nearest settlement ----
+# Rule (decided 9 Oct, Damon may object): read the checked address from the end, skip postcode / county / nation parts,
+# and take the first part that is a town or village in the theme's place list (inc/data/uk-towns-osm.php, same nation)
+# with a centre within TOWN_MI miles of the venue pin. That is the town the club itself gives (normally its post town:
+# Haydock Park "..., Newton-le-Willows" -> Newton-le-Willows, not Golborne; Alder Root "..., Winwick, Warrington" ->
+# Warrington). No such part -> the old nearest-settlement name. Royal Mail post towns (PAF) are not open data, so the
+# postcode's post town is not used.
+TOWN_MI = 12
+TOWN_ALIAS = {'thornton cleveleys': 'cleveleys', 'wootton bassett': 'royal wootton bassett'}
+def tnorm(x):
+    x = re.sub(r"[\u2019'.]", '', (x or '').lower()).replace('&', ' and ')
+    x = re.sub(r'[^a-z0-9]+', ' ', x).strip()
+    x = re.sub(r'^saint ', 'st ', x)
+    return TOWN_ALIAS.get(x, x)
+def load_towns():
+    import subprocess
+    php = ('define("ABSPATH","/"); $t = include "' + os.path.dirname(os.path.abspath(__file__)) +
+           '/../../theme/dir-starter-child/inc/data/uk-towns-osm.php"; echo json_encode($t["p"]);')
+    rows = json.loads(subprocess.check_output(['php', '-r', php]))
+    by = collections.defaultdict(list); cty = set()
+    for r in rows:
+        by[(r[3], tnorm(r[0]))].append(r); cty.add(tnorm(r[2]))
+    return by, cty
+TOWNS, TOWN_CTY = load_towns()
+NATION_WORDS = {'uk', 'united kingdom', 'great britain', 'gb', 'england', 'scotland', 'wales', 'northern ireland', 'n ireland', 'ni'}
+def mi(a1, o1, a2, o2):
+    import math
+    r = math.pi / 180
+    h = math.sin((a2 - a1) * r / 2) ** 2 + math.cos(a1 * r) * math.cos(a2 * r) * math.sin((o2 - o1) * r / 2) ** 2
+    return 3958.8 * 2 * math.asin(min(1, math.sqrt(h)))
+def address_town(addr, nation, county, lat, lon):
+    """(town name, address part) from the club's address line, or ('', '')."""
+    if lat in (None, '') or lon in (None, ''):
+        return '', ''
+    lat, lon = float(lat), float(lon)
+    skip_ = NATION_WORDS  # a county part that is also a town near the pin ("..., Brancepeth, Durham") is that town
+    # the last part is the council area's own name ("..., Penmaenmawr, Conwy"): an earlier town (not village) wins
+    cnames = {tnorm(x) for x in re.split(r' - |/', county or '')} | {tnorm(re.sub(r'^(County|City of) ', '', county or ''))}
+    found = []
+    for part in reversed([x.strip() for x in (addr or '').split(',') if x.strip()]):
+        n = tnorm(part)
+        if not n or re.fullmatch(r'[a-z]{1,2}\d[a-z\d]?( ?\d[a-z]{2})?', n.replace(' ', '')) or n in skip_:
+            continue
+        n2 = re.sub(r'^(co|county) ', '', n)
+        if n2 != n and n2 in TOWN_CTY:
+            continue
+        best = None
+        for r in TOWNS.get((nation, n), []):
+            d = mi(lat, lon, r[4], r[5])
+            if d <= TOWN_MI and (best is None or d < best[0]):
+                best = (d, r[0], r[1])
+        if best:
+            found.append((best[1], part, best[2], n in cnames))
+            if not found[0][3]:
+                break
+        if n in TOWN_CTY:
+            continue
+    if found:
+        if found[0][3]:
+            for f in found[1:]:
+                if f[2] >= 3:
+                    return f[0], f[1]
+        return found[0][0], found[0][1]
+    return '', ''
+town_changes = []
+
 def skip(r, why):
     skipped.append({'batch': r['_batch'], 'listing_id': r['listing_id'], 'master_id': r['master_id'], 'club_id': r.get('club_id', ''),
                     'name': (r.get('club_name') or M.get(r['master_id'], {}).get('name_working', ''))[:80], 'course': r.get('course_name', ''), 'reason': why})
@@ -342,7 +408,12 @@ for cid, rs in by.items():
             skipped.append({'batch': p['_batch'], 'listing_id': p['listing_id'], 'master_id': p['master_id'], 'club_id': cid, 'name': p['club_name'],
                             'course': '', 'reason': f'booking link dropped (host {host(bu)} not approved or not in the batch allowlist); listing imported'})
     f['booking_url'] = book
-    town = m['nearest_town'] or m['locality'] or m['council_area']
+    town0 = m['nearest_town'] or m['locality'] or m['council_area']
+    town, tpart = address_town(p.get('address'), nation, m['county'], lat, lon)
+    if not town:
+        town = town0
+    elif tnorm(town) != tnorm(town0):
+        town_changes.append({'club_id': cid, 'name': p['club_name'].strip(), 'old_town': town0, 'new_town': town, 'address': (p.get('address') or '').strip(), 'postcode': (p.get('postcode') or '').strip()})
     venues.append({'club_id': cid, 'batch': p['_batch'], 'master_ids': [r['master_id'] for r in rs], 'title': p['club_name'].strip(),
                    'nation': nation, 'region': m['county'], 'city': town, 'street': (p.get('address') or '').strip(), 'zip': (p.get('postcode') or '').strip(),
                    'lat': lat, 'lon': lon, 'cats': cats, 'venue_type': vt, 'fields': {k: v for k, v in f.items() if v not in (None, '')}})
@@ -356,6 +427,9 @@ with open(f'{OUT}/venues.jsonl', 'w') as fh:
         fh.write(json.dumps(v, ensure_ascii=False) + '\n')
 with open(f'{OUT}/skipped.csv', 'w', newline='') as fh:
     w = csv.DictWriter(fh, ['batch', 'listing_id', 'master_id', 'club_id', 'name', 'course', 'reason'], lineterminator='\n'); w.writeheader(); w.writerows(skipped)
+with open(f'{OUT}/town-changes.csv', 'w', newline='') as fh:
+    w = csv.DictWriter(fh, ['club_id', 'name', 'old_town', 'new_town', 'address', 'postcode'], lineterminator='\n'); w.writeheader(); w.writerows(town_changes)
+print(f'venue towns from the address line differ from the nearest settlement for {len(town_changes)} venues (town-changes.csv)')
 with open(f'{OUT}/MANIFEST.txt', 'w') as fh:
     for p in sorted(files + glob.glob(f'{SRC}/*')):
         fh.write(f"{hashlib.sha256(open(p, 'rb').read()).hexdigest()}  {p}\n")

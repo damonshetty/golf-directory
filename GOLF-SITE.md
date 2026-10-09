@@ -348,3 +348,26 @@ Each item below: **decided 8 Oct, Damon may object.**
   sets: older 233, kinds 49, ai-032 26, fix-033 5, near 53, fix-035 15, pins 12, nearby 9, ai-search-check 2325; guides 13,
   guides-check, ai-search-check with guides 2434; xss-check 373 × 2 designs, 0 problems. Screenshots 390 / 1440 px:
   `/workspace/golf/qa-shots/nearby-037/` (no sideways scroll). Version 0.3.7.
+
+## 0.3.10 (9 Oct 2026): town search and town pages
+Each item below: **decided 9 Oct, Damon may object.**
+- **Bug:** "Newton-le-Willows" in the search box gave choice cards (Merseyside town + North Yorkshire village) and
+  "All golf courses: 0 courses". Cause: the 0.3.5 rule let a village with a listing within 10 miles become a choice
+  card next to a town. Now a village is a choice only when no town/city of exactly that name exists; otherwise the town
+  is searched and the villages are named in the "also" note (as Holywood). Choice-card pages say "Which “X”?" and
+  "Choose a place to see the courses near it" instead of a 0 count.
+- **Whole-name places:** a query that is exactly one gazetteer place ("Purley on Thames", "Beggar's Bush",
+  "Burton-in-Kendal", "Carlton le Moorland") is a near search for that place, not split into a keyword plus another
+  town ("bush" near Biggar). Places our table lacks ("Broughty Ferry", "Great Malvern", "Blaydon") use postcodes.io's
+  exact place name (cached), only when the intent parser cannot place the whole name. Aliases: Thornton-Cleveleys ->
+  Cleveleys, Wootton Bassett -> Royal Wootton Bassett.
+- **Venue town** (`import-snapshot.py`): the town in the club's own checked address line, read from the end (postcode,
+  nation and "County X" parts skipped), that is a place in `uk-towns-osm.php` (same nation) within 12 miles of the pin;
+  when the last part is the council area's own name ("…, Penmaenmawr, Conwy") an earlier town (not village) wins. None
+  -> the old nearest-settlement name. PAF post towns are not open data, so no postcode -> post town table is used.
+  Changes listed in `snapshot-*/town-changes.csv`.
+- **Town pages:** "Also near <town> (within 5 miles)" lists up to 8 venues filed under other towns (same landmass, no
+  hidden NI pins, nearest first, with distances). Count, title, FAQ and the thin-page noindex rule still use only the
+  town's own venues. Config `places.town_near_miles` / `places.town_near_max`.
+- **Tests:** new `search-tests-towns-0310.csv` (24) and `town-sweep.py` (every town in the site's town table + every
+  OSM town/city + hyphen / apostrophe / le / upon / on-sea names, `town-sweep-names.txt`, 2,738 queries).

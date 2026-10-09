@@ -197,6 +197,9 @@ function dirs_listing_labels( $c ) {
 	} elseif ( ! empty( $GLOBALS['dirs_intent'] ) && '' === $c['kw'] ) {
 		$h1 = ( $base === $phrase ? ( $mixed ? dirs_ucfirst( (string) dirs_cfg( 'nouns.mixed_all', $base ) ) : 'All ' . $base ) : $h1 ) . ': ' . dirs_count_noun( $c['total'] );
 	}
+	if ( '' === $c['kw'] && ! empty( $GLOBALS['dirs_near_ambig']['only'] ) && ! empty( $GLOBALS['dirs_near_ambig']['q'] ) ) {
+		$h1 = sprintf( 'Which “%s”?', $GLOBALS['dirs_near_ambig']['q'] ); // 0.3.10: choice cards only, not "All golf courses: 0"
+	}
 	if ( '' !== $c['kw'] ) {
 		$h1 = sprintf( 'Results for “%s”', $c['kw'] ) . ( $phrase !== $base ? ' – ' . $phrase : '' );
 	}
@@ -269,7 +272,7 @@ function dirs_listing_intro( $c ) {
 function dirs_listing_title() {
 	$c = dirs_listing_ctx();
 	$h = $c['labels']['h1'];
-	if ( ( $c['loc'] && '' === $c['kw'] ) || false !== strpos( $h, ': ' . dirs_count_noun( $c['total'] ) ) ) {
+	if ( ( $c['loc'] && '' === $c['kw'] ) || false !== strpos( $h, ': ' . dirs_count_noun( $c['total'] ) ) || ( 0 === (int) $c['total'] && ! empty( $GLOBALS['dirs_near_ambig']['only'] ) ) ) {
 		$t = $h; // 0.3.1: the heading already has the count ("Golf in Wales: 5 places to play"), no "– 5 places to play" again
 	} else {
 		$t = $h . ( false !== strpos( $h, ':' ) ? ' – ' : ': ' ) . dirs_count_noun( $c['total'] ) . ( $c['loc'] ? ' within ' . dirs_num( $c['dist'] ) . ' miles' : '' );
@@ -695,7 +698,7 @@ function dirs_render_listings() {
 	// Count line.
 	$from = $c['total'] ? $off + 1 : 0;
 	$to   = min( $c['total'], $off + $c['per_page'] );
-	$cnt  = '<b>' . esc_html( dirs_count_noun( $c['total'] ) ) . '</b>' . ( $c['loc'] ? ' within ' . dirs_num( $c['dist'] ) . ' miles' : '' ) . ' · ' . esc_html( strtolower( $sorts[ $scur ] ) === 'distance' ? 'nearest first' : 'sorted by ' . strtolower( $sorts[ $scur ] ) );
+	$cnt  = ( 0 === (int) $c['total'] && ! empty( $GLOBALS['dirs_near_ambig']['only'] ) ) ? esc_html( 'Choose a place to see the ' . dirs_n( 'many' ) . ' near it' ) : '<b>' . esc_html( dirs_count_noun( $c['total'] ) ) . '</b>' . ( $c['loc'] ? ' within ' . dirs_num( $c['dist'] ) . ' miles' : '' ) . ' · ' . esc_html( strtolower( $sorts[ $scur ] ) === 'distance' ? 'nearest first' : 'sorted by ' . strtolower( $sorts[ $scur ] ) );
 
 	// Pagination (real links).
 	$pag = '';

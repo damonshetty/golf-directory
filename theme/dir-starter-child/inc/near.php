@@ -223,6 +223,17 @@ function dirs_near_fits( $country, $county, $hint ) {
  * Places of one name and nation within 10 miles of each other are one place (a town page and its OSM node).
  */
 function dirs_near_lookup( $norm, $hint = null ) {
+	$T = dirs_near_towns();
+	if ( ! isset( dirs_near_rows()[ $norm ] ) && ! isset( $T['k'][ $norm ] ) ) {
+		// 0.3.10: postal / everyday names that are not an OSM place name: "Wootton Bassett" (now Royal Wootton Bassett),
+		// "Thornton-Cleveleys" (the post town of Thornton and Cleveleys: Cleveleys, the bigger centre).
+		$al = array( 'thornton cleveleys' => 'cleveleys' );
+		if ( isset( $al[ $norm ] ) ) {
+			$norm = $al[ $norm ];
+		} elseif ( isset( $T['k'][ 'royal ' . $norm ] ) ) {
+			$norm = 'royal ' . $norm;
+		}
+	}
 	$places = array();
 	$areas  = array();
 	foreach ( dirs_near_rows()[ $norm ] ?? array() as $a ) {
@@ -245,7 +256,6 @@ function dirs_near_lookup( $norm, $hint = null ) {
 			$places[] = array( $name, 3, (string) $a[1], (string) $a[5], (float) $a[6], (float) $a[7], '' );
 		}
 	}
-	$T = dirs_near_towns();
 	foreach ( $T['k'][ $norm ] ?? array() as $i ) {
 		$p        = $T['p'][ $i ];
 		$places[] = array( $p[0], (int) $p[1], $p[2], $p[3], (float) $p[4], (float) $p[5], '' );
@@ -457,6 +467,13 @@ function dirs_near_resolve( $q ) {
 		$by = function ( $x, $y ) use ( $ex ) { return $y[1] <=> $x[1] ?: ( $ex( $y ) <=> $ex( $x ) ?: strcmp( $x[0] . $x[3] . $x[2], $y[0] . $y[3] . $y[2] ) ); };
 		usort( $cand, $by );
 		$places = array_values( array_filter( $cand, function ( $p ) { return $p[1] >= 3 || dirs_near_has_listing( $p[4], $p[5], 10 ); } ) );
+		// 0.3.10: a village only becomes a choice card when no town or city of exactly that name exists. "Newton-le-Willows"
+		// is the Merseyside town (its own page), with "also a Newton-le-Willows in North Yorkshire" as a note, not two cards
+		// and 0 results. The villages still count for Bangor-style choices when every place of that name is a village.
+		$towns = array_filter( $places, function ( $p ) use ( $ex ) { return $p[1] >= 3 && $ex( $p ); } );
+		if ( $towns ) {
+			$places = array_values( array_filter( $places, function ( $p ) { return $p[1] >= 3; } ) );
+		}
 		if ( ! $places ) { // only villages, none with a listing near: the biggest of them, as before
 			$places = dirs_near_significant( $cand, false );
 		}

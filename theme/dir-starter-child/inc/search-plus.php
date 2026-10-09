@@ -1563,6 +1563,20 @@ function dirs_sp_apply_intent( $wp ) {
 			}
 		}
 		$nr = ( ! $in && '' !== $sn && dirs_near_lookup( $sn )['places'] ) ? dirs_near_resolve( $sq ) : null;
+		// 0.3.10: a real place our table lacks ("Broughty Ferry", "Great Malvern", "Blaydon"): postcodes.io's exact place
+		// name (cached, as the location box does), only when the intent parser cannot place the whole name itself.
+		if ( ! $in && '' !== $sn && ! $nr && ! dirs_near_lookup( $sn )['areas'] && strlen( $sn ) >= 4 && function_exists( 'dirs_geocode' ) ) {
+			$xg = dirs_sp_intent( $sq );
+			if ( ! $xg || ( empty( $xg['f'] ) && ! $xg['nm'] && ( ! $xg['place'] || '' !== trim( (string) $xg['kw'] ) ) ) ) {
+				$g = dirs_geocode( $sq );
+				if ( $g && dirs_near_norm( (string) $g[2] ) === $sn ) {
+					$_GET['snear']       = $_REQUEST['snear'] = $sq;
+					$_GET['s']           = $_REQUEST['s'] = '';
+					$wp->query_vars['s'] = '';
+					return;
+				}
+			}
+		}
 		if ( $nr && 'ambig' === $nr['type'] && '' === (string) $nr['fix'] && empty( $nr['hinted'] ) ) {
 			$GLOBALS['dirs_near_ambig'] = array( 'q' => $sq, 'opts' => $nr['opts'], 'fix' => '', 'only' => true );
 			$GLOBALS['dirs_intent']     = array( 'orig' => $sq, 'kw' => '', 'f' => array(), 'place' => null, 'nm' => false, 'only_fill' => false, 'card' => '', 'place_fix' => null, 'ambig_only' => true );
@@ -1570,8 +1584,14 @@ function dirs_sp_apply_intent( $wp ) {
 			$wp->query_vars['s'] = '';
 			return;
 		}
+		// 0.3.10: the whole query is exactly one place in our gazetteer ("Purley on Thames", "Beggar's Bush", "Burton-in-Kendal")
+		// that the word-by-word intent parser would split into a keyword plus a different town ("bush" near Biggar): the near
+		// search for that place. Only when the words are no filter words and the intent did not already place that exact name.
+		$pt1      = $nr && 'point' === $nr['type'] && empty( $nr['also'] ) && '' === (string) $nr['fix'];
+		$xi       = $pt1 ? dirs_sp_intent( $sq ) : null;
+		$exact_pt = $pt1 && ! $xi ? true : $xi && ( empty( $xi['f'] ) || false !== strpos( $sn, ' ' ) ) && ! $xi['nm'] && ( ! $xi['place'] || dirs_near_norm( (string) $xi['place']['label'] ) !== $sn || '' !== trim( (string) $xi['kw'] ) );
 		// 0.3.5: one town of that name plus villages elsewhere ("Holywood"): the near search, with its "also" note
-		if ( $nr && 'point' === $nr['type'] && ! empty( $nr['also'] ) && '' === (string) $nr['fix'] ) {
+		if ( $nr && 'point' === $nr['type'] && '' === (string) $nr['fix'] && ( ! empty( $nr['also'] ) || $exact_pt ) ) {
 			$_GET['snear']       = $_REQUEST['snear'] = $sq;
 			$_GET['s']           = $_REQUEST['s'] = '';
 			$wp->query_vars['s'] = '';

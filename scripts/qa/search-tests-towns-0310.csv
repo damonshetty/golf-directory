@@ -1,0 +1,25 @@
+query,near,expect,expect_text,reject_text,expect_title,expect_first,url,expect_page,reject_page,expect_status,notes
+Newton-le-Willows,,>=20,,,Golf near Newton-le-Willows,,,,ds-nearopt,,0.3.10: the Merseyside town; the N Yorks village is a note, not a choice card + 0 results
+Newton le Willows,,>=20,,,Golf near Newton-le-Willows,,,,ds-nearopt,,0.3.10 spaces for hyphens
+newton-le-willows,,>=20,,,Golf near Newton-le-Willows,,,,,,0.3.10 lower case
+,Newton-le-Willows,>=20,,,Golf near Newton-le-Willows,,,,,,0.3.10 location box
+"Newton-le-Willows, North Yorkshire",,>=1,,,Newton-le-Willows,,,,,,0.3.10 the village with its county
+Stratford-upon-Avon,,>=20,,,Golf near Stratford-upon-Avon,,,,,,hyphenated town
+Stratford upon Avon,,>=20,,,Golf near Stratford-upon-Avon,,,,,,
+Southend-on-Sea,,>=5,,,Golf near Southend-on-Sea,,,,,,on-sea
+Weston-super-Mare,,>=5,,,Golf near Weston-super-Mare,,,,,,
+Bishop's Stortford,,>=5,,,Golf near Bishop,,,,,,apostrophe
+Bishops Stortford,,>=5,,,Golf near Bishop,,,,,,apostrophe dropped
+King's Lynn,,>=3,,,Golf near King,,,,,,
+Ashby-de-la-Zouch,,>=5,,,Golf near Ashby,,,,,,
+Chapel-en-le-Frith,,>=5,,,Golf near Chapel-en-le-Frith,,,,,,
+Barrow-in-Furness,,>=3,,,Golf near Barrow-in-Furness,,,,,,
+Purley on Thames,,>=5,,,Golf near Purley on Thames,,,,,,0.3.10: was "purley" near Thame (0)
+Beggar's Bush,,>=1,,,Golf near Beggar,,,,,,0.3.10: was "bush" near Biggar (0)
+Burton-in-Kendal,,>=3,,,Golf near Burton-in-Kendal,,,,,,0.3.10: was "burton" near Kendal (0)
+Carlton le Moorland,,>=3,,,Golf near Carlton le Moorland,,,,,,0.3.10: "moorland" is also a course type word
+Thornton-Cleveleys,,>=3,,,Golf near Cleveleys,,,,,,0.3.10: post town not an OSM place name
+Wootton Bassett,,>=3,,,Golf near Royal Wootton Bassett,,,,,,0.3.10: old name
+WA12,,>=20,,,Golf near WA12,,,,,,postcode district
+Hythe,,0,Hythe,,Which “Hythe”?,,,ds-nearopt,,,two towns: choice cards
+,,,Haydock Park Golf Club,,,,/location/england/greater-manchester/newton-le-willows/,Also near Newton-le-Willows && Alder Root Golf Club,,,0.3.10 town page: address town + also near
