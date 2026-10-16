@@ -31,7 +31,7 @@ function dirs_booking_url( $r ) {
 	$id  = (int) ( $r['post_id'] ?? 0 );
 	$url = dirs_v( $r, 'booking_url' );
 	$v   = dirs_booking_vetted();
-	if ( ! $id || '' === $url || ! isset( $v[ $id ] ) || $v[ $id ] !== $url || ! dirs_url_ok( $url ) || ! dirs_booking_host_ok( $url, dirs_v( $r, 'website' ) ) ) {
+	if ( ! $id || '' === $url || ! isset( $v[ $id ] ) || $v[ $id ] !== $url || ! dirs_url_ok( $url ) || ! dirs_booking_host_ok( $url, dirs_v( $r, 'website' ) ) || ( '' !== dirs_v( $r, 'website' ) && dirs_host_bad( (string) wp_parse_url( dirs_v( $r, 'website' ), PHP_URL_HOST ) ) ) ) { // 0.3.25: no booking link for a hijacked club site
 		return '';
 	}
 	$ci = dirs_closure_info( $r );

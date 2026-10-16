@@ -125,3 +125,8 @@ does work (the town tables above).
   possible but you will need to make an application for permission". `inc/data/ni-places-osni.php` (NI place names and
   centres, ships with the theme) is arguably such a derived list. Worth a short question to LPS before launch (draft only;
   nobody contacted).
+
+## GeoNames cities5000 (0.3.25, nearby towns)
+- Source: https://download.geonames.org/export/dump/cities5000.zip (file dated 15 Oct 2026), GB rows with population >= 5,000.
+- Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit "Nearby towns from GeoNames (CC BY 4.0)" in the footer (config credits.nearby).
+- Use: field `nearby_towns` (up to 6 towns within 8 miles of each pin), built by `scripts/data/build-nearby-towns.py`; search only.

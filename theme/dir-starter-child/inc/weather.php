@@ -237,7 +237,9 @@ function dirs_status_badge( $r ) {
 /** HTML status badge chip, or ''. */
 function dirs_status_badge_html( $r ) {
 	$b = dirs_status_badge( $r );
-	if ( ! $b ) {
+	// 0.3.25 (Carp lesson: badges from two code paths): a closure already has its chip from dirs_closure_chip(), printed
+	// next to this one on the venue header, nearby cards and result cards, so the status badge never repeats it.
+	if ( ! $b || ( function_exists( 'dirs_closure_info' ) && dirs_closure_info( $r ) ) ) {
 		return '';
 	}
 	$cls = array(

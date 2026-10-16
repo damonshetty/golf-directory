@@ -351,7 +351,7 @@ function dirs_guide_same_url( $def ) {
 function dirs_guide_card_line( $def, $r ) {
 	$fact = (string) ( $def['fact'] ?? '' );
 	$bits = array();
-	if ( '' !== $fact ) {
+	if ( '' !== $fact && null !== dirs_money( $r[ $fact ] ?? '' ) ) { // 0.3.25: never "Twilight: " with no or £0 value
 		$pd     = dirs_v( $r, 'prices_checked' );
 		$bits[] = '<b>' . esc_html( dirs_price_label( $fact ) ?: $fact ) . ':</b> ' . esc_html( (string) dirs_money( $r[ $fact ] ) ) . ' <small>(' . esc_html( implode( ', ', array_filter( array( dirs_v( $r, 'price_season' ), 'read ' . wp_date( 'j M Y', strtotime( $pd . ' 12:00:00' ) ) ) ) ) ) . ')</small>';
 	}

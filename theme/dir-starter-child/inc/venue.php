@@ -32,7 +32,20 @@ function dirs_url_ok( $u ) {
 		return false;
 	}
 	$h = wp_parse_url( $u, PHP_URL_HOST );
-	return is_string( $h ) && (bool) preg_match( '/^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i', $h );
+	return is_string( $h ) && (bool) preg_match( '/^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i', $h ) && ! dirs_host_bad( $h );
+}
+/**
+ * 0.3.25 (Carp lesson): hosts the website health pass confirmed dead-and-taken-over (parked, for sale, casino, malware).
+ * Option dirs_bad_hosts = array( host => reason ), written by scripts/qa/site-health-apply.php. Their website, booking
+ * and prices links are never shown; the listing stays. Remove a host from the option once the club's real site is back.
+ */
+function dirs_host_bad( $h ) {
+	static $bad = null;
+	if ( null === $bad ) {
+		$bad = (array) get_option( 'dirs_bad_hosts', array() );
+	}
+	$h = strtolower( preg_replace( '/^www\./i', '', (string) $h ) );
+	return isset( $bad[ $h ] );
 }
 
 function dirs_has( $v ) {

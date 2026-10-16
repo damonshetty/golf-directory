@@ -9,7 +9,8 @@ function dirs_home_description() {
 }
 
 add_filter( 'pre_get_document_title', function ( $t ) {
-	return is_front_page() ? dirs_site_name() . ' – ' . dirs_cfg( 'site.tagline', '' ) : $t;
+	// 0.3.25: home title from seo.home_title (no repeated keywords, under 60 characters); tagline stays for the hero.
+	return is_front_page() ? sprintf( (string) dirs_cfg( 'seo.home_title', '%s – ' . dirs_cfg( 'site.tagline', '' ) ), dirs_site_name() ) : $t;
 }, 99 );
 
 /*
@@ -104,3 +105,91 @@ add_action( 'wp', function () {
 		printf( '<meta name="description" content="%s">' . "\n", esc_attr( $desc ) );
 	}, 5 );
 } );
+
+/*
+ * 0.3.25 (Carp lessons) theme-level head rules, applied to whatever printed the tags (theme, GeoDirectory, BlockStrap):
+ *  - <title> capped at seo.title_max (60): the " | Site" suffix goes first, then cut at a word.
+ *  - meta description capped at seo.desc_max (150) at a word, with "…". Only the printed tag changes: no editor field
+ *    (post excerpt, GeoDirectory/Yoast SEO boxes if added later) is ever rewritten.
+ *  - og:title / og:description / og:url / og:type added when missing, and og:title always the page's own title (custom
+ *    templates had shown the blog page's title on Everything Carp).
+ *  - Self-canonical (path without query) when nothing printed one and the page is indexable; never on noindex pages.
+ */
+function dirs_seo_cut( $s, $max, $ell = '' ) {
+	$s = trim( preg_replace( '/\s+/u', ' ', (string) $s ) );
+	if ( mb_strlen( $s ) <= $max ) {
+		return $s;
+	}
+	$c = mb_substr( $s, 0, $max - mb_strlen( $ell ) + 1 );
+	$c = preg_replace( '/\s+\S*$/u', '', $c );
+	return rtrim( $c, " ,;:–-|(" ) . $ell;
+}
+function dirs_seo_title_cap( $t ) {
+	$max = (int) dirs_cfg( 'seo.title_max', 60 );
+	$t   = trim( (string) $t );
+	if ( mb_strlen( $t ) > $max && false !== ( $p = mb_strrpos( $t, ' | ' ) ) ) {
+		$t = mb_substr( $t, 0, $p );
+	}
+	return dirs_seo_cut( $t, $max );
+}
+function dirs_seo_head_fix( $h ) {
+	$dec = function ( $x ) {
+		return html_entity_decode( $x, ENT_QUOTES, 'UTF-8' );
+	};
+	$title = '';
+	$h     = preg_replace_callback( '#<title>(.*?)</title>#s', function ( $m ) use ( &$title, $dec ) {
+		$title = dirs_seo_title_cap( $dec( $m[1] ) );
+		return '<title>' . esc_html( $title ) . '</title>';
+	}, $h, 1 );
+	if ( '' === $title ) { // a template printed its <title> outside wp_head
+		$title = dirs_seo_title_cap( $dec( wp_get_document_title() ) );
+	}
+	$desc = '';
+	$h    = preg_replace_callback( '#<meta name="description" content="([^"]*)"\s*/?>#', function ( $m ) use ( &$desc, $dec ) {
+		if ( '' !== $desc ) {
+			return ''; // one description only
+		}
+		$desc = dirs_seo_cut( $dec( $m[1] ), (int) dirs_cfg( 'seo.desc_max', 150 ), '…' );
+		return '<meta name="description" content="' . esc_attr( $desc ) . '">';
+	}, $h );
+	$add     = '';
+	if ( ! preg_match( '#<link rel=["\']canonical#', $h ) && ! dirs_seo_rule_noindex() ) {
+		$add .= '<link rel="canonical" href="' . esc_url( home_url( strtok( (string) wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ), '?' ) ) ) . '">' . "\n"; // phpcs:ignore
+	}
+	$ogt = preg_replace( '/ \| [^|]*$/u', '', $title );
+	if ( '' !== $ogt && preg_match( '#<meta property="og:title" content="[^"]*"#', $h ) ) {
+		$h = preg_replace( '#<meta property="og:title" content="[^"]*"#', '<meta property="og:title" content="' . esc_attr( $ogt ) . '"', $h );
+	} elseif ( '' !== $ogt ) {
+		$add .= '<meta property="og:title" content="' . esc_attr( $ogt ) . '">' . "\n";
+		if ( '' !== $desc && false === strpos( $h, 'og:description' ) ) {
+			$add .= '<meta property="og:description" content="' . esc_attr( $desc ) . '">' . "\n";
+		}
+		if ( false === strpos( $h, 'og:type' ) ) {
+			$add .= '<meta property="og:type" content="' . ( is_singular( array( 'post', dirs_cfg( 'site.post_type', 'gd_place' ) ) ) ? 'article' : 'website' ) . '">' . "\n";
+		}
+		if ( false === strpos( $h, 'og:site_name' ) ) {
+			$add .= '<meta property="og:site_name" content="' . esc_attr( dirs_site_name() ) . '">' . "\n";
+		}
+	}
+	return $h . $add;
+}
+/** Pages that never get a canonical: search results and 404s (noindex, follow by rule). */
+function dirs_seo_rule_noindex() {
+	if ( isset( $_GET['geodir_search'] ) || is_search() || is_404() ) { // phpcs:ignore
+		return true;
+	}
+	return false;
+}
+add_action( 'wp_head', function () {
+	ob_start();
+}, -PHP_INT_MAX );
+add_action( 'wp_head', function () {
+	echo dirs_seo_head_fix( (string) ob_get_clean() ); // phpcs:ignore
+}, PHP_INT_MAX );
+/* Same cap for titles printed outside wp_head (group hubs, guides). */
+add_filter( 'pre_get_document_title', function ( $t ) {
+	return '' === (string) $t ? $t : dirs_seo_title_cap( html_entity_decode( (string) $t, ENT_QUOTES, 'UTF-8' ) );
+}, PHP_INT_MAX - 1 );
+add_filter( 'document_title', function ( $t ) {
+	return dirs_seo_title_cap( html_entity_decode( (string) $t, ENT_QUOTES, 'UTF-8' ) );
+}, PHP_INT_MAX );

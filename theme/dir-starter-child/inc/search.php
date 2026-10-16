@@ -551,13 +551,28 @@ function dirs_kw_tier_orderby( $orderby, $q ) {
 	$xt    = function_exists( 'dirs_kw_extra' ) ? dirs_kw_extra( $kw ) : array( 'typo' => array(), 'lake' => array() );
 	$typo  = array_map( 'intval', array_merge( array_keys( $xt['typo'] ), array_keys( $xt['syn'] ?? array() ) ) ); // + synonym venues (config search.synonyms)
 	$lake  = array_map( 'intval', array_keys( $xt['lake'] ) );
-	$tier  = $wpdb->prepare( "CASE WHEN {$wpdb->posts}.post_title LIKE %s THEN 5", $like )
-		. ( $typo ? " WHEN {$wpdb->posts}.ID IN (" . implode( ',', $typo ) . ') THEN 4' : '' )
-		. ( $lake ? " WHEN {$wpdb->posts}.ID IN (" . implode( ',', $lake ) . ') THEN 3' : '' )
+	// 0.3.25 (Carp lesson): exact name > close spelling of a name > address town > nearby town > sub-unit name >
+	// description phrase > every distinctive word in the name (partial name). Generic words (search.kw_generic) never count
+	// for the partial-name tier of a multi-word query.
+	$dw    = function_exists( 'dirs_kw_distinct' ) ? dirs_kw_distinct( $kw ) : array();
+	if ( $dw ) {
+		$all = array();
+		foreach ( $dw as $w ) {
+			$all[] = $wpdb->prepare( "{$wpdb->posts}.post_title LIKE %s", '%' . $wpdb->esc_like( $w ) . '%' );
+		}
+	}
+	$ph    = function_exists( 'dirs_kw_town_phrase' ) ? dirs_kw_town_phrase( $kw ) : '';
+	$dt    = dirs_table();
+	$town  = '' !== $ph ? $wpdb->prepare( " WHEN `{$dt}`.`city` LIKE %s THEN 6", $wpdb->esc_like( $ph ) )
+		. ( dirs_col( 'nearby_towns' ) ? $wpdb->prepare( " WHEN CONCAT(', ', `{$dt}`.`nearby_towns`, ',') LIKE %s THEN 5", '%, ' . $wpdb->esc_like( $ph ) . ',%' ) : '' ) : '';
+	$tier  = $wpdb->prepare( "CASE WHEN {$wpdb->posts}.post_title = %s THEN 9 WHEN {$wpdb->posts}.post_title LIKE %s THEN 8", $kw, $like )
+		. ( $typo ? " WHEN {$wpdb->posts}.ID IN (" . implode( ',', $typo ) . ') THEN 7' : '' )
+		. $town
+		. ( $lake ? " WHEN {$wpdb->posts}.ID IN (" . implode( ',', $lake ) . ') THEN 4' : '' )
 		// One word: GeoDirectory's WHERE already matched it in the title or description, so a description tier adds
 		// nothing but cost (a LIKE over every matching description); keep it for phrases ("charity farm").
-		. ( false !== strpos( $kw, ' ' ) ? $wpdb->prepare( " WHEN {$wpdb->posts}.post_content LIKE %s THEN 2", $like ) : '' )
-		. ( count( $all ) > 1 ? ' WHEN ' . implode( ' AND ', $all ) . ' THEN 1' : '' ) . ' ELSE 0 END DESC';
+		. ( false !== strpos( $kw, ' ' ) ? $wpdb->prepare( " WHEN {$wpdb->posts}.post_content LIKE %s THEN 3", $like ) : '' )
+		. ( count( $all ) > ( $dw ? 0 : 1 ) ? ' WHEN ' . implode( ' AND ', $all ) . ' THEN 2' : '' ) . ' ELSE 0 END DESC';
 	return $tier . ( '' !== trim( $orderby ) ? ', ' . $orderby : '' ) . ", {$wpdb->posts}.post_title ASC";
 }
 // 1.5.48: GeoDirectory's pre_get_posts runs remove_all_filters( 'posts_orderby' ), which had been dropping this filter on

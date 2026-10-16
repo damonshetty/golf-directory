@@ -13,7 +13,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'DIRS_VER', '0.3.24' );
+define( 'DIRS_VER', '0.3.25' );
 /**
  * 0.3.4 SECURITY: flags for every JSON printed inside a <script> (JSON-LD, map data). JSON_HEX_TAG stops "</script>"
  * in visitor text from closing the block; HEX_AMP/APOS/QUOT keep & ' " out of the markup too. Always use these (or
@@ -32,6 +32,7 @@ require_once DIRS_DIR . '/inc/design.php'; // design directions (branding mock-u
 require_once DIRS_DIR . '/inc/speed.php'; // .min assets, lean pages
 require_once DIRS_DIR . '/inc/data.php';
 require_once DIRS_DIR . '/inc/kinds.php'; // 0.3.0 venue kinds: golf, driving range, par 3, footgolf, crazy golf
+require_once DIRS_DIR . '/inc/price-guard.php'; // 0.3.25: empty / £0 price saves store NULL
 require_once DIRS_DIR . '/inc/render.php';
 require_once DIRS_DIR . '/inc/filters.php';
 require_once DIRS_DIR . '/inc/seo.php';
@@ -49,6 +50,7 @@ require_once DIRS_DIR . '/inc/reports.php';
 require_once DIRS_DIR . '/inc/search.php';
 require_once DIRS_DIR . '/inc/club-search.php';
 require_once DIRS_DIR . '/inc/search-plus.php'; // sub-unit names, postcodes, typos, intent
+require_once DIRS_DIR . '/inc/search-guard.php'; // 0.3.25: generic-word guard, nearby towns, ranking
 require_once DIRS_DIR . '/inc/near.php'; // 0.3.4 typed places in the location box: our towns first (OSM centres), choice cards, close spellings
 require_once DIRS_DIR . '/inc/landmass.php'; // 0.3.7: islands / nations, so "nearby" never crosses the sea
 require_once DIRS_DIR . '/inc/venue-tools.php'; // last checked, save, compare, share, directions

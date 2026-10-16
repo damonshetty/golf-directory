@@ -28,6 +28,27 @@ nothing pushed. Everything Carp (port 80, `fishing_dir`, `/var/www/html`) is nev
 - Reviews/comments off (re-apply any time): `sudo -u www-data wp --path=/var/www/golf eval-file scripts/setup/reviews-off.php`
 - Kind category renames / WordPress sample removal (idempotent): `... eval-file scripts/setup/kind-terms.php`, `... eval-file scripts/setup/remove-sample-content.php`
 
+## Process rules (0.3.25, Carp lessons, 16 Oct 2026)
+
+- **Back up before and after** every batch (`bash scripts/db/backup.sh`, sha256 printed). Before any live deploy also back
+  up the **live** DB: phpMyAdmin quick export (SQL, gzip) downloaded to Damon's PC (`<golf-backups-folder-on-owner-PC>`),
+  sha256 compared with the host copy. Local copies alone are not a backup of the live site.
+- **Never import a partial SQL dump that starts with `DROP TABLE`** (it wiped Everything Carp's local test site on 15 Oct).
+  Restore only full exports with `scripts/db/restore.sh`.
+- **Deploy only via the `wordpress-theme-deploy-via-upload-runner` skill**: push to GitHub, back up, upload the zip plus a
+  one-time token runner, run check, data dry run then apply, deploy, check live. Theme code only, never the live DB.
+  Nothing goes live without Damon's yes; the site stays noindex until he says so.
+- **Independent reviewer pass after each batch**: a fresh agent (or person) who didn't make the changes reads the diff and
+  checks the pages before the batch counts as done.
+- **Counts must agree everywhere**: `python3 scripts/qa/counts-check.py` (home links vs the pages they open, total vs
+  database, /places/, nations added up, /llms.txt). Run it after every data or wording change.
+- **Website health pass** monthly and before launch: `python3 scripts/qa/site-health.py sites.tsv report.csv` (robots.txt
+  respected, UA golf-directory-research, max 4 at once, no CAPTCHA bypass), then
+  `wp eval-file scripts/qa/site-health-apply.php report.csv [dry]`. "bad" hosts go into option `dirs_bad_hosts` (website,
+  booking and prices links hidden; listing stays) and the listing gets post meta `_dirs_review_flag` (re-check phone,
+  prices, hours). "suspect" rows are checked by a person in a browser. Hacked sites are **never** put on Damon's to-do list.
+- **After any wp-admin edit**, check the public page (GeoDirectory number fields used to save empty as 0.00).
+
 ## Changes from the starter (golf must-haves from /workspace/golf/research/listing-fields.csv)
 - `access_type`: added `members_only` ("Members only" badge). Restricted = `visitors_some_days` / `members_guests`.
 - `course_status` (new): open / temporarily_closed / permanently_closed. A closure here wins over the text regex
@@ -384,3 +405,41 @@ Each item below: **decided 9 Oct, Damon may object.**
 - A town or place with filler / type words ("Haydock golf", "Haydock golf course") also puts courses named after it first.
 - **Tests:** `search-tests-haydock-0315.csv` (15). All 475 older rows give identical results; town sweep unchanged
   (2,704 ok, 33 choice, 1 zero: Hugh Town).
+
+## 0.3.25 (16 Oct 2026): Carp lessons (approved by Damon via Carp Directory; local only, site stays noindex)
+
+- **£0 guard:** display already ignored prices <= 0 (`dirs_money()`, `dirs_price_min_sql()`); guide card fact line now
+  skipped when its price is empty/0. New `inc/price-guard.php`: empty or <= 0 price/fee DECIMAL fields are stored as NULL on
+  every save (`geodir_save_post_data` + after-save UPDATE). Tested in wp-admin: Tehidy Park green fee cleared -> NULL,
+  public page shows no "from" price and no £0, schema has no priceRange (value restored afterwards).
+- **wp-admin save bug found and fixed:** the fee and `prices_checked` validation patterns used `\d`, which GeoDirectory
+  strips to `d`, so every listing with a checked date (`2026-10-08`) failed the browser's pattern check and **could not be
+  saved in wp-admin**. Patterns are now backslash-free (`[0-9]{4}-[0-9]{2}-[0-9]{2}`, `[0-9]+([.][0-9]{1,2})?`) in the DB
+  and `setup/fields-golf.json`.
+- **Website health pass:** `scripts/qa/site-health.py` + `site-health-apply.php` (see Process rules). First run 1,989
+  sites: 1,946 ok, 41 suspect (person to check), 2 bad (Swallow Hall: hidden casino link-spam injection; West Hove
+  westhovegolfclub.info: casino articles on the old club domain). Their website/booking/prices links are hidden (option
+  `dirs_bad_hosts`, checked in `dirs_url_ok()` and the booking button) and both listings flagged `_dirs_review_flag`
+  (phones 01904 448889 / 01273 419738 came from those sites). Report: `/workspace/golf/health/golf-site-health-20261016.csv`.
+- **Nearby towns:** new admin-only field `nearby_towns` (up to 6 towns of 5,000+ within 8 miles of the pin, GeoNames
+  cities5000, CC BY 4.0, footer credit; `scripts/data/build-nearby-towns.py`): 1,748 of 2,006 venues filled, 258 have no
+  such town in range. Haydock Park Golf Club: Ashton in Makerfield, Warrington, St Helens, Wigan, Haydock, Leigh.
+- **Search (`inc/search-guard.php`):** generic words (config `search.kw_generic`: golf, club, course, centre, park, range,
+  driving, links, country, the, gc, royal, st...) no longer bring in results on their own in a multi-word query; an
+  all-generic query is left alone. Distinctive words also match the address town and nearby towns as a phrase. Ranking:
+  exact name > name phrase > close spelling > address town > nearby town > sub-unit > description > partial name.
+  "haydock park golf club" 1,883 -> 4 (Haydock Park first), "Old Harlech Golf Club" 1,868 -> 3, "royal lytham" 27 -> 3.
+- **SEO:** titles capped at 60 (site suffix dropped first), meta descriptions at 150 (printed tags only, no editor
+  field touched), one description tag, og:title/description/type/site_name on every page (og:title = the page's own
+  title), self-canonical fallback (never on search/404), search and thin listing pages noindex,follow via `wp_robots`
+  (one robots tag; applies at launch when blog_public = 1), home title "Golf Gazetteer – UK courses, driving ranges,
+  par 3 and more". Booking links already rel="nofollow", partner links "sponsored nofollow", official club links normal.
+- **Duplicate badges:** the status badge and the closure chip came from two code paths (venue header and nearby cards
+  printed both); `dirs_status_badge_html()` now never repeats a closure.
+- **Counts:** `scripts/qa/counts-check.py` (0 mismatches). Fixed: the home stats line said "1,877 golf courses" (golf + par 3)
+  while the Golf courses card said 1,826; the stat now reads "golf and par 3 courses".
+- **Restore guard:** `scripts/db/restore.sh` refuses a dump without the core CREATE TABLEs or the "Dump completed" line.
+- **Tests:** `scripts/qa/run-all-search.sh` + `compare-runs.py` (baseline 0.3.24 vs 0.3.25, same fixtures): 3,000 rows
+  identical, 231 changed: 216 are only the capped <title>, 15 are smaller result sets for full names (no pass -> fail).
+  Town sweep unchanged (2,704 ok, 33 choice, 1 zero: Hugh Town). New `search-tests-carp-1016.csv` 18/18.
+  Screenshots: `/workspace/golf/screens/carp-lessons-1016/`.

@@ -437,15 +437,22 @@ add_action( 'wp', function () {
 	remove_action( 'wp_head', 'blockstrap_default_meta_description' );
 	remove_action( 'wp_head', array( 'GeoDir_SEO', 'output_description' ) );
 	add_filter( 'pre_get_document_title', 'dirs_listing_title', 2000 );
+	add_filter( 'wp_robots', function ( $r ) { // 0.3.25 (Carp lesson): search / thin listing pages: noindex, follow (also after launch)
+		if ( ! dirs_listing_indexable( dirs_listing_ctx() ) ) {
+			$r['noindex'] = true;
+			if ( empty( $r['nofollow'] ) ) {
+				$r['follow'] = true;
+			}
+		}
+		return $r;
+	}, 40 );
 	add_action( 'wp_head', function () {
 		$c = dirs_listing_ctx();
 		printf( '<meta name="description" content="%s">' . "\n", esc_attr( dirs_listing_meta_description() ) );
 		if ( dirs_listing_indexable( $c ) ) {
 			$cu = dirs_listing_url( array( 'sort_by' => null ), $c['paged'] );
 			printf( '<link rel="canonical" href="%s">' . "\n", esc_url( $cu ) );
-		} else {
-			echo '<meta name="robots" content="noindex, follow">' . "\n";
-		}
+		} // 0.3.25: not indexable (search / filtered / thin) -> noindex, follow through wp_robots below, one robots tag only
 		if ( $c['paged'] > 1 ) {
 			printf( '<link rel="prev" href="%s">' . "\n", esc_url( dirs_listing_url( array(), $c['paged'] - 1 ) ) );
 		}
@@ -485,7 +492,7 @@ function dirs_haversine( $la1, $lo1, $la2, $lo2 ) {
 function dirs_result_card( $r, $num, $c ) {
 	list( $ic, $cls ) = dirs_type_icon( $r );
 	$chips  = dirs_closure_chip( $r );
-	$chips .= dirs_status_badge( $r ) && ! dirs_closure_info( $r ) ? dirs_status_badge_html( $r ) : '';
+	$chips .= dirs_status_badge_html( $r ); // never repeats the closure chip (weather.php)
 	if ( dirs_vtype( $r ) ) {
 		$chips .= '<span class="ds-chip g">' . esc_html( dirs_vtype( $r ) ) . '</span>';
 	}

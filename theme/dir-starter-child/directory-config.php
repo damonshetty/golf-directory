@@ -605,6 +605,9 @@ return array(
 		// Extra words the typo corrector knows (besides listing names and places).
 		'vocab'     => array( 'golf', 'links', 'parkland', 'heathland', 'moorland', 'downland', 'twilight', 'buggy', 'range', 'handicap', 'visitors', 'clifftop', 'footgolf', 'adventure', 'simulator', 'driving', 'pitch', 'putt', 'crazy', 'mini', 'minigolf', 'society' ),
 		// Generic words in sub-unit names that must not match on their own ("Old Course" should not match every "Course").
+		// 0.3.25 (Carp lesson): words that cannot bring in results on their own in a search of more than one word
+		// ("haydock park golf club" = Haydock Park, not every park, golf or club). A query of only these words is left alone.
+		'kw_generic'      => array( 'golf', 'club', 'clubs', 'course', 'courses', 'centre', 'center', 'park', 'range', 'ranges', 'driving', 'links', 'country', 'the', 'gc', 'g', 'c', 'and', 'of', 'at', 'in', 'near', 'resort', 'hotel', 'spa', 'academy', 'practice', 'municipal', 'public', 'pay', 'play', 'putting', 'pitch', 'putt', 'crazy', 'adventure', 'mini', 'footgolf', 'par', 'holes', 'hole', 'ltd', 'limited', 'royal', 'new', 'old', 'st', 'saint' ),
 		'subunit_generic' => array( 'course', 'old', 'new', 'east', 'west', 'north', 'south', 'championship', 'academy', 'the', 'nine', 'holes' ),
 		// Quick chips under the search box: array( label, query args )
 		'chips'     => array(
@@ -636,7 +639,7 @@ return array(
 		// Stats line: array( label, query args ). 0.3.1 (decided 8 Oct, Damon may object): say what each count is; the total
 		// ("places to play") shows first only when the site lists more than golf courses. Zero counts are left out.
 		'stats' => array(
-			array( 'golf courses', array( 'kind' => array( 'golf', 'pitch' ) ) ),
+			array( 'golf and par 3 courses', array( 'kind' => array( 'golf', 'pitch' ) ) ), // 0.3.25: not "golf courses" (that card shows golf only)
 			array( 'driving ranges', array( 'kind' => array( 'range' ) ) ),
 			array( 'crazy golf', array( 'kind' => array( 'crazy' ) ) ),
 		),
@@ -652,6 +655,9 @@ return array(
 
 	/* ---------------------------------------------------------------- seo */
 	'seo'     => array(
+		'home_title' => '%s – UK courses, driving ranges, par 3 and more', // 0.3.25: one 'golf' only (the name), < 60 chars
+		'title_max'  => 60,
+		'desc_max'   => 150,
 		'noindex_unreviewed' => true, // listings stay noindex (and out of the sitemap) until "Owner reviewed" is ticked
 	),
 
@@ -748,6 +754,7 @@ return array(
 		'postcode' => 'Contains OS data © Crown copyright and database right; contains Royal Mail data © Royal Mail copyright and database right; source: Office for National Statistics licensed under the Open Government Licence v3.0',
 		'places'   => 'Place names and town centres © OpenStreetMap contributors (ODbL); Northern Ireland place names and address checks (OSNI Open Data): Contains LPS Intellectual Property © Crown copyright and database right. This information is licensed under the terms of the Open Government Licence (<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a>)',
 		'pins_ni'  => 'Northern Ireland map pins: contains Sport Northern Ireland Active Places NI data, licensed under the Open Government Licence (<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a>)',
+		'nearby'   => 'Nearby towns from <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0)', // 0.3.25 search field nearby_towns
 		'weather'  => 'Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0)',
 	),
 	'legal'   => array(
