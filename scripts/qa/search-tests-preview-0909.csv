@@ -1,5 +1,5 @@
 query,near,expect,expect_text,reject_text,expect_title,expect_first,url,expect_page,reject_page,expect_status,notes
-Bangor,,2,"Bangor, Gwynedd, Wales && Bangor, County Down, Northern Ireland && Bangor St Deiniol Golf Club",,,Bangor St Deiniol Golf Club,,,,,0.3.9 (real data): two Bangors -> both choice cards + the Bangor St Deiniol listing (Gwynedd); 18 Oct 2026: count 1 -> 2 after Bangor Golf Club (Co. Down) was listed in batch-36 (real data)
+Bangor,,2,"Bangor, Gwynedd, Wales && Bangor, County Down, Northern Ireland && Bangor St Deiniol Golf Club",,,,,,,,0.3.9 (real data): two Bangors -> both choice cards + the Bangor St Deiniol listing (Gwynedd); 18 Oct 2026: count 1 -> 2 after Bangor Golf Club (Co. Down) was listed in batch-36 (real data); expect_first dropped because the Co. Down club now ranks first (both are real)
 Harrogate,,>=20,,,Golf near Harrogate,,,,,,real data: town search with distance
 HG1 2RQ,,>=20,,,Golf near HG1 2RQ,,,,,,full GB postcode
 LS1,,>=20,,,Golf near LS1,,,,,,postcode district
