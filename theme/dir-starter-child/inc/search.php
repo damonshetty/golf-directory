@@ -500,8 +500,13 @@ function dirs_render_not_found() {
 <div class="ds ds-404"><div class="ds-wrap">
 	<?php if ( is_readable( DIRS_DIR . '/assets/img/mascot-404.svg' ) ) : ?><img class="ds-mascot" src="<?php echo esc_url( $im . 'mascot-404.svg' ); ?>" width="280" height="280" alt="<?php echo esc_attr( dirs_img_alt( 'mascot_404' ) ); ?>"><?php endif; ?>
 	<div class="ds-404-t">
+		<?php $gone = $GLOBALS['dirs_gone_hit'] ?? null; if ( $gone ) : list( $gl, $gn ) = dirs_gone_place_link( $gone ); // 0.3.28: 410 for a venue deleted for good ?>
+		<h1><?php echo esc_html( '' !== $gone['name'] ? $gone['name'] . ' is no longer listed.' : 'This venue is no longer listed.' ); ?></h1>
+		<p>It has been removed from the directory for good. Search for another course, range or town<?php echo '' !== $gn ? esc_html( ', or see the other venues in ' . $gn ) : ''; ?>.</p>
+		<?php else : ?>
 		<h1>We can’t find that page.</h1>
 		<p>Search for a name, town or postcode instead.</p>
+		<?php endif; ?>
 		<form class="ds-search ds-search-sm" role="search" action="<?php echo esc_url( dirs_search_url() ); ?>" method="get" data-ds-search>
 			<input type="hidden" name="geodir_search" value="1"><input type="hidden" name="stype" value="gd_place"><input type="hidden" name="snear" value=""><input type="hidden" name="sgeo_lat" value=""><input type="hidden" name="sgeo_lon" value="">
 			<label class="ds-sr" for="ds-s"><?php echo esc_html( (string) dirs_cfg( 'copy.search_placeholder', 'Search' ) ); ?></label><?php echo dirs_icon( 'search' ); // phpcs:ignore ?>
@@ -509,7 +514,7 @@ function dirs_render_not_found() {
 			<button type="submit">Search</button>
 		</form>
 		<p class="ds-msg" role="status" aria-live="polite" hidden></p>
-		<p class="ds-404-links"><a class="ds-btn green" href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a> <a class="ds-btn" href="<?php echo esc_url( dirs_places_url() ); ?>">Browse venues</a></p>
+		<p class="ds-404-links"><?php if ( ! empty( $gone ) && '' !== $gn ) : ?><a class="ds-btn green" href="<?php echo esc_url( $gl ); ?>"><?php echo esc_html( 'Venues in ' . $gn ); ?></a> <?php endif; ?><a class="ds-btn<?php echo ! empty( $gone ) && '' !== $gn ? '' : ' green'; ?>" href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a> <a class="ds-btn" href="<?php echo esc_url( dirs_places_url() ); ?>">Browse venues</a></p>
 	</div>
 </div></div>
 	<?php

@@ -23,6 +23,10 @@ sync_theme() {
   sudo rsync -a --delete "$DIRS_REPO/theme/dir-starter-child/" "$WP_PATH/wp-content/themes/$THEME_SLUG/"
   sudo rsync -a "$DIRS_REPO/mu-plugins/" "$WP_PATH/wp-content/mu-plugins/"
   sudo chown -R www-data:www-data "$WP_PATH/wp-content/themes/$THEME_SLUG" "$WP_PATH/wp-content/mu-plugins"
+  # 0.3.28 branded error drop-ins (db-error.php, php-error.php, maintenance.php + shared dirs-error-page.php): no DB, no WP
+  for f in "$DIRS_REPO"/wp-content-dropins/*.php; do
+    [ -f "$f" ] || continue; php -l "$f" >/dev/null && sudo install -o www-data -g www-data -m 644 "$f" "$WP_PATH/wp-content/$(basename "$f")"
+  done
   find "$DIRS_REPO/theme/dir-starter-child" -name '*.php' -print0 | xargs -0 -n1 php -l | grep -v '^No syntax' || true
 }
 flush() { wpt eval 'if ( function_exists( "dirs_flush_cache" ) ) { dirs_flush_cache(); } wp_cache_flush();' >/dev/null 2>&1 || true; }

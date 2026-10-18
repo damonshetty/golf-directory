@@ -485,3 +485,33 @@ seo.php, sitemap.php, directory-config.php.
   img has alt, no duplicate names, no exposed SVG except Leaflet's empty overlay. Search runs 3,249 rows identical vs
   carp-1018-after; town sweep unchanged; counts 0 mismatches. Screens: `/workspace/golf/screens/alt-1018/`.
   DB backup before: `/workspace/golf/backups/golf_dir-20261018-181335-pre-alt-0327.sql.gz`.
+
+## 0.3.28 (18 Oct 2026): branded error pages + 410 Gone (approved by Damon; local only, still noindex)
+- **Drop-ins** in repo `wp-content-dropins/`, copied to `wp-content/` by `scripts/setup/install-local-site.sh` (full install and
+  `--theme-only`, so `rebuild-golf-site.sh` restores them). Plain PHP, no database, no WordPress functions, about 9 KB each
+  (crest inlined as an 84 px webp, fonts are the theme's static woff2 files). Look: the cartoon brand (bold golf-ball crest,
+  sky-to-fairway wash, hills and flag, Baloo 2 + Nunito, green pill buttons), friendly wording, "Try again" (same page) + Home.
+  - `db-error.php`: database down. **503**, `Retry-After: 300`.
+  - `php-error.php`: WordPress fatal error handler page. **500**, no technical details (any half-printed output is dropped;
+    the error goes to the log / recovery-mode email).
+  - `maintenance.php`: while `.maintenance` exists. **503**, `Retry-After: 60`.
+  - All: `<meta name="robots" content="noindex,nofollow">`, `X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store`, no X-Powered-By.
+  - Shared template `dirs-error-page.php`. Site name: `DIRS_SITE_NAME` in wp-config.php (placeholder **Golf Gazetteer**);
+    asset base `DIRS_STATIC_ASSETS` (default `/wp-content/themes/dir-starter-child/assets/`).
+- **410 Gone** (`inc/gone.php`, option `dirs_gone`, not autoloaded): permanently deleting a gd_place (`before_delete_post`;
+  trashing does nothing; `__trashed` suffix undone) stores slug, name, town, county, nation. `/places/<slug>/` that 404s and is
+  in the list returns **410** with the branded 404 template in "<Name> is no longer listed" wording, a search box and a
+  "Venues in <town>" button (falls back to county, nation, then all venues). Still noindex like the 404.
+  - Redirects win: runs at template_redirect 100, after the /places/ alias 301s (1) and core old-slug 301s (10);
+    `dirs_gone_add()` also refuses live slugs, old slugs of live listings and location / alias slugs (cymru, england, uk...).
+  - Publishing a listing with that slug takes it off the list. **Closed venues are not deleted**: they stay live as before.
+  - WP-CLI: `wp eval 'var_dump( dirs_gone_add( "slug", "Name", "Town", "County", "England" ) );'`, `dirs_gone_remove( "slug" )`,
+    `print_r( dirs_gone_list() );`
+- **Tests (18 Oct, all cleaned up):** DB outage = temporary copy of the QA router on 127.0.0.1:8083 with `DB_HOST 127.0.0.1:1`
+  (golf_dir never touched) -> 503 + Retry-After 300. Fatal = temporary mu-plugin that only fired when a constant set by a
+  second temporary router (8084) was defined -> 500, nothing about the error, path or SQL in the body (the trace is in
+  debug.log only). `.maintenance` on 8081 for about a second -> 503 + Retry-After 60. 410 on the QA clone (golf_qa):
+  manual slug 410, real permanent delete of a TEST post -> 410 with "Venues in Falmouth", slug with an old-slug 301 and
+  `cymru` (alias 301) still 301 even when forced into the list, unknown slug still 404, live listing 200. Screenshots
+  `/workspace/golf/screens/error-pages-1018/` (390 / 1440). Backup first: `/workspace/golf/backups/golf_dir-before-error-pages-20261018-183140.sql.gz`.
+- Launch: host-level 500/502/503 pages may also need setting in the host panel (see the launch checklist).
