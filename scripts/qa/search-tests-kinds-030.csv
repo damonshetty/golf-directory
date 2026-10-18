@@ -19,7 +19,7 @@ par 3,,4,Kirkstall && Foyle,,Par 3,,,0.3.0: par 3 is the pitch kind,,
 footgolf,,4,Kent Footgolf Park && Harrogate Golf Centre,St Ives Adventure Golf && Newquay Crazy Golf,Footgolf,,,0.3.1: footgolf only (adventure golf moved to crazy golf),,
 foot golf,,4,Kent Footgolf Park,,Footgolf,,,0.3.0: two words,,
 fotgolf,,4,Kent Footgolf Park,,Footgolf,,,0.3.0: misspelling,,
-golf courses near Leeds,,>=2,Aireborough && Alwoodley Members,Leeds Driving Range Centre && Roundhay Pitch,near Leeds,,,0.3.0: golf courses kind excludes range-only and pitch-only venues,,
+golf courses near Leeds,,>=2,Aireborough,Leeds Driving Range Centre && Roundhay Pitch,near Leeds,,,0.3.0: golf courses kind excludes range-only and pitch-only venues; 18 Oct 2026: dropped the Alwoodley Members fixture check (new real Leeds-area listings push it to page 2),,
 Leeds,,>=2,Aireborough && Kirkstall && Leeds Driving Range Centre,Sevenoaks,Golf near Leeds,,,"0.3.1: mixed results say ""places to play"", never ""courses""",places to play within 25 miles,courses within 25 miles
 Wales mixed,,5,Cardiff Bay Driving Range && Harlech,,Golf in Wales: 5 places to play,,/search/?geodir_search=1&stype=gd_place&s=Wales,0.3.1: nation with a range: places to play; count not repeated in the title,,places to play – 5 places to play && Golf courses in Wales
 All listings mixed,,32,,,Golf in the UK: 32 places to play,,/places/,0.3.1: unfiltered list mixes kinds,,32 courses
