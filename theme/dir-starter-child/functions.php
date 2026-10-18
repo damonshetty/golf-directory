@@ -13,7 +13,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'DIRS_VER', '0.3.26' );
+define( 'DIRS_VER', '0.3.27' );
 /**
  * 0.3.4 SECURITY: flags for every JSON printed inside a <script> (JSON-LD, map data). JSON_HEX_TAG stops "</script>"
  * in visitor text from closing the block; HEX_AMP/APOS/QUOT keep & ' " out of the markup too. Always use these (or
@@ -33,6 +33,7 @@ require_once DIRS_DIR . '/inc/speed.php'; // .min assets, lean pages
 require_once DIRS_DIR . '/inc/data.php';
 require_once DIRS_DIR . '/inc/kinds.php'; // 0.3.0 venue kinds: golf, driving range, par 3, footgolf, crazy golf
 require_once DIRS_DIR . '/inc/price-guard.php'; // 0.3.25: empty / £0 price saves store NULL
+require_once DIRS_DIR . '/inc/image-alt.php'; // 0.3.27: Settings > Image alt text (theme images)
 require_once DIRS_DIR . '/inc/render.php';
 require_once DIRS_DIR . '/inc/filters.php';
 require_once DIRS_DIR . '/inc/seo.php';

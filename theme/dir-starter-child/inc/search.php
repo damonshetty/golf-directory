@@ -498,7 +498,7 @@ function dirs_render_not_found() {
 	ob_start();
 	?>
 <div class="ds ds-404"><div class="ds-wrap">
-	<?php if ( is_readable( DIRS_DIR . '/assets/img/mascot-404.svg' ) ) : ?><img class="ds-mascot" src="<?php echo esc_url( $im . 'mascot-404.svg' ); ?>" width="280" height="280" alt=""><?php endif; ?>
+	<?php if ( is_readable( DIRS_DIR . '/assets/img/mascot-404.svg' ) ) : ?><img class="ds-mascot" src="<?php echo esc_url( $im . 'mascot-404.svg' ); ?>" width="280" height="280" alt="<?php echo esc_attr( dirs_img_alt( 'mascot_404' ) ); ?>"><?php endif; ?>
 	<div class="ds-404-t">
 		<h1>We can’t find that page.</h1>
 		<p>Search for a name, town or postcode instead.</p>

@@ -17,7 +17,7 @@ function dirs_is_current( $url ) {
 
 /** Logo: assets/img/logo.svg (replace with your own; keep it square). */
 function dirs_logo_html( $size = 56, $lazy = false ) {
-	return sprintf( '<img class="ds-logo" src="%s" width="%d" height="%d" alt=""%s>', dirs_img( 'logo.svg' ), (int) $size, (int) $size, $lazy ? ' loading="lazy"' : '' );
+	return sprintf( '<img class="ds-logo" src="%s" width="%d" height="%d" alt="%s"%s>', dirs_img( 'logo.svg' ), (int) $size, (int) $size, esc_attr( dirs_logo_alt() ), $lazy ? ' loading="lazy"' : '' );
 }
 
 /* ---------------- Header (every page) ---------------- */
@@ -138,7 +138,7 @@ function dirs_render_home_hero() {
 	?>
 <section class="ds ds-hero<?php echo $hero ? '' : ' ds-hero-plain'; ?>" aria-labelledby="ds-h1">
 	<?php if ( $hero ) : // add assets/img/hero.webp (1280x720) for a photo hero; without it a plain colour band is used ?>
-	<img class="ds-hero-bg" src="<?php echo esc_url( $im . 'hero.webp' ); ?>" width="1280" height="720" alt="<?php echo esc_attr( (string) dirs_cfg( 'copy.hero_alt', '' ) ); ?>" fetchpriority="high" decoding="async">
+	<img class="ds-hero-bg" src="<?php echo esc_url( $im . 'hero.webp' ); ?>" width="1280" height="720" alt="<?php echo esc_attr( dirs_img_alt( 'hero_alt' ) ); ?>" fetchpriority="high" decoding="async">
 	<?php endif; ?>
 	<div class="ds-wrap ds-hc"><div class="ds-in">
 		<h1 id="ds-h1"><?php echo esc_html( (string) dirs_cfg( 'copy.home_h1', '' ) ); ?></h1>

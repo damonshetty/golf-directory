@@ -1108,7 +1108,7 @@ function dirs_sp_no_results( $kw, $c = null ) {
 	}
 	$empty_h = $ambig ? ( 'Pick one of the places above to see its ' . dirs_n( 'many' ) . '.' ) : (string) dirs_cfg( 'copy.no_results', 'Nothing found. Try a different spelling or widen your filters.' );
 	return '<div class="ds-empty ds-nores">'
-		. ( is_readable( DIRS_DIR . '/assets/img/mascot-noresults.svg' ) ? '<img class="ds-mascot" src="' . esc_url( $im . 'mascot-noresults.svg' ) . '" width="200" height="200" alt="" decoding="async">' : '' )
+		. ( is_readable( DIRS_DIR . '/assets/img/mascot-noresults.svg' ) ? '<img class="ds-mascot" src="' . esc_url( $im . 'mascot-noresults.svg' ) . '" width="200" height="200" alt="' . esc_attr( dirs_img_alt( 'mascot_nr' ) ) . '" decoding="async">' : '' )
 		. '<div class="ds-nores-t"><p class="ds-nores-h">' . esc_html( $empty_h ) . '</p>'
 		. $secs
 		. '<p class="ds-nores-links">' . implode( ' ', $links ) . '</p>'

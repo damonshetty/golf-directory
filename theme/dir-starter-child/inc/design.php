@@ -212,9 +212,9 @@ add_action( 'template_redirect', function () {
 		if ( $lg && is_readable( DIRS_DIR . '/assets/img/brand/' . $lg[0] ) ) {
 			// Raster crest (not square): swap the file and set width/height from its own ratio at the requested height.
 			$src  = DIRS_URI . '/assets/img/brand/' . $lg[0] . '?v=' . rawurlencode( wp_get_theme()->get( 'Version' ) );
-			$html = preg_replace_callback( '#(<img[^>]*class="ds-logo")([^>]*?) src="[^"]*/assets/img/logo\.svg" width="(\d+)" height="(\d+)"#', function ( $m ) use ( $lg, $src ) {
+			$html = preg_replace_callback( '#(<img[^>]*class="ds-logo")([^>]*?) src="[^"]*/assets/img/logo\.svg" width="(\d+)" height="(\d+)" alt="[^"]*"#', function ( $m ) use ( $lg, $src ) {
 				$h = (int) $m[4];
-				return str_replace( 'class="ds-logo"', 'class="ds-logo dz-crest"', $m[1] ) . $m[2] . ' src="' . esc_url( $src ) . '" width="' . (int) round( $h * $lg[1] / $lg[2] ) . '" height="' . $h . '"';
+				return str_replace( 'class="ds-logo"', 'class="ds-logo dz-crest"', $m[1] ) . $m[2] . ' src="' . esc_url( $src ) . '" width="' . (int) round( $h * $lg[1] / $lg[2] ) . '" height="' . $h . '" alt="' . esc_attr( dirs_logo_alt( 'crest_alt' ) ) . '"'; // 0.3.27 crest alt
 			}, $html );
 		} elseif ( is_readable( DIRS_DIR . $logo ) ) {
 			$html = str_replace( DIRS_URI . '/assets/img/logo.svg', DIRS_URI . $logo, $html );

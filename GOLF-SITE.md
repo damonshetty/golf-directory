@@ -471,3 +471,17 @@ seo.php, sitemap.php, directory-config.php.
   `scripts/qa/qa-robots-preview.php` mu-plugin copied into wp-content/mu-plugins for the run (removed afterwards).
   Results in /workspace/golf/qa-runs/carp-1018-{before,after}/.
 - Launch: submit `/wp-sitemap.xml` in Search Console and Bing (not sitemap_index.xml).
+
+## 0.3.27 (18 Oct 2026): editable alt text for theme images (Carp 1.6.7 DAN-ALT; local only, still noindex)
+- New `inc/image-alt.php`: **wp-admin > Settings > Image alt text** (`options-general.php?page=dirs-img-alt`, option
+  `dirs_img_alt`, sanitize_text_field, all output esc_attr). Blank = coded default.
+- Logo (`dirs_logo_html`, header + footer) and cartoon crest (`inc/design.php` swap): default = site name, but print
+  `alt=""` while the text equals the visible site name beside them in the home link (no double announcement); any other
+  text is used. Hero photo (`hero.webp`, falls back to `copy.hero_alt`), no-results and 404 mascots: blank = decorative.
+- Decorative, not editable: cartoon strike golfers (inline SVG, now `aria-hidden` on the svg too, inside aria-hidden
+  `.dz-swing`), pals / golfer / hero / foot art (CSS backgrounds), contour art, icons (aria-hidden), venue map pin
+  (aria-hidden divIcon), Leaflet tiles (alt=""). All animations have prefers-reduced-motion rules.
+- QA: Playwright crawl of home, /places/, county, town, listing, search, no-results, 404 × A+/cartoon × 390/1440: every
+  img has alt, no duplicate names, no exposed SVG except Leaflet's empty overlay. Search runs 3,249 rows identical vs
+  carp-1018-after; town sweep unchanged; counts 0 mismatches. Screens: `/workspace/golf/screens/alt-1018/`.
+  DB backup before: `/workspace/golf/backups/golf_dir-20261018-181335-pre-alt-0327.sql.gz`.
