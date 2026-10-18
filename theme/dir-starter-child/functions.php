@@ -13,7 +13,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'DIRS_VER', '0.3.25' );
+define( 'DIRS_VER', '0.3.26' );
 /**
  * 0.3.4 SECURITY: flags for every JSON printed inside a <script> (JSON-LD, map data). JSON_HEX_TAG stops "</script>"
  * in visitor text from closing the block; HEX_AMP/APOS/QUOT keep & ' " out of the markup too. Always use these (or
@@ -37,6 +37,7 @@ require_once DIRS_DIR . '/inc/render.php';
 require_once DIRS_DIR . '/inc/filters.php';
 require_once DIRS_DIR . '/inc/seo.php';
 require_once DIRS_DIR . '/inc/sitemap.php';
+require_once DIRS_DIR . '/inc/indexing.php'; // 0.3.26 Carp lessons: one sitemap, location canonicals, search noindex,follow, /places/ alias 301s
 require_once DIRS_DIR . '/inc/listings.php';
 require_once DIRS_DIR . '/inc/location.php';
 require_once DIRS_DIR . '/inc/notes.php';

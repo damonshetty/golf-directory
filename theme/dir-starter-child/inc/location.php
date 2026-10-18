@@ -267,6 +267,25 @@ function dirs_location_canonical( $loc ) {
 		: home_url( user_trailingslashit( 'location/' . $loc['country_slug'] . '/' . $loc['region_slug'] ) );
 }
 
+/**
+ * 0.3.26 (Carp lesson, its 1.6.6 ukfd_ix_location_twin): the canonical a hub PRINTS. County and town hubs
+ * (/location/<c>/<r>/[<t>/]) duplicate the /places/<c>/<r>/[<t>/] list, so they point there (the URL in the sitemap);
+ * the country hub (/location/<c>/, a county index with its own content) stays self-canonical. ?pg=2+ hub pages print
+ * none (noindex, follow). Hub links and pagination keep using dirs_location_canonical().
+ */
+function dirs_location_seo_canonical( $loc ) {
+	if ( ! empty( $_GET['pg'] ) && (int) $_GET['pg'] > 1 ) { // phpcs:ignore
+		return '';
+	}
+	if ( 'city' === $loc['type'] && function_exists( 'dirs_ix_town_is_county' ) ) {
+		$cr = dirs_ix_town_is_county( $loc['country_slug'], $loc['region_slug'], $loc['city_slug'] );
+		if ( '' !== $cr ) {
+			return $cr; // the town is the whole county (Cardiff in Cardiff): one URL
+		}
+	}
+	return 'country' === $loc['type'] ? dirs_location_canonical( $loc ) : (string) $loc['places_url'];
+}
+
 function dirs_location_title( $loc, $total ) {
 	return sprintf( (string) dirs_cfg( 'copy.place_title', '%s' ), $loc['label'] ) . ' | ' . dirs_site_name();
 }
@@ -317,7 +336,10 @@ add_action( 'wp', function () {
 	} );
 	// Thin location pages (town or county with fewer than places.thin_page_min listings) are noindex, follow.
 	// The whole site stays noindex (Settings > Reading) until the owner says it can launch.
-	if ( in_array( $loc['type'], array( 'city', 'region' ), true ) && $total < (int) dirs_cfg( 'places.thin_page_min', 2 ) ) {
+	// 0.3.26 (Carp rule): a town with fewer than places.town_index_min of its own venues, a county under thin_page_min,
+	// and every ?pg=2+ page of a hub (the indexable series is the /places/ twin's /page/N/) are noindex, follow.
+	$min = 'city' === $loc['type'] ? (int) dirs_cfg( 'places.town_index_min', 2 ) : (int) dirs_cfg( 'places.thin_page_min', 3 );
+	if ( ( in_array( $loc['type'], array( 'city', 'region' ), true ) && $total < $min ) || ! empty( $_GET['pg'] ) && (int) $_GET['pg'] > 1 ) { // phpcs:ignore
 		add_filter( 'wp_robots', function ( $r ) {
 			$r['noindex'] = true;
 			if ( empty( $r['nofollow'] ) ) { // while the whole site is noindex, nofollow (Settings > Reading), leave that as it is
@@ -342,8 +364,10 @@ add_action( 'wp', function () {
 
 	add_action( 'wp_head', function () use ( $loc, $total, $ids ) {
 		printf( '<meta name="description" content="%s">' . "\n", esc_attr( dirs_location_meta_description( $loc, $total ) ) );
-		$canon = dirs_location_canonical( $loc );
-		printf( '<link rel="canonical" href="%s">' . "\n", esc_url( $canon ) );
+		$canon = dirs_location_seo_canonical( $loc );
+		if ( '' !== $canon ) {
+			printf( '<link rel="canonical" href="%s">' . "\n", esc_url( $canon ) );
+		}
 
 		$crumbs = array(
 			array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ),
@@ -867,7 +891,7 @@ add_action( 'template_redirect', function () {
 			wp_safe_redirect( home_url( '/' ), 301, 'DIRS' );
 			exit;
 		}
-		$calias = array( 'ni' => 'northern-ireland', 'n-ireland' => 'northern-ireland', 'cymru' => 'wales', 'alba' => 'scotland' );
+		$calias = dirs_ix_country_aliases();
 		$to     = isset( $calias[ $country ] ) && in_array( $calias[ $country ], $known, true ) ? home_url( user_trailingslashit( 'location/' . $calias[ $country ] ) ) : $england;
 		wp_safe_redirect( $to, 301, 'DIRS' );
 		exit;
@@ -879,26 +903,9 @@ add_action( 'template_redirect', function () {
 	$has_region = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT location_id FROM ' . GEODIR_LOCATIONS_TABLE . ' WHERE country_slug = %s AND region_slug = %s LIMIT 1', $country, $region ) );
 	if ( ! $has_region ) {
 		// 1.5.45 (REVIEW-1544 NICE-4): known aliases → the right county (one 301); anything else is a real 404.
-		$aliases = array(
-			'england'          => array(
-				'county-durham'   => 'durham',
-				'co-durham'       => 'durham',
-				'london'          => 'greater-london',
-				'manchester'      => 'greater-manchester',
-				'east-yorkshire'  => 'east-riding-of-yorkshire',
-				'east-riding'     => 'east-riding-of-yorkshire',
-				'city-of-bristol' => 'bristol',
-			),
-			'wales'            => array( 'anglesey' => 'isle-of-anglesey', 'ynys-mon' => 'isle-of-anglesey', 'merthyr' => 'merthyr-tydfil', 'caerffili' => 'caerphilly', 'sir-gar' => 'carmarthenshire' ),
-			'scotland'         => array( 'highlands' => 'highland', 'kingdom-of-fife' => 'fife' ),
-			'northern-ireland' => array(
-				'antrim' => 'county-antrim', 'co-antrim' => 'county-antrim', 'armagh' => 'county-armagh', 'co-armagh' => 'county-armagh',
-				'down' => 'county-down', 'co-down' => 'county-down', 'fermanagh' => 'county-fermanagh', 'co-fermanagh' => 'county-fermanagh',
-				'tyrone' => 'county-tyrone', 'co-tyrone' => 'county-tyrone', 'londonderry' => 'county-londonderry', 'co-londonderry' => 'county-londonderry',
-				'derry' => 'county-londonderry', 'co-derry' => 'county-londonderry', 'county-derry' => 'county-londonderry',
-			),
-		);
-		$alias = $aliases[ $country ] ?? array();
+		// 0.3.26: alias table shared with the /places/ redirects (inc/indexing.php); only an existing target is used.
+		$real  = dirs_ix_region_resolve( $country, $region );
+		$alias = '' !== $real ? array( $region => $real ) : array();
 		if ( isset( $alias[ $region ] ) ) {
 			$tail = ( count( $parts ) >= 4 && '' !== $parts[3] && 'page' !== $parts[3] ) ? '/' . sanitize_title( $parts[3] ) : '';
 			$tgt  = 'location/' . $country . '/' . $alias[ $region ];

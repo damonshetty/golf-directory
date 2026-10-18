@@ -659,6 +659,9 @@ return array(
 		'title_max'  => 60,
 		'desc_max'   => 150,
 		'noindex_unreviewed' => true, // listings stay noindex (and out of the sitemap) until "Owner reviewed" is ticked
+		// 0.3.26 (Carp lessons 18 Oct): the ONE sitemap (WordPress core, inc/indexing.php). robots.txt gets a single
+		// "Sitemap:" line built from the current home URL + this path, so it follows the live domain after the switch-on.
+		'sitemap_path' => '/wp-sitemap.xml',
 	),
 
 	/* ---------------------------------------------------------------- AI search readiness (0.3.2) */
@@ -726,7 +729,9 @@ return array(
 			'Scotland'         => array( 'scotland', 'council areas' ),
 			'Northern Ireland' => array( 'northern-ireland', 'counties' ),
 		),
-		'thin_page_min'   => 3,                       // location / filter pages with fewer listings than this are noindex
+		'thin_page_min'   => 3,                       // county / filter pages with fewer listings than this are noindex
+		'town_index_min'  => 2,                       // 0.3.26 (Carp rule): town pages with fewer of their own venues are noindex, follow
+		'tag_place_min'   => 3,                       // 0.3.26 (Carp rule): tag or category x county/town pages under this are noindex + out of the sitemap
 		'town_near_miles' => 5,                       // 0.3.10: town pages also list venues filed under other towns within this many miles
 		'town_near_max'   => 8,                       // … at most this many
 		'places_path'     => 'places',                // GeoDirectory archive slug (/places/)

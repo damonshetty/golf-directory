@@ -443,3 +443,31 @@ Each item below: **decided 9 Oct, Damon may object.**
   identical, 231 changed: 216 are only the capped <title>, 15 are smaller result sets for full names (no pass -> fail).
   Town sweep unchanged (2,704 ok, 33 choice, 1 zero: Hugh Town). New `search-tests-carp-1016.csv` 18/18.
   Screenshots: `/workspace/golf/screens/carp-lessons-1016/`.
+
+## 0.3.26 (18 Oct 2026): Carp lessons round 2 — one sitemap, location canonicals, duplicates (local only, still noindex)
+Source: Carp Directory's `/workspace/lessons-for-golf/everything-carp-lessons.md` (§7–10); gap analysis in
+`/workspace/golf/research/carp-lessons-1018-gap.md`. New file `inc/indexing.php`; changes in location.php, listings.php,
+seo.php, sitemap.php, directory-config.php.
+- **One sitemap: WordPress core `/wp-sitemap.xml`** (no Yoast: one less plugin, and core was already the only index).
+  `/sitemap.xml`, `/sitemap_index.xml`, `/sitemap-index.xml` 301 to it in one hop. robots.txt has exactly one
+  `Sitemap:` line, built from home_url() + `seo.sitemap_path`, added last (so it follows the live domain).
+- **Location Manager sitemaps list only canonical, indexable URLs**: country hubs `/location/<country>/`, county and town
+  lists at `/places/<country>/<county>/[<town>/]`; counties need `places.thin_page_min` (3), towns `places.town_index_min`
+  (2) own open venues; a town that is its whole county (Cardiff in Cardiff) is left out. 1,359 URLs (1,078 noindex) → 461 (0).
+- **Canonicals**: `/location/<c>/<r>/[<t>/]` hubs → their `/places/` twin (country hubs stay self-canonical: county index,
+  own content). Hub `?pg=2+` → noindex, follow, no canonical. Town = whole county → the county list. A lone
+  category-rule filter (`/places/?type=links`) → `/places/category/links/`; a lone `?town=` / `?nation=` that is one LM place →
+  its `/places/` list; unknown query args no longer appear in canonicals. seo.php never adds a fallback canonical to a
+  page whose robots tag says noindex.
+- **noindex, follow**: towns with fewer than 2 own venues (was 3; Carp rule), tag/category × county/town lists under
+  `places.tag_place_min` (3), search `?s=` and `/search/` (core printed noindex, nofollow), sorted/filtered lists (as before).
+- **Same-named towns**: LM slugs were already unique (`aberdeen`, `aberdeen-1`); titles now add the county
+  ("Golf courses in Wigan, Greater Manchester"), except a town named like its own county. Same-named venues already had
+  `-2` slugs and ", Town" titles (no change).
+- **Single-hop 301s on /places/ 404s** (never touches a URL that resolves): nation aliases (ni, cymru, alba, uk → /places/),
+  county aliases shared with /location/ (durham ↔ county-durham, london, derry…; only to a target that exists), unknown
+  town → its county list, `/places/tag/<x>/` → `/places/tags/<x>/`. `/location/england/durham/` now 301s to county-durham.
+- QA: `scripts/qa/seo-crawl.py` (redirect chains, canonicals, robots, duplicate titles, sitemap URLs) with the temporary
+  `scripts/qa/qa-robots-preview.php` mu-plugin copied into wp-content/mu-plugins for the run (removed afterwards).
+  Results in /workspace/golf/qa-runs/carp-1018-{before,after}/.
+- Launch: submit `/wp-sitemap.xml` in Search Console and Bing (not sitemap_index.xml).

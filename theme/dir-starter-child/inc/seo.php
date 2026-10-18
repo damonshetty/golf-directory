@@ -153,7 +153,10 @@ function dirs_seo_head_fix( $h ) {
 		return '<meta name="description" content="' . esc_attr( $desc ) . '">';
 	}, $h );
 	$add     = '';
-	if ( ! preg_match( '#<link rel=["\']canonical#', $h ) && ! dirs_seo_rule_noindex() ) {
+	// 0.3.26: "never on noindex pages" now also reads the printed robots tag (sorted lists, ?pg=2 hubs, thin towns),
+	// so a noindex page never points a canonical at another URL.
+	$noidx = (bool) preg_match( '#<meta name=["\']robots["\'] content=["\'][^"\']*noindex#', $h );
+	if ( ! preg_match( '#<link rel=["\']canonical#', $h ) && ! dirs_seo_rule_noindex() && ! $noidx ) {
 		$add .= '<link rel="canonical" href="' . esc_url( home_url( strtok( (string) wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ), '?' ) ) ) . '">' . "\n"; // phpcs:ignore
 	}
 	$ogt = preg_replace( '/ \| [^|]*$/u', '', $title );

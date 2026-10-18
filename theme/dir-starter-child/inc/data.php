@@ -82,7 +82,7 @@ function dirs_is_closed( $r ) {
 }
 
 function dirs_flush_cache() {
-	foreach ( array( 'dirs_home_data_v1', 'dirs_map_points_v1', 'dirs_map_points_v3', 'dirs_home_data_v2', 'dirs_home_data_v3', 'dirs_map_points_v2', 'dirs_club_groups_v1', 'dirs_club_sidx_v1', 'dirs_sidx_sig', 'dirs_cols', 'dirs_sp_popular', 'dirs_closed_ids', 'dirs_guides_v1' ) as $k ) {
+	foreach ( array( 'dirs_home_data_v1', 'dirs_map_points_v1', 'dirs_map_points_v3', 'dirs_home_data_v2', 'dirs_home_data_v3', 'dirs_map_points_v2', 'dirs_club_groups_v1', 'dirs_club_sidx_v1', 'dirs_sidx_sig', 'dirs_cols', 'dirs_sp_popular', 'dirs_closed_ids', 'dirs_guides_v1', 'dirs_ix_loc_counts' ) as $k ) {
 		delete_transient( $k );
 	}
 }

@@ -301,7 +301,7 @@ function dirs_listing_meta_description() {
  * Thin pages (fewer than places.thin_page_min results) are noindex too. Everything else: noindex, follow.
  */
 function dirs_listing_indexable( $c ) {
-	if ( $c['search'] || ! empty( $_GET['sort_by'] ) || isset( $_GET['dist'] ) || $c['total'] < max( 1, (int) dirs_cfg( 'places.thin_page_min', 1 ) ) ) { // phpcs:ignore
+	if ( $c['search'] || ! empty( $_GET['sort_by'] ) || isset( $_GET['dist'] ) || $c['total'] < dirs_listing_index_min( $c ) ) { // phpcs:ignore
 		return false;
 	}
 	$defs = dirs_filter_defs();
@@ -317,6 +317,75 @@ function dirs_listing_indexable( $c ) {
 		++$n;
 	}
 	return $n <= 1;
+}
+/**
+ * 0.3.26 (Carp rules): fewest results for an indexable list. A town list (/places/<c>/<r>/<t>/) needs
+ * places.town_index_min of its own venues; a tag or category list narrowed to a county or town needs
+ * places.tag_place_min; everything else places.thin_page_min.
+ */
+function dirs_listing_index_min( $c ) {
+	$thin = max( 1, (int) dirs_cfg( 'places.thin_page_min', 1 ) );
+	$locv = '' !== (string) get_query_var( 'region' ) || '' !== (string) get_query_var( 'city' );
+	if ( $c['term'] && $locv ) {
+		return max( $thin, (int) dirs_cfg( 'places.tag_place_min', 3 ) );
+	}
+	if ( ! $c['term'] && '' !== (string) get_query_var( 'city' ) ) {
+		return max( 1, (int) dirs_cfg( 'places.town_index_min', 2 ) );
+	}
+	return $thin;
+}
+/**
+ * 0.3.26: the canonical of an indexable list. Only real filters stay in the query (an unknown ?x= no longer makes its own
+ * canonical), sort is dropped, and a lone ?town= / ?county= / ?nation= that is one Location Manager place points at
+ * its clean /places/<c>/<r>/[<t>/] list (same venues, one URL).
+ */
+function dirs_listing_canonical( $c ) {
+	$keep = array_merge( dirs_filter_keys(), array( 'town', 'county', 'nation' ) );
+	$drop = array( 'sort_by' => null );
+	foreach ( array_keys( $_GET ) as $k ) { // phpcs:ignore
+		if ( ! in_array( $k, $keep, true ) ) {
+			$drop[ $k ] = null;
+		}
+	}
+	$f = $c['f'];
+	// A lone category-rule filter (?type=links) lists exactly its category page (/places/category/links/): one URL.
+	if ( ! $c['term'] && 1 === count( $f ) && 1 === (int) $c['paged'] ) {
+		$k   = (string) key( $f );
+		$v   = current( $f );
+		$v   = is_array( $v ) ? ( 1 === count( $v ) ? (string) reset( $v ) : '' ) : (string) $v;
+		$def = dirs_filter_defs()[ $k ] ?? array();
+		if ( 'category' === ( $def['rule'] ?? '' ) && '' !== $v && ( $t = get_term_by( 'slug', $v, 'gd_placecategory' ) ) ) {
+			$l = get_term_link( $t );
+			if ( ! is_wp_error( $l ) ) {
+				return $l;
+			}
+		}
+	}
+	// A town list whose venues are all of its county's venues (Cardiff in Cardiff) is the county list: one URL.
+	if ( ! $c['term'] && ! $f && '' !== (string) get_query_var( 'city' ) && function_exists( 'dirs_ix_town_is_county' ) ) {
+		$cr = dirs_ix_town_is_county( (string) get_query_var( 'country' ), (string) get_query_var( 'region' ), (string) get_query_var( 'city' ) );
+		if ( '' !== $cr ) {
+			return $c['paged'] > 1 ? trailingslashit( $cr ) . 'page/' . (int) $c['paged'] . '/' : $cr;
+		}
+	}
+	if ( ! $c['term'] && 1 === count( $f ) && defined( 'GEODIR_LOCATIONS_TABLE' ) && function_exists( 'dirs_ix_places_url' ) ) {
+		global $wpdb;
+		$k = (string) key( $f );
+		$v = is_array( current( $f ) ) ? '' : (string) current( $f );
+		$L = GEODIR_LOCATIONS_TABLE;
+		$rows = array();
+		if ( 'town' === $k ) {
+			$rows = $wpdb->get_col( $wpdb->prepare( "SELECT CONCAT(country_slug,'/',region_slug,'/',city_slug) FROM {$L} WHERE city = %s", $v ) ); // phpcs:ignore
+		} elseif ( 'county' === $k && ! dirs_col( 'county' ) ) { // a separate county column is not the LM region: no mapping
+			$rows = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT CONCAT(country_slug,'/',region_slug) FROM {$L} WHERE region = %s", $v ) ); // phpcs:ignore
+		} elseif ( 'nation' === $k ) {
+			$rows = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT country_slug FROM {$L} WHERE country_slug = %s", $v ) ); // phpcs:ignore
+		}
+		if ( 1 === count( (array) $rows ) && 1 === (int) $c['paged'] ) {
+			return dirs_ix_places_url( $rows[0] );
+		}
+	}
+	return dirs_listing_url( $drop, $c['paged'] );
 }
 function dirs_listing_base_url() {
 	$c = dirs_listing_ctx();
@@ -450,7 +519,7 @@ add_action( 'wp', function () {
 		$c = dirs_listing_ctx();
 		printf( '<meta name="description" content="%s">' . "\n", esc_attr( dirs_listing_meta_description() ) );
 		if ( dirs_listing_indexable( $c ) ) {
-			$cu = dirs_listing_url( array( 'sort_by' => null ), $c['paged'] );
+			$cu = dirs_listing_canonical( $c );
 			printf( '<link rel="canonical" href="%s">' . "\n", esc_url( $cu ) );
 		} // 0.3.25: not indexable (search / filtered / thin) -> noindex, follow through wp_robots below, one robots tag only
 		if ( $c['paged'] > 1 ) {

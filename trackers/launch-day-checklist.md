@@ -37,7 +37,7 @@ prepares, drafts and checks, but never spends money, switches on indexing, pushe
 - [ ] Deploy with "Discourage search engines" still on (blog_public = 0).
 - [ ] Owner (and an independent reviewer) check the live site on phone and desktop. (owner)
 - [ ] Only after the owner says so: untick "Discourage search engines", check /robots.txt and /wp-sitemap.xml. (owner)
-- [ ] Add the domain to Google Search Console and submit the sitemap. (owner)
+- [ ] Add the domain to Google Search Console and submit the ONE sitemap, /wp-sitemap.xml (0.3.26: /sitemap.xml and /sitemap_index.xml 301 to it; robots.txt has one Sitemap line). (owner)
 - [ ] Bing Webmaster Tools submission at launch: add the site (it can import from Search Console), submit /wp-sitemap.xml, check /robots.txt and /llms.txt load. Bing's index also feeds ChatGPT search and others. Only after Damon has reviewed the sitemap. (owner)
 
 ## Right after launch

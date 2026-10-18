@@ -2,7 +2,8 @@
 /**
  * XML sitemap (WordPress core wp-sitemap.xml, trimmed):
  *  - listings (gd_place, owner-reviewed only: inc/seo.php), place categories, key pages + the /places/ archive
- *  - county/town Location Manager URLs come from GeoDirectory Location Manager (option location_sitemaps_locations)
+ *  - county/town Location Manager URLs come from GeoDirectory Location Manager (option location_sitemaps_locations);
+ *    0.3.26: the list itself is built in inc/indexing.php (canonical /places/ URLs, indexable places only)
  *  - amenity place tags listed; county listing is via Location Manager /location/ URLs
  *  - no users, no blog posts, no GD template pages, no search/filter URLs; every entry has lastmod
  *  - robots.txt gets a Sitemap: line and (0.3.2) the bot policy (search + AI search allowed, AI training / SEO scrapers blocked)
@@ -158,11 +159,4 @@ add_filter( 'robots_txt', function ( $out, $public ) {
 	return $txt . ltrim( $out );
 }, 10, 2 );
 
-/* robots.txt: reference the sitemap (core only adds it when the site is public). */
-add_filter( 'robots_txt', function ( $out, $public ) {
-	$line = 'Sitemap: ' . home_url( '/wp-sitemap.xml' );
-	if ( false === strpos( $out, $line ) ) {
-		$out = rtrim( $out ) . "\n\n" . $line . "\n";
-	}
-	return $out;
-}, 20, 2 );
+/* robots.txt Sitemap line: 0.3.26 moved to inc/indexing.php (one line, last, from seo.sitemap_path). */
