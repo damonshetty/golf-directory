@@ -571,5 +571,5 @@ seo.php, sitemap.php, directory-config.php.
   - DB golf_dir restored from backups/golf_dir-20261019-051542-pre-island-towns.sql.gz (full dump, core CREATE TABLEs and the "Dump completed" line checked).
   - wp-config from export/secrets-golf.txt. Admin password re-synced.
   - Theme, mu-plugins and drop-ins from the repo working tree. Then reviews-off, kind-terms, remove-sample-content, `health/island-towns/apply.php` and nearby-towns for the 20 island posts.
-  - The rebuild script `scripts/rebuild-golf-site.sh` was not used, because it reads WordPress and plugins from the carp site (WP_SOURCE_DIR / LM_ZIP) and rewrites the secrets file.
+  - `scripts/setup/install-local-site.sh` was not used for the full rebuild (only `--theme-only`), because it reads WordPress and plugins from the carp site (WP_SOURCE_DIR / LM_ZIP) and rewrites the secrets file.
   - Not restored: the QA clone on 8082 (database golf_qa is gone). The GeoDirectory licence key is not stored in the database (enter it on the live site at launch).
