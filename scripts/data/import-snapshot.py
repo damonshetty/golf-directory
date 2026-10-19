@@ -216,6 +216,27 @@ def load_towns():
         by[(r[3], tnorm(r[0]))].append(r); cty.add(tnorm(r[2]))
     return by, cty
 TOWNS, TOWN_CTY = load_towns()
+# 0.3.31 (Damon, 19 Oct 2026): island venues show their Royal Mail post town, not a mainland town. On the Scottish
+# islands the post town is the island itself ("Lamlash, Isle of Arran KA27 8JU" -> Isle of Arran), so an "Isle of X" /
+# "Isles of X" part in the club's own address line wins. Islands that are their own council area keep their real towns
+# (Isle of Wight: Cowes, Ryde; Anglesey: Holyhead), and "Isle of" places that are not post towns (Purbeck, Wedmore,
+# Seil -> Oban, Sheppey) are not used: only the island post towns below. Per-venue answers (no island in the address)
+# come from master/overrides/venue-town-overrides.csv (club_id, town, source, date, note), which win over both.
+ISLAND_POST_TOWNS = {'isle of arran', 'isle of bute', 'isle of cumbrae', 'isle of mull', 'isle of iona', 'isle of tiree',
+                     'isle of coll', 'isle of colonsay', 'isle of islay', 'isle of jura', 'isle of gigha', 'isle of skye',
+                     'isle of raasay', 'isle of eigg', 'isle of rum', 'isle of canna', 'isle of muck', 'isle of lewis',
+                     'isle of harris', 'isle of scalpay', 'isle of north uist', 'isle of benbecula', 'isle of south uist',
+                     'isle of barra', 'isles of scilly'}
+def island_town(addr):
+    for part in reversed([x.strip() for x in (addr or '').split(',') if x.strip()]):
+        part = re.sub(r'\s+[A-Za-z]{1,2}\d[A-Za-z\d]?\s*\d[A-Za-z]{2}$', '', part).strip()  # "Isle of Arran KA27 8DY"
+        mm = re.fullmatch(r'(?i)(isles?) of ([a-z][a-z \'-]*)', part)
+        if mm and tnorm(part) in ISLAND_POST_TOWNS:
+            return mm.group(1).capitalize() + ' of ' + ' '.join(w[:1].upper() + w[1:] for w in mm.group(2).split()), part
+    return '', ''
+TOWN_OVR = {}
+if os.path.exists(f'{G}/master/overrides/venue-town-overrides.csv'):
+    TOWN_OVR = {r['club_id']: r['town'] for r in csv.DictReader(open(f'{G}/master/overrides/venue-town-overrides.csv', encoding='utf-8')) if r.get('town')}
 NATION_WORDS = {'uk', 'united kingdom', 'great britain', 'gb', 'england', 'scotland', 'wales', 'northern ireland', 'n ireland', 'ni'}
 def mi(a1, o1, a2, o2):
     import math
@@ -433,7 +454,11 @@ for cid, rs in by.items():
             town0 = m['locality']
     except ValueError:
         pass
-    town, tpart = address_town(p.get('address'), nation, m['county'], lat, lon)
+    town, tpart = island_town(p.get('address'))
+    if not town:
+        town, tpart = address_town(p.get('address'), nation, m['county'], lat, lon)
+    if cid in TOWN_OVR:
+        town = TOWN_OVR[cid]
     if not town:
         town = town0
     elif tnorm(town) != tnorm(town0):

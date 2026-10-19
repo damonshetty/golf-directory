@@ -41,7 +41,7 @@ function dirs_sidx_sig() {
 	$gn  = DIRS_DIR . '/inc/data/ni-places-osni.php'; // 0.1.2: NI towns and villages (OSNI)
 	$gt  = DIRS_DIR . '/inc/data/uk-towns-osm.php'; // 0.3.4: UK cities and towns (OSM)
 	$cl  = function_exists( 'dirs_closed_ids' ) ? implode( ',', dirs_closed_ids() ) : ''; // 0.1.2: area counts leave closed courses out
-	$sig = substr( md5( ( $row['n'] ?? 0 ) . ':' . ( $row['x'] ?? 0 ) . ':8:' . $ch . ':' . ( is_file( $gz ) ? filemtime( $gz ) : 0 ) . ':' . ( is_file( $gn ) ? filemtime( $gn ) : 0 ) . ':' . ( is_file( $gt ) ? filemtime( $gt ) : 0 ) . ':' . md5( $cl ) ), 0, 10 ); // 0.3.0 ':8:' = row labels show non-golf kinds; 0.1.2 ':7:' = rows carry a closed flag; 1.5.48: ':4:' = index with lakes, areas and search synonyms; 1.5.55 ':6:' = 1.5.59 NI short county aliases (Down, Antrim)
+	$sig = substr( md5( ( $row['n'] ?? 0 ) . ':' . ( $row['x'] ?? 0 ) . ':9:' . $ch . ':' . ( is_file( $gz ) ? filemtime( $gz ) : 0 ) . ':' . ( is_file( $gn ) ? filemtime( $gn ) : 0 ) . ':' . ( is_file( $gt ) ? filemtime( $gt ) : 0 ) . ':' . md5( $cl ) ), 0, 10 ); // 0.3.31 ':9:' = island post town aliases (Arran -> Isle of Arran); 0.3.0 ':8:' = row labels show non-golf kinds; 0.1.2 ':7:' = rows carry a closed flag; 1.5.48: ':4:' = index with lakes, areas and search synonyms; 1.5.55 ':6:' = 1.5.59 NI short county aliases (Down, Antrim)
 	set_transient( 'dirs_sidx_sig', $sig, MINUTE_IN_SECONDS );
 	return $sig;
 }

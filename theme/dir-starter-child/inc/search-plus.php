@@ -179,6 +179,12 @@ function dirs_sp_area_rows() {
 			$alias[] = array( $al, $at[ $k ], $g[3] );
 		}
 	}
+	// 0.3.31: island post towns ("Isle of Arran") are also found by the island's own name ("Arran", "Lewis").
+	foreach ( $out as $i => $a ) {
+		if ( 1 === (int) $a[4] && dirs_is_island_town( $a[0] ) ) {
+			$alias[] = array( preg_replace( '/^isles? of /i', '', $a[0] ), $i, $a[5] );
+		}
+	}
 	foreach ( dirs_sp_area_aliases() as $al => $to ) { // countries and NI counties ("NI", "Cymru", "Co. Fermanagh")
 		$alias[] = array( $al, $at[ $key( $to[0], $to[1] ) ] ?? null, $to[1] );
 	}
@@ -203,6 +209,20 @@ function dirs_sp_area_rows() {
 		$out[]    = array( $al[0], $t[1], $t[2], $t[3], $t[4], $t[5], $t[6] ?? null, $t[7] ?? null, $t[0], $al[1] );
 	}
 	return $out;
+}
+/**
+ * 0.3.31: Royal Mail post towns that are a whole island ("Isle of Arran", "Isles of Scilly"). A search for one of these
+ * (or the bare island name) lists the venues filed under that town, not everything within 25 miles across the sea.
+ * Islands that are their own council area (Isle of Wight, Anglesey) are counties and are not listed here.
+ */
+function dirs_island_post_towns() {
+	return array( 'isle of arran', 'isle of bute', 'isle of cumbrae', 'isle of mull', 'isle of iona', 'isle of tiree', 'isle of coll',
+		'isle of colonsay', 'isle of islay', 'isle of jura', 'isle of gigha', 'isle of skye', 'isle of raasay', 'isle of eigg',
+		'isle of rum', 'isle of canna', 'isle of muck', 'isle of lewis', 'isle of harris', 'isle of scalpay', 'isle of north uist',
+		'isle of benbecula', 'isle of south uist', 'isle of barra', 'isles of scilly' );
+}
+function dirs_is_island_town( $name ) {
+	return in_array( strtolower( trim( preg_replace( '/\s+/', ' ', (string) $name ) ) ), dirs_island_post_towns(), true );
 }
 /** 1.5.57: alias => array( target name, country ). Country typos, Ireland→NI, NI county forms, Welsh names. "Derry"/"Londonderry" alone stay the city (gazetteer). */
 
@@ -279,6 +299,10 @@ function dirs_sp_area_aliases() {
 		'Gwwynedd'            => array( 'Gwynedd', $w ),
 		'Gwyned'              => array( 'Gwynedd', $w ),
 		'Highlands'           => array( 'Highland', $s ),
+		// 0.3.31: island short names: Wight is a county page; Sheppey's post town is Sheerness (ME12).
+		'Wight'               => array( 'Isle of Wight', $e ),
+		'Sheppey'             => array( 'Sheerness', $e ),
+		'Isle of Sheppey'     => array( 'Sheerness', $e ),
 	);
 }
 /** 1.5.55: gazetteer rows [name, kind, parent, country, lat, lon, aliases] (inc/data/uk-places-nations.php). */
@@ -1647,7 +1671,15 @@ function dirs_sp_apply_intent( $wp ) {
 	// 0.3.4: a bare place name that is more than one place ("Holywood", "Richmond", "Newport") typed in the search box:
 	// choice cards with county and nation, no listings until one is picked (as the two Bangors). Not when the words are in
 	// a listing name ("Holywood Golf Club" is found by name).
-	if ( ! $located && function_exists( 'dirs_near_resolve' ) && '' !== $sq && mb_strlen( $sq ) <= 60 && ! dirs_pc_parse( $sq ) ) {
+	// 0.3.31: the bare name of an island post town ("Arran", "Isle of Mull") goes to the intent parser below, which lists
+	// the venues on that island, instead of the near search's 25-mile circle (which reaches the mainland).
+	$isl = false;
+	if ( ! $located && '' !== $sq && mb_strlen( $sq ) <= 60 && function_exists( 'dirs_fz_tokens' ) ) {
+		$an  = dirs_sp_area_names();
+		$nq  = implode( ' ', dirs_fz_tokens( $sq, true ) );
+		$isl = isset( $an[ $nq ] ) && 1 === (int) $an[ $nq ][4] && dirs_is_island_town( $an[ $nq ][8] ?? $an[ $nq ][0] );
+	}
+	if ( ! $isl && ! $located && function_exists( 'dirs_near_resolve' ) && '' !== $sq && mb_strlen( $sq ) <= 60 && ! dirs_pc_parse( $sq ) ) {
 		$sn = dirs_near_norm( $sq );
 		$in = false;
 		$sf = trim( dirs_fz_norm( $sq ) );
@@ -1703,7 +1735,7 @@ function dirs_sp_apply_intent( $wp ) {
 			return;
 		}
 	}
-	if ( ! $located && function_exists( 'dirs_near_resolve' ) && '' !== $sq && mb_strlen( $sq ) <= 60 && ! dirs_pc_parse( $sq ) && ! isset( dirs_near_rows()[ dirs_near_norm( $sq ) ] ) ) {
+	if ( ! $isl && ! $located && function_exists( 'dirs_near_resolve' ) && '' !== $sq && mb_strlen( $sq ) <= 60 && ! dirs_pc_parse( $sq ) && ! isset( dirs_near_rows()[ dirs_near_norm( $sq ) ] ) ) {
 		$sp = dirs_near_split( $sq );
 		if ( $sp[1] && '' !== dirs_near_norm( $sp[0] ) && dirs_near_lookup( dirs_near_norm( $sp[0] ), $sp[1] )['places'] ) { // exact names only here
 			$nr = dirs_near_resolve( $sq );
@@ -1744,6 +1776,12 @@ function dirs_sp_apply_intent( $wp ) {
 	} elseif ( $p && 'county' === $p['type'] ) {
 		if ( empty( $_GET['county'] ) ) {
 			$set( 'county', $p['label'] );
+		}
+	} elseif ( $p && 'town' === $p['type'] && dirs_is_island_town( $p['label'] ) && '' !== dirs_place_known( 'town', $p['label'] ) ) {
+		// 0.3.31: an island post town ("Arran", "Isle of Mull"): the venues on the island, not a 25-mile circle that
+		// takes in the mainland across the water.
+		if ( empty( $_GET['town'] ) ) {
+			$set( 'town', dirs_place_known( 'town', $p['label'] ) );
 		}
 	} elseif ( $p ) {
 		$set( 'snear', $p['label'] );

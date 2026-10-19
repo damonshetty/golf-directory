@@ -546,3 +546,30 @@ seo.php, sitemap.php, directory-config.php.
   - All of this is scoped to Facebook URLs and the new source type, so other listings are unchanged.
 - **First listing:** Inverness Crazy Golf (batch 51), kind crazy only (category crazy-mini-adventure-golf, venue type "crazy / mini golf"). It is not in golf course, driving range or links filters.
 - Version 0.3.30 (style.css + DIRS_VER, repo and deployed).
+
+## 0.3.31 (19 Oct 2026): island venues show their Royal Mail post town; island searches (local only, still noindex)
+
+- **Rule (Damon, 19 Oct 2026).** Island venues show their real post town, never a mainland town.
+  - On the Scottish islands the post town is the island itself ("Lamlash, Isle of Arran KA27 8JU" gives the town Isle of Arran).
+  - `scripts/data/import-snapshot.py` takes an "Isle(s) of X" part of the club's own address as the town, but only for the island post towns in `ISLAND_POST_TOWNS`.
+  - Isle of Wight and Anglesey keep their real towns, because they are counties. Purbeck, Wedmore, Seil and Sheppey are not island post towns and are left alone.
+  - Per-venue answers live in `master/overrides/venue-town-overrides.csv` and win over the address rule. Used for Brodick, Port Bannatyne, Tobermory, Isle of Skye GC and Askernish, whose official addresses name no island.
+- **Data (20 venues):** the list and the WordPress-side apply script are in `/workspace/golf/health/island-towns/` (island-towns.json, apply.php).
+  - Brodick: Ardrossan → Isle of Arran. Machrie Bay: Campbeltown → Isle of Arran. Ardfin: "Ceann Loch Gilb" → Isle of Jura. Bute GC: Millport (Cumbrae) → Isle of Bute.
+  - Also changed: Lamlash, Shiskine, Whiting Bay and Lochranza (Isle of Arran); Port Bannatyne and Rothesay (Isle of Bute); Craignure and Tobermory (Isle of Mull); Vaul (Isle of Tiree); The Machrie (Isle of Islay); Isle of Skye GC; Stornoway and Uig Lodge (Isle of Lewis); Harris GC (Isle of Harris); Barra GC (Isle of Barra); Askernish (Isle of South Uist).
+  - Village names stay in the street line.
+- **Theme:**
+  - inc/search-plus.php: `dirs_island_post_towns()` / `dirs_is_island_town()`. The bare island name is an alias of the town ("Arran"). An island town search filters to the town instead of the 25-mile near search, which reached the mainland. The bare-name path skips the near search.
+  - inc/search.php: index signature format ':9:'.
+  - inc/ai-search.php: "18-hole course on the Isle of Jura".
+  - scripts/data/import-listings.php: a street that is only the town is dropped.
+- **Search aliases:** "Wight" goes to the Isle of Wight county page. "Sheppey" / "Isle of Sheppey" go to Sheerness (the ME12 post town); they used to be corrected to Shipley.
+- **Box reset and rebuild (19 Oct 2026, approved by Damon):** the box was reset at about 05:20, which removed /var/www/golf, the golf_dir database, WP-CLI and Apache. Rebuilt by hand, with no files taken from carp paths:
+  - Apache from apt, installed with policy-rc.d blocking any service start. `Listen 80` is commented out in ports.conf and 000-default is disabled, so the only listener is the golf vhost `dirs-golf.conf` on 8081.
+  - WP-CLI 2.12.0 (official phar). WordPress 7.1.3 en_GB from wordpress.org (md5 verified).
+  - GeoDirectory 2.8.189, Location Manager 2.3.39, BlockStrap blocks 0.1.60, the BlockStrap theme 0.1.14 and the geodir-fast-ajax mu-plugin, all taken from export/golf-files-20261009-034141.tar.gz.
+  - DB golf_dir restored from backups/golf_dir-20261019-051542-pre-island-towns.sql.gz (full dump, core CREATE TABLEs and the "Dump completed" line checked).
+  - wp-config from export/secrets-golf.txt. Admin password re-synced.
+  - Theme, mu-plugins and drop-ins from the repo working tree. Then reviews-off, kind-terms, remove-sample-content, `health/island-towns/apply.php` and nearby-towns for the 20 island posts.
+  - The rebuild script `scripts/rebuild-golf-site.sh` was not used, because it reads WordPress and plugins from the carp site (WP_SOURCE_DIR / LM_ZIP) and rewrites the secrets file.
+  - Not restored: the QA clone on 8082 (database golf_qa is gone). The GeoDirectory licence key is not stored in the database (enter it on the live site at launch).

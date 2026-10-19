@@ -177,7 +177,8 @@ foreach ( $lines as $i => $line ) {
 		}
 	}
 	$parts = array_map( 'trim', explode( ',', (string) $v['street'] ) );
-	while ( count( $parts ) > 1 && ( isset( $drop[ strtolower( end( $parts ) ) ] ) || '' === end( $parts ) ) ) {
+	// 0.3.31: a street that is only the town ("Isle of Jura" with the town Isle of Jura) is dropped too.
+	while ( $parts && ( isset( $drop[ strtolower( end( $parts ) ) ] ) || '' === end( $parts ) ) ) {
 		array_pop( $parts );
 	}
 	$v['street'] = implode( ', ', $parts );

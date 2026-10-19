@@ -74,7 +74,7 @@ function dirs_venue_summary( $r ) {
 	$pk   = dirs_primary_kind( $r );
 	$kx   = '' !== $pk ? (array) dirs_kind( $pk ) : array();
 	$town = dirs_row_town( $r );
-	$near = '' !== $town ? ' near ' . $town : '';
+	$near = '' !== $town ? ( function_exists( 'dirs_is_island_town' ) && dirs_is_island_town( $town ) ? ' on the ' : ' near ' ) . $town : ''; // 0.3.31: "on the Isle of Arran"
 	$own  = dirs_owner_word( $r );
 	$out  = array();
 
