@@ -94,7 +94,8 @@ for n in range(lo, hi + 1):
         # records for those ids no longer apply (the official site has now been read).
         ids = {r['listing_id'] for r in L}
         rows = [r for r in rows if r['listing_id'] not in ids]
-        for i in ids | {r['master_id'] for r in L}:
+        # 0.3.12: also the club_id (group id): an earlier outcome-only record can be keyed by the venue group
+        for i in ids | {r['master_id'] for r in L} | {r['club_id'] for r in L if r.get('club_id')}:
             outcome.pop(i, None)
     rows += L
     for f in glob.glob(f'{b}/records/*.json'):
