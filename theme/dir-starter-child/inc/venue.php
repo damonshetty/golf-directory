@@ -60,6 +60,10 @@ function dirs_venue_source( $r ) {
 	$st = (string) ( $r['source_type'] ?? '' );
 	return 0 === strpos( $st, 'official' ) ? 'official website' : '';
 }
+/** 0.3.30 (Damon, 19 Oct 2026): Facebook-only venues store their Facebook page in the website field; label it as such. */
+function dirs_is_facebook_url( $url ) {
+	return (bool) preg_match( '#^https?://([a-z0-9-]+\.)?(facebook\.com|fb\.com|fb\.me)(/|$)#i', trim( (string) $url ) );
+}
 function dirs_domain( $url ) {
 	$h = wp_parse_url( (string) $url, PHP_URL_HOST );
 	return $h ? preg_replace( '/^www\./', '', strtolower( $h ) ) : '';
@@ -631,7 +635,7 @@ function dirs_render_venue() {
 	$dir  = dirs_directions_url( $r );
 	$acts = '';
 	if ( $web ) {
-		$acts .= '<a class="ds-btn green" href="' . esc_url( $web ) . '" rel="noopener" target="_blank">' . dirs_icon( 'globe' ) . 'Official website<span class="ds-sr"> (opens in a new tab)</span></a>';
+		$acts .= '<a class="ds-btn green" href="' . esc_url( $web ) . '" rel="noopener" target="_blank">' . dirs_icon( 'globe' ) . ( dirs_is_facebook_url( $web ) ? 'Facebook page' : 'Official website' ) . '<span class="ds-sr"> (opens in a new tab)</span></a>';
 	}
 	if ( $tel ) {
 		$acts .= '<a class="ds-btn' . ( $cfull ? ' off' : '' ) . '" href="' . esc_attr( $tel ) . '">' . dirs_icon( 'phone' ) . 'Call ' . esc_html( dirs_phone_display( dirs_v( $r, 'phone' ) ) ) . '</a>';

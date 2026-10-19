@@ -102,7 +102,17 @@ function dirs_venue_summary( $r ) {
 	} else {
 		$first = dirs_ucfirst( (string) ( $kx['one'] ?? $kx['chip'] ?? '' ) ) . $near;
 	}
+	// 0.3.30 (Damon, 19 Oct 2026): Facebook-only basic listing: "Crazy golf course in Bught Park, Inverness." + Facebook pointer.
+	$fbonly = dirs_is_facebook_url( dirs_v( $r, 'website' ) );
+	if ( $fbonly ) {
+		$noun  = 'crazy' === $pk ? 'crazy golf course' : (string) ( $kx['one'] ?? $kx['chip'] ?? 'venue' );
+		$place = trim( (string) strtok( (string) ( $r['street'] ?? '' ), ',' ) );
+		$first = dirs_ucfirst( $noun ) . ( '' !== $place ? ' in ' . $place . ( '' !== $town && false === stripos( $place, $town ) ? ', ' . $town : '' ) : $near );
+	}
 	$out[] = $first . '.';
+	if ( $fbonly ) {
+		$out[] = 'See their Facebook page for opening times and prices.';
+	}
 	$also = array_diff( dirs_row_kinds( $r ), array( $pk ) );
 	if ( $also ) {
 		$out[] = 'Also on site: ' . dirs_and_list( array_map( function ( $k ) { return strtolower( (string) dirs_kind( $k )['chip'] ); }, $also ) ) . '.';
@@ -167,6 +177,8 @@ function dirs_venue_checked_parts( $r ) {
 	if ( 'official_pdf' === $st ) {
 		$url  = $src ? $src : $web;
 		$name = 'the ' . $own . '’s own price list';
+	} elseif ( 'news_open_data' === $st ) {   // 0.3.30: Facebook-only basic listing (location from news + open data)
+		return array( 'ymd' => $ymd, 'date' => $date, 'pre' => 'Location checked on ', 'name' => 'news reports and open data' . ( $src ? ' (' . dirs_domain( $src ) . ')' : '' ), 'url' => $src );
 	} elseif ( 'official_body' === $st ) {
 		$url  = $src ? $src : $web;
 		$name = 'the operator’s official website';

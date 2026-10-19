@@ -532,3 +532,17 @@ seo.php, sitemap.php, directory-config.php.
   exactly as before (written for the empty TEST-fixture site). Version 0.3.29 (style.css + DIRS_VER, repo and deployed).
 - **Data (same push):** `scripts/data/import-snapshot.py` CORRECTIONS batches also clear outcome-only records keyed by the
   venue group (club_id); found with Ramside Hall (batch-42).
+
+## 0.3.30 (19 Oct 2026): Facebook-only venues get a basic listing (Damon's rule; local only, still noindex)
+
+- **Rule (Damon, 19 Oct 2026).** A venue whose only online presence is a Facebook page gets a BASIC listing:
+  - Name, venue type and location (from news or open data; OS pin at the entrance or car park).
+  - The Facebook page URL goes in the website field.
+  - Nothing is copied from Facebook (no prices, hours, photos or contacts). Facebook is never scraped or fetched; the page URL comes from a web search result, which is logged as the source.
+- **Theme:**
+  - `dirs_is_facebook_url()` (inc/venue.php). When the website is a Facebook URL, the action button reads "Facebook page" instead of "Official website".
+  - `dirs_venue_summary()` (inc/ai-search.php): for a Facebook website the intro is "<type> in <street first part>, <town>." followed by "See their Facebook page for opening times and prices." Crazy golf reads "Crazy golf course in ...".
+  - `dirs_venue_checked_parts()`: new `source_type` `news_open_data` gives "Location checked on <date> on news reports and open data (<domain>)", linking the news source.
+  - All of this is scoped to Facebook URLs and the new source type, so other listings are unchanged.
+- **First listing:** Inverness Crazy Golf (batch 51), kind crazy only (category crazy-mini-adventure-golf, venue type "crazy / mini golf"). It is not in golf course, driving range or links filters.
+- Version 0.3.30 (style.css + DIRS_VER, repo and deployed).
