@@ -1657,7 +1657,17 @@ function dirs_sp_apply_intent( $wp ) {
 				break;
 			}
 		}
-		$nr = ( ! $in && '' !== $sn && dirs_near_lookup( $sn )['places'] ) ? dirs_near_resolve( $sq ) : null;
+		$nr = ( '' !== $sn && dirs_near_lookup( $sn )['places'] ) ? dirs_near_resolve( $sq ) : null;
+		// 0.3.29: the words are in a listing name ("Hythe Golf Club"), but the name alone is two or more towns of exactly
+		// that name (Hythe, Kent and Hythe, Hampshire) and the intent parser would just take the one with listings: still
+		// the choice cards, as for a name with no listing. Otherwise a listing-name match keeps the name search (as before).
+		if ( $in && $nr ) {
+			$exact = 'ambig' === $nr['type'] ? count( array_filter( $nr['opts'], function ( $o ) use ( $sn ) { return dirs_near_norm( (string) $o[0] ) === $sn; } ) ) : 0;
+			$xin   = $exact >= 2 ? dirs_sp_intent( $sq ) : null;
+			if ( ! ( $xin && ! empty( $xin['place'] ) && 'town' === ( $xin['place']['type'] ?? '' ) && dirs_near_norm( (string) $xin['place']['label'] ) === $sn && '' === trim( (string) $xin['kw'] ) && empty( $xin['f'] ) ) ) {
+				$nr = null;
+			}
+		}
 		// 0.3.10: a real place our table lacks ("Broughty Ferry", "Great Malvern", "Blaydon"): postcodes.io's exact place
 		// name (cached, as the location box does), only when the intent parser cannot place the whole name itself.
 		if ( ! $in && '' !== $sn && ! $nr && ! dirs_near_lookup( $sn )['areas'] && strlen( $sn ) >= 4 && function_exists( 'dirs_geocode' ) ) {

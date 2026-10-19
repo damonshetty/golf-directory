@@ -515,3 +515,20 @@ seo.php, sitemap.php, directory-config.php.
   `cymru` (alias 301) still 301 even when forced into the list, unknown slug still 404, live listing 200. Screenshots
   `/workspace/golf/screens/error-pages-1018/` (390 / 1440). Backup first: `/workspace/golf/backups/golf_dir-before-error-pages-20261018-183140.sql.gz`.
 - Launch: host-level 500/502/503 pages may also need setting in the host panel (see the launch checklist).
+
+## 0.3.29 (19 Oct 2026): same-named towns keep their choice cards when a listing carries the name (local only, still noindex)
+- **Bug:** after Hythe Golf Club (Kent) was listed (batch-43), "Hythe" in the search box went straight to "Golf near Hythe"
+  (Kent) instead of "Which Hythe?" (Kent / Hampshire). Cause: `inc/search-plus.php` skipped the place check whenever the
+  words appear in a listing name, and the intent parser then took the one Hythe with listings.
+- **Fix:** the listing-name exception no longer applies when the typed name alone is 2+ towns of exactly that name and the
+  intent parser would only pick one of them as a town (no keyword, no filter word): choice cards, as for a name with no
+  listing. Full names ("Hythe Golf Club"), hinted names ("Hythe Kent", "Ashford Kent") and Bangor / Newport / Wrexham /
+  Whitchurch (other code paths) are unchanged.
+- **Also affected (now choice cards, all real two-town names):** Richmond, Royston, Stanley, Morley, Cheadle, Ashford,
+  Gillingham, Kingswood, St Ives (town sweep: ok -> ambig).
+- **Tests:** `run-all-search.sh` + `compare-runs.py` vs the run before the fix: 3,237 rows identical, 12 changed, no pass ->
+  fail. towns-0310 24/24 (Hythe fixed), near-034 Richmond FAIL -> PASS, preview 29/29, top100 10/10, golf 19/19,
+  haydock 15/15; the fixture-era sets (golf-full, golf-012, carp-parity, kinds, near, guides...) and carp-1016 Bangor fail
+  exactly as before (written for the empty TEST-fixture site). Version 0.3.29 (style.css + DIRS_VER, repo and deployed).
+- **Data (same push):** `scripts/data/import-snapshot.py` CORRECTIONS batches also clear outcome-only records keyed by the
+  venue group (club_id); found with Ramside Hall (batch-42).
