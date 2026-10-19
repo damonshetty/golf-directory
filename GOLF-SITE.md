@@ -15,7 +15,7 @@ nothing pushed. Everything Carp (port 80, `fishing_dir`, `/var/www/html`) is nev
 
 ## Rebuild / backup
 - Back up: `bash scripts/db/backup.sh --files`
-- Rebuild everything from the newest export (after a box wipe): `bash scripts/rebuild-golf-site.sh --yes`
+- Rebuild everything from the newest export (after a box wipe): `bash scripts/rebuild-golf-site.sh --yes` (see "Rebuild after a box reset"; `--dry-run` first)
 - Theme edits: `bash scripts/setup/install-local-site.sh --theme-only`
 - Search tests (need listings; the full sets need the TEST courses):
   `sudo -u www-data wp --path=/var/www/golf eval-file scripts/qa/search-test-courses.php` (23 fake "(TEST)" courses, 2 of them closed, in all
@@ -27,6 +27,52 @@ nothing pushed. Everything Carp (port 80, `fishing_dir`, `/var/www/html`) is nev
   `search-tests-kinds-030.csv` (run the six older sets BEFORE adding the venues: their counts assume courses only).
 - Reviews/comments off (re-apply any time): `sudo -u www-data wp --path=/var/www/golf eval-file scripts/setup/reviews-off.php`
 - Kind category renames / WordPress sample removal (idempotent): `... eval-file scripts/setup/kind-terms.php`, `... eval-file scripts/setup/remove-sample-content.php`
+
+## Rebuild after a box reset (golf-only sources, 19 Oct 2026)
+Nothing is copied from the carp site (/var/www/html, /workspace/launch, carp databases). Sources: WordPress core from
+wordpress.org (`WP_VERSION=7.1.3`, `WP_LOCALE=en_GB` in scripts/dirs.golf.env) and the golf-owned plugin bundle
+`/workspace/golf/export/golf-plugins-YYYYMMDD.tar.gz`. The bundle holds plugins/ (GeoDirectory 2.8.189, Location
+Manager 2.3.39, BlockStrap blocks 0.1.60), mu-plugins/, themes/blockstrap (0.1.14) and GOLF-PLUGINS-MANIFEST.txt; it is
+outside the repo and never committed. Make a new bundle after any plugin update:
+`sudo tar -czf /workspace/golf/export/golf-plugins-$(date +%Y%m%d).tar.gz -C /var/www/golf/wp-content plugins mu-plugins themes/blockstrap`
+(add a manifest from `wp plugin list`). The installer refuses WP_SOURCE_DIR / LM_ZIP / PLUGIN_BUNDLE under carp paths.
+
+**Check first (changes nothing):** `bash scripts/rebuild-golf-site.sh --dry-run`. It shows the dump, checks that it ends with
+"Dump completed", and lists the uploads tar, the bundle and its manifest, the wordpress.org URL (HTTP 200) and whether the
+secrets file is reused.
+
+**Scripted rebuild:** `cp scripts/dirs.golf.env scripts/dirs.env` (if it is missing), then
+`bash scripts/rebuild-golf-site.sh /workspace/golf/backups/<dump>.sql.gz --yes`. This runs install-local-site.sh (core
+from wordpress.org with checksums, plugins from the bundle, existing secrets reused, `Listen 80` commented out, vhost on
+8081), restores the dump and the uploads, syncs the admin password, theme, reviews-off, kind-terms and sample removal.
+
+**Manual steps used on 19 Oct 2026** (the same order; use them if the script fails part-way):
+1. Packages: `sudo apt-get install apache2 libapache2-mod-php8.4 php8.4-zip` (plus mariadb-server and PHP extensions if
+   missing). `/usr/sbin/policy-rc.d` (exit 101) stops apt from starting Apache on port 80. Comment out `Listen 80` in
+   /etc/apache2/ports.conf, `sudo a2dissite 000-default`, `sudo a2enmod rewrite`.
+2. WP-CLI: official phar from github.com/wp-cli/builds into /usr/local/bin/wp. Always run it as
+   `sudo -u www-data HOME=/tmp wp --path=/var/www/golf` (without HOME=/tmp it fails on a fresh box).
+3. Core: `wp core download --version=7.1.3 --locale=en_GB` into /var/www/golf (check md5/checksums). Delete the default
+   plugins and themes.
+4. Plugins: extract the bundle into /var/www/golf/wp-content (`plugins mu-plugins themes/blockstrap`). On 19 Oct they came
+   from export/golf-files-20261009-034141.tar.gz, before the bundle existed.
+5. Database: check the dump is complete (core CREATE TABLEs, last line "Dump completed"; never a partial dump starting with
+   DROP TABLE). Create golf_dir and user golf_dir with the password from export/secrets-golf.txt (never print it), then
+   restore. 19 Oct: backups/golf_dir-20261019-051542-pre-island-towns.sql.gz.
+6. wp-config: `wp config create` with the secrets plus WP_DEBUG true, WP_DEBUG_LOG true, WP_DEBUG_DISPLAY false,
+   DISALLOW_FILE_EDIT, WP_ENVIRONMENT_TYPE local; chmod 640. .htaccess: the standard WordPress block.
+7. Apache: /etc/apache2/sites-available/dirs-golf.conf (`Listen 8081`, DocumentRoot /var/www/golf, AllowOverride All),
+   `sudo a2ensite dirs-golf`, `sudo apache2ctl start` ("service" is blocked by policy-rc.d). Check: `ss -ltn` shows only
+   *:8081 for golf, never :80. `sudo mkdir -p /var/www/dirs-mail` (owned by www-data).
+8. Theme: `DIRS_ENV=scripts/dirs.golf.env bash scripts/setup/install-local-site.sh --theme-only` (theme, mu-plugins, drop-ins
+   from the repo working tree). Admin password synced to the secrets file. Run reviews-off, kind-terms and
+   remove-sample-content. Check blog_public 0 and the noindex meta.
+9. Re-apply any data change made after the dump (19 Oct: health/island-towns/apply.php plus nearby-towns for its 20 posts).
+10. Verify: counts per nation (2,290: England 1,643, Scotland 432, Wales 136, NI 79), the full QA
+    (`bash scripts/qa/run-all-search.sh /workspace/golf/qa-runs/<name>`, then compare-runs.py against the last good run: 0
+    `old PASS -> new FAIL`), closure-test, landmass-check, counts-check, xss-check. Take a backup afterwards.
+11. Not restored automatically: the GeoDirectory licence key (not stored in the DB; re-enter it) and the QA clone on 8082
+    (database golf_qa).
 
 ## Process rules (0.3.25, Carp lessons, 16 Oct 2026)
 
@@ -571,5 +617,5 @@ seo.php, sitemap.php, directory-config.php.
   - DB golf_dir restored from backups/golf_dir-20261019-051542-pre-island-towns.sql.gz (full dump, core CREATE TABLEs and the "Dump completed" line checked).
   - wp-config from export/secrets-golf.txt. Admin password re-synced.
   - Theme, mu-plugins and drop-ins from the repo working tree. Then reviews-off, kind-terms, remove-sample-content, `health/island-towns/apply.php` and nearby-towns for the 20 island posts.
-  - `scripts/setup/install-local-site.sh` was not used for the full rebuild (only `--theme-only`), because it reads WordPress and plugins from the carp site (WP_SOURCE_DIR / LM_ZIP) and rewrites the secrets file.
+  - `scripts/setup/install-local-site.sh` was not used for the full rebuild (only `--theme-only`): at that point it read WordPress and plugins from the carp site (WP_SOURCE_DIR / LM_ZIP) and replaced the secrets file. Fixed afterwards, see "Rebuild after a box reset".
   - Not restored: the QA clone on 8082 (database golf_qa is gone). The GeoDirectory licence key is not stored in the database (enter it on the live site at launch).

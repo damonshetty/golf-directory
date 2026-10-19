@@ -63,7 +63,8 @@ directory-starter/
    owner's yes.
 2. `cp scripts/dirs.env.example scripts/dirs.env` and edit: `SITE_SLUG`, `SITE_TITLE`, `PORT` (one port per site, e.g.
    8081), `WP_PATH` (e.g. `/var/www/golfdir`, never `/var/www/html` – the installer refuses it), `DB_NAME`, `DB_USER`,
-   `LM_ZIP` (Location Manager zip) or `WP_SOURCE_DIR` (copy core + plugins from an existing local site, read-only),
+   `WP_VERSION`/`WP_LOCALE` (core from wordpress.org) plus `PLUGIN_BUNDLE` (a site-owned tar of plugins/, mu-plugins/,
+   themes/blockstrap), or `LM_ZIP` / `WP_SOURCE_DIR` (never another site's folder: the installer refuses /var/www/html),
    `DEFAULT_*` location. Leave the passwords empty: they are generated and saved to `$BACKUP_DIR/secrets-<slug>.txt`
    (mode 600, never printed, never committed).
 3. Edit `theme/dir-starter-child/directory-config.php` (site, nouns, copy, fields, types, prices, filters, status,

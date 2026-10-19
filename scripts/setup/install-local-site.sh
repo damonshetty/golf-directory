@@ -6,14 +6,19 @@
 #   bash scripts/setup/install-local-site.sh            # fresh install (refuses to overwrite an existing WP_PATH/DB)
 #   bash scripts/setup/install-local-site.sh --force    # wipe WP_PATH and DB_NAME first (only ever this site's own)
 #   bash scripts/setup/install-local-site.sh --theme-only   # just re-sync theme + mu-plugins and flush caches
+#   bash scripts/setup/install-local-site.sh --dry-run      # print and check the sources and paths; changes nothing
+#
+# Sources (in order): PLUGIN_BUNDLE (a site-owned tar of plugins/ + mu-plugins/ + themes/blockstrap; empty = newest
+# $BACKUP_DIR/$SITE_SLUG-plugins-*.tar.gz) and WordPress core from wordpress.org at WP_VERSION/WP_LOCALE; or the older
+# WP_SOURCE_DIR / LM_ZIP. Paths in another site's folders (/var/www/html, /workspace/launch) are refused.
 #
 # Needs: Apache 2.4 + PHP 8.x (mysqli, gd, curl, mbstring, xml, zip, intl), MariaDB, WP-CLI, rsync, sudo.
 # INSTALL_PACKAGES=1 installs them with apt (Debian/Ubuntu).
 # Never prints passwords. The DB password and admin password are generated when empty and saved (mode 600) to
 # $BACKUP_DIR/secrets-$SITE_SLUG.txt, which is outside the repo and git-ignored.
 . "$(dirname "$0")/../lib.sh"
-FORCE=0; THEME_ONLY=0
-for a in "$@"; do case "$a" in --force) FORCE=1;; --theme-only) THEME_ONLY=1;; *) echo "Unknown option $a" >&2; exit 2;; esac; done
+FORCE=0; THEME_ONLY=0; DRY=0
+for a in "$@"; do case "$a" in --force) FORCE=1;; --theme-only) THEME_ONLY=1;; --dry-run) DRY=1;; *) echo "Unknown option $a" >&2; exit 2;; esac; done
 THEME_SLUG=${THEME_SLUG:-dir-starter-child}
 PORT=${PORT:-80}
 
@@ -32,6 +37,37 @@ sync_theme() {
 flush() { wpt eval 'if ( function_exists( "dirs_flush_cache" ) ) { dirs_flush_cache(); } wp_cache_flush();' >/dev/null 2>&1 || true; }
 
 if [ "$THEME_ONLY" = 1 ]; then sync_theme; flush; log "Done (theme only)."; exit 0; fi
+
+# 0. sources: site-owned only (19 Oct 2026). Never read from another site's folders.
+WP_LOCALE=${WP_LOCALE:-en_GB}
+if [ -z "${PLUGIN_BUNDLE:-}" ] && [ -z "${WP_SOURCE_DIR:-}" ]; then
+  PLUGIN_BUNDLE=$(ls -1t "$BACKUP_DIR/$SITE_SLUG"-plugins-*.tar.gz 2>/dev/null | head -1 || true)
+fi
+for v in PLUGIN_BUNDLE WP_SOURCE_DIR LM_ZIP; do
+  case "${!v:-}" in /var/www/html|/var/www/html/*|/workspace/launch*|/workspace/repo-staging*)
+    echo "Refusing $v=${!v}: that is another site's folder. Use a $SITE_SLUG-owned bundle (PLUGIN_BUNDLE)." >&2; exit 1;; esac
+done
+if [ -n "${PLUGIN_BUNDLE:-}" ]; then
+  [ -f "$PLUGIN_BUNDLE" ] || { echo "PLUGIN_BUNDLE not found: $PLUGIN_BUNDLE" >&2; exit 1; }
+  for d in plugins/geodirectory plugins/blockstrap-page-builder-blocks themes/blockstrap; do
+    tar -tzf "$PLUGIN_BUNDLE" "$d/" >/dev/null 2>&1 || { echo "PLUGIN_BUNDLE has no $d/" >&2; exit 1; }
+  done
+fi
+if [ "$DRY" = 1 ]; then
+  log "Dry run (nothing changed)"
+  printf '  %-14s %s\n' site "$SITE_URL ($WP_PATH, database $DB_NAME, port $PORT)" \
+    core "${WP_SOURCE_DIR:-wordpress.org ${WP_VERSION:-latest} $WP_LOCALE}" bundle "${PLUGIN_BUNDLE:-(none)}" \
+    LM_ZIP "${LM_ZIP:-(none)}" secrets "$BACKUP_DIR/secrets-$SITE_SLUG.txt ($([ -f "$BACKUP_DIR/secrets-$SITE_SLUG.txt" ] && echo exists, reused || echo new))"
+  [ -n "${PLUGIN_BUNDLE:-}" ] && tar -xzOf "$PLUGIN_BUNDLE" GOLF-PLUGINS-MANIFEST.txt 2>/dev/null | sed 's/^/    /' || true
+  if [ -n "${WP_VERSION:-}" ]; then
+    if [ "$WP_LOCALE" = en_US ]; then U="https://wordpress.org/wordpress-$WP_VERSION.tar.gz"
+    else L=$(echo "$WP_LOCALE" | tr 'A-Z_' 'a-z-'); U="https://$L.wordpress.org/wordpress-$WP_VERSION-$WP_LOCALE.tar.gz"; fi
+    printf '  core download  %s: HTTP %s\n' "$U" "$(curl -s -o /dev/null -I -w '%{http_code}' "$U" || true)"
+  fi
+  case "$WP_PATH" in /var/www/html|/var/www/html/|/|/var/www|/workspace*) echo "  WP_PATH would be refused" ;; *) echo "  WP_PATH ok";; esac
+  [ -e "$WP_PATH" ] && echo "  $WP_PATH exists: a real run needs --force (wipes THIS site)"
+  exit 0
+fi
 
 # 1. packages
 if [ "${INSTALL_PACKAGES:-0}" = 1 ]; then
@@ -58,6 +94,11 @@ fi
 mkdir -p "$BACKUP_DIR"; chmod 700 "$BACKUP_DIR"
 SECRETS="$BACKUP_DIR/secrets-$SITE_SLUG.txt"
 gen() { openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 24; }
+# reuse the existing secrets file (a rebuild keeps the same passwords instead of replacing them)
+if [ -f "$SECRETS" ]; then
+  [ -n "${DB_PASS:-}" ] || DB_PASS=$(grep '^DB_PASS=' "$SECRETS" | cut -d= -f2- || true)
+  [ -n "${ADMIN_PASS:-}" ] || ADMIN_PASS=$(grep '^ADMIN_PASS=' "$SECRETS" | cut -d= -f2- || true)
+fi
 [ -n "${DB_PASS:-}" ] || DB_PASS=$(gen)
 [ -n "${ADMIN_PASS:-}" ] || ADMIN_PASS=$(gen)
 ( umask 077; printf 'DB_NAME=%s\nDB_USER=%s\nDB_PASS=%s\nADMIN_USER=%s\nADMIN_PASS=%s\n' "$DB_NAME" "$DB_USER" "$DB_PASS" "$ADMIN_USER" "$ADMIN_PASS" > "$SECRETS" )
@@ -82,8 +123,16 @@ if [ -n "${WP_SOURCE_DIR:-}" ]; then
   sudo rsync -a "$WP_SOURCE_DIR/wp-content/themes/blockstrap" "$WP_PATH/wp-content/themes/"
   sudo chown -R www-data:www-data "$WP_PATH"
 else
-  log "Downloading WordPress"
-  wpt core download --locale=en_GB >/dev/null
+  log "Downloading WordPress ${WP_VERSION:-latest} ($WP_LOCALE) from wordpress.org"
+  wpt core download --locale="$WP_LOCALE" ${WP_VERSION:+--version="$WP_VERSION"} >/dev/null
+  wpt core verify-checksums --version="${WP_VERSION:-$(wpt core version)}" --locale="$WP_LOCALE" >/dev/null && log "Core checksums OK"
+  wpt plugin delete akismet hello >/dev/null 2>&1 || true
+fi
+if [ -n "${PLUGIN_BUNDLE:-}" ]; then
+  log "Plugins, mu-plugins and the BlockStrap theme from $PLUGIN_BUNDLE"
+  sudo mkdir -p "$WP_PATH/wp-content/plugins" "$WP_PATH/wp-content/themes" "$WP_PATH/wp-content/mu-plugins" "$WP_PATH/wp-content/uploads"
+  sudo tar -C "$WP_PATH/wp-content" -xzf "$PLUGIN_BUNDLE" plugins mu-plugins themes/blockstrap
+  sudo chown -R www-data:www-data "$WP_PATH/wp-content"
 fi
 wpt config create --dbname="$DB_NAME" --dbuser="$DB_USER" --dbpass="$DB_PASS" --dbhost=localhost --skip-check --quiet \
   --extra-php <<'PHP'
@@ -99,7 +148,7 @@ wpt core install --url="$SITE_URL" --title="$SITE_TITLE" --admin_user="$ADMIN_US
 unset DB_PASS ADMIN_PASS
 
 # 6. plugins + theme
-if [ -z "${WP_SOURCE_DIR:-}" ]; then
+if [ -z "${WP_SOURCE_DIR:-}" ] && [ -z "${PLUGIN_BUNDLE:-}" ]; then
   wpt plugin install geodirectory blockstrap-page-builder-blocks --quiet
   wpt theme install blockstrap --quiet
 fi
@@ -157,13 +206,18 @@ wpt rewrite flush --quiet || true
 
 # 9. Apache: own port + vhost (port 80 uses the default site's config; only add a vhost for other ports)
 if [ "$PORT" != 80 ]; then
+  if [ "${DISABLE_PORT_80:-0}" = 1 ]; then
+    sudo sed -i -E 's/^Listen 80$/# Listen 80 (never bind port 80; this site listens on its own port)/' /etc/apache2/ports.conf
+    sudo a2dissite 000-default >/dev/null 2>&1 || true
+  fi
   CONF=/etc/apache2/sites-available/dirs-$SITE_SLUG.conf
   log "Apache vhost on port $PORT ($CONF)"
   printf 'Listen %s\n<VirtualHost *:%s>\n\tDocumentRoot %s\n\t<Directory %s>\n\t\tAllowOverride All\n\t\tRequire all granted\n\t</Directory>\n\tErrorLog ${APACHE_LOG_DIR}/dirs-%s-error.log\n\tCustomLog ${APACHE_LOG_DIR}/dirs-%s-access.log combined\n</VirtualHost>\n' \
     "$PORT" "$PORT" "$WP_PATH" "$WP_PATH" "$SITE_SLUG" "$SITE_SLUG" | sudo tee "$CONF" >/dev/null
   sudo a2enmod rewrite >/dev/null; sudo a2ensite "dirs-$SITE_SLUG" >/dev/null
   sudo apache2ctl configtest 2>&1 | grep -v 'Syntax OK' || true
-  sudo service apache2 reload >/dev/null 2>&1 || sudo service apache2 restart
+  # policy-rc.d can block "service" on this box: fall back to apache2ctl
+  sudo service apache2 reload >/dev/null 2>&1 || sudo apache2ctl graceful >/dev/null 2>&1 || sudo apache2ctl start
 fi
 sudo mkdir -p /var/www/dirs-mail && sudo chown www-data:www-data /var/www/dirs-mail
 flush
