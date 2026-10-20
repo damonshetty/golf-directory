@@ -529,6 +529,9 @@ function dirs_onsite_yes( $r ) {
 		$yes[] = $it[0];
 	}
 	foreach ( (array) dirs_cfg( 'venue.onsite', array() ) as $f => $lab ) {
+		if ( 'accommodation' === $f && '' !== trim( (string) ( $r['stays'] ?? '' ) ) ) {
+			continue; // 0.3.32: the stays tags say it more precisely
+		}
 		$v = strtolower( trim( (string) ( $r[ $f ] ?? '' ) ) );
 		if ( 'yes' === $v ) {
 			$yes[] = $lab;
@@ -546,6 +549,9 @@ function dirs_onsite_html( $r, &$gaps = null ) {
 		$li .= '<li class="ds-f y">' . dirs_icon( 'check' ) . '<span><b>' . esc_html( $it[0] ) . '</b>' . ( '' !== $it[1] ? '<small>' . esc_html( $it[1] ) . '</small>' : '' ) . '</span></li>';
 	}
 	foreach ( (array) dirs_cfg( 'venue.onsite', array() ) as $f => $lab ) {
+		if ( 'accommodation' === $f && '' !== trim( (string) ( $r['stays'] ?? '' ) ) ) {
+			continue; // 0.3.32: the stays tags say it more precisely
+		}
 		$v = strtolower( trim( (string) ( $r[ $f ] ?? '' ) ) );
 		if ( 'yes' === $v ) {
 			$li .= '<li class="ds-f y">' . dirs_icon( 'check' ) . '<span><b>' . esc_html( $lab ) . '</b></span></li>';

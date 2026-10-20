@@ -733,10 +733,18 @@ function dirs_render_listings() {
 			$on  = (array) ( $cur ?? array() );
 			$nf += count( $on );
 			$cb  = '';
+			$cnts = ! empty( $d['counts'] ) ? dirs_option_counts( $k, $c['ids'] ) : null; // 0.3.32
 			foreach ( dirs_filter_options( $k ) as $ok => $ol ) {
-				$cb .= sprintf( '<label class="ds-cb"><input type="checkbox" name="%s[]" value="%s"%s> %s</label>', esc_attr( $k ), esc_attr( $ok ), checked( in_array( (string) $ok, $on, true ), true, false ), esc_html( $ol ) );
+				$ticked = in_array( (string) $ok, $on, true );
+				if ( ! $ticked && ( in_array( (string) $ok, (array) ( $d['hide_options'] ?? array() ), true ) || ( null !== $cnts && empty( $cnts[ $ok ] ) ) ) ) {
+					continue; // URL-only option, or nothing in this list has it
+				}
+				$cb .= sprintf( '<label class="ds-cb"><input type="checkbox" name="%s[]" value="%s"%s> %s%s</label>', esc_attr( $k ), esc_attr( $ok ), checked( $ticked, true, false ), esc_html( $ol ), null !== $cnts ? ' <span class="ds-cnt">(' . esc_html( number_format_i18n( (int) ( $cnts[ $ok ] ?? 0 ) ) ) . ')</span>' : '' );
 			}
-			$parts['checks'] .= '<details class="ds-dd ds-facd' . ( $on ? ' on' : '' ) . '"><summary>' . esc_html( $d['label'] ?? $k ) . ( $on ? ' (' . count( $on ) . ')' : '' ) . '</summary><div class="ds-facl"><p class="ds-note">Tick one or more. Only ' . esc_html( dirs_n( 'many' ) ) . ' where it is recorded.</p>' . $cb . '<button type="submit" class="ds-apply-s">Apply</button></div></details>';
+			if ( '' === $cb ) {
+				continue;
+			}
+			$parts['checks'] .= '<details class="ds-dd ds-facd' . ( $on ? ' on' : '' ) . '"><summary>' . esc_html( $d['label'] ?? $k ) . ( $on ? ' (' . count( $on ) . ')' : '' ) . '</summary><div class="ds-facl"><p class="ds-note">' . esc_html( (string) ( $d['note'] ?? 'Tick one or more. Only ' . dirs_n( 'many' ) . ' where it is recorded.' ) ) . '</p>' . $cb . '<button type="submit" class="ds-apply-s">Apply</button></div></details>';
 		} elseif ( 'select' === $ui ) {
 			$nf += null !== $cur ? 1 : 0;
 			$parts['select'] .= dirs_select( $k, (string) ( $d['label'] ?? $k ), dirs_filter_options( $k ), (string) ( $cur ?? '' ), (string) ( $d['any'] ?? 'Any' ) );
@@ -837,6 +845,7 @@ function dirs_render_listings() {
 		<p class="ds-msg" role="status" aria-live="polite" hidden></p>
 		<?php endif; ?>
 		<?php echo dirs_quick_chips( $c ); // escaped inside // phpcs:ignore ?>
+		<?php echo dirs_stay_chips( $c ); // 0.3.32, escaped inside // phpcs:ignore ?>
 		<?php echo dirs_sp_intent_note( $c, $keep ); // escaped inside // phpcs:ignore ?>
 		<?php echo $form; // phpcs:ignore ?>
 		<?php echo dirs_active_chips( $c ); // escaped inside // phpcs:ignore ?>
@@ -874,4 +883,61 @@ function dirs_render_listings() {
 </div>
 	<?php
 	return ob_get_clean();
+}
+
+/**
+ * 0.3.32: how many listings in $ids have each option of a 'checks' filter whose options map to a multiselect column
+ * (index 3: array( column, values )). Same FIND_IN_SET test as dirs_filter_sql(), so a count always matches the list.
+ */
+function dirs_option_counts( $k, $ids ) {
+	global $wpdb;
+	$d   = dirs_filter_defs()[ $k ] ?? array();
+	$out = array();
+	$ids = array_filter( array_map( 'intval', (array) $ids ) );
+	if ( ! $ids ) {
+		return $out;
+	}
+	$sel = array();
+	foreach ( (array) ( $d['options'] ?? array() ) as $ok => $o ) {
+		$map = $o[3] ?? null;
+		if ( ! is_array( $map ) || '@kind' === ( $map[0] ?? '' ) || ! dirs_col( (string) $map[0] ) ) {
+			continue;
+		}
+		$or = array();
+		foreach ( (array) $map[1] as $mv ) {
+			$or[] = $wpdb->prepare( "FIND_IN_SET(%s, REPLACE(LOWER(d.{$map[0]}), ' ', '')) > 0", strtolower( (string) $mv ) ); // position, so > 0
+		}
+		$sel[] = 'SUM((' . implode( ' OR ', $or ) . ')) AS `' . sanitize_key( $ok ) . '`';
+	}
+	if ( ! $sel ) {
+		return $out;
+	}
+	$row = $wpdb->get_row( 'SELECT ' . implode( ', ', $sel ) . ' FROM ' . dirs_table() . ' d WHERE d.post_id IN (' . implode( ',', $ids ) . ')', ARRAY_A ); // phpcs:ignore
+	foreach ( (array) $row as $ok => $n ) {
+		$out[ $ok ] = (int) $n;
+	}
+	return $out;
+}
+/** 0.3.32: "Places to stay" chip row with live counts for the current list; chips at 0 are hidden, no row when all are. */
+function dirs_stay_chips( $c ) {
+	$defs = dirs_filter_defs();
+	if ( empty( $defs['stay'] ) || empty( $c['ids'] ) ) {
+		return '';
+	}
+	$ctxk = function_exists( 'dirs_ctx_kinds' ) ? dirs_ctx_kinds() : array();
+	$cur  = (array) ( $c['f']['stay'] ?? array() );
+	if ( $ctxk && ! $cur && ! array_intersect( $ctxk, (array) $defs['stay']['kinds'] ) ) {
+		return '';
+	}
+	$cnt = dirs_option_counts( 'stay', $c['ids'] );
+	$h   = '';
+	foreach ( dirs_filter_options( 'stay' ) as $ok => $ol ) {
+		$on = in_array( (string) $ok, $cur, true );
+		if ( ! $on && empty( $cnt[ $ok ] ) ) {
+			continue;
+		}
+		$url = dirs_listing_url( array( 'stay' => $on ? null : (string) $ok ) );
+		$h  .= '<a class="ds-qchip' . ( $on ? ' on' : '' ) . '" href="' . esc_url( $url ) . '"' . ( $on ? ' aria-current="true"' : '' ) . '><span>' . esc_html( $ol ) . '</span> <span class="ds-cnt">' . esc_html( number_format_i18n( (int) ( $cnt[ $ok ] ?? 0 ) ) ) . '</span>' . ( $on ? '<span class="ds-sr"> (on, select to turn off)</span><span class="x" aria-hidden="true">✓</span>' : '' ) . '</a>';
+	}
+	return '' !== $h ? '<nav class="ds-qchips ds-staychips" aria-label="Places to stay"><span class="ds-qlab">Places to stay</span>' . $h . '</nav>' : '';
 }

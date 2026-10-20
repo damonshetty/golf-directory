@@ -442,6 +442,32 @@
   ]
  },
  {
+  "htmlvar_name": "stays",
+  "frontend_title": "Places to stay",
+  "field_type": "multiselect",
+  "data_type": "VARCHAR",
+  "field_icon": "fas fa-bed",
+  "frontend_desc": "0.3.32: stays ON SITE from the club's own site only. Not nearby or partner hotels, not group-wide copy. Leave empty when unknown.",
+  "sort_order": 31,
+  "option_values": [
+   "hotel : On-site hotel",
+   "lodges : Lodges & cottages",
+   "stayplay : Stay & play",
+   "spa : Spa"
+  ]
+ },
+ {
+  "htmlvar_name": "stays_source",
+  "frontend_title": "Places to stay source (admin)",
+  "field_type": "textarea",
+  "field_icon": "fas fa-link",
+  "frontend_desc": "Official page URL(s) and checked date per stay tag. Never shown as text.",
+  "sort_order": 31,
+  "data_type": "TEXT",
+  "for_admin_use": 1,
+  "show_in": ""
+ },
+ {
   "htmlvar_name": "disabled_access",
   "frontend_title": "Disabled access",
   "field_type": "select",

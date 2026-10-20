@@ -235,7 +235,9 @@ return array(
 				'pro_shop'      => array( 'Pro shop', null, 'pro shop' ),
 				'lessons'       => array( 'Lessons', null, 'lessons' ),
 				'bar_food'      => array( 'Bar / food', null, 'bar and food' ),
-				'accommodation' => array( 'Places to stay', null, 'places to stay' ),
+				// 0.3.32: kept so old ?fac=accommodation links still work ("any place to stay": the old yes field OR any
+				// stays tag). Its tick box is not shown any more; the 'stay' group below replaces it.
+				'accommodation' => array( 'Places to stay', null, 'places to stay', array( 'stays', array( 'hotel', 'lodges', 'stayplay', 'spa' ) ) ),
 				'par3_course'   => array( 'Par 3 / academy course', null, 'a par 3 or academy course' ),
 				// 0.3.2: these two point at the venue kinds (index 3 '@kind'), so "golf courses with footgolf / crazy golf too"
 				// matches every listing tagged into that kind, as well as a 'yes' in the old facility column.
@@ -243,6 +245,22 @@ return array(
 				'adventure_golf'=> array( 'Crazy, mini or adventure golf', null, 'crazy or mini golf', array( '@kind', 'crazy' ) ),
 				'simulators'    => array( 'Golf simulators', null, 'golf simulators' ),
 			),
+			'indexable' => true,
+			'kinds'     => array( 'golf', 'pitch', 'range' ),
+			'hide_options' => array( 'accommodation' ), // 0.3.32: URL-only option (see 'stay')
+		),
+		// 0.3.32 (Carp stays lesson, approved by Damon 21 Oct 2026): places to stay ON SITE, from the club's own site only
+		// (field 'stays'). Never nearby / partner hotels or group-wide copy. Options with no venue in the current list
+		// are hidden ('counts'); the group is hidden when every option is 0.
+		'stay'     => array(
+			'label' => 'Places to stay', 'ui' => 'checks', 'rule' => 'yes', 'counts' => true,
+			'options' => array(
+				'hotel'    => array( 'On-site hotel', null, 'an on-site hotel', array( 'stays', array( 'hotel' ) ) ),
+				'lodges'   => array( 'Lodges & cottages', null, 'lodges or cottages', array( 'stays', array( 'lodges' ) ) ),
+				'stayplay' => array( 'Stay & play', null, 'stay and play', array( 'stays', array( 'stayplay' ) ) ),
+				'spa'      => array( 'Spa', null, 'a spa', array( 'stays', array( 'spa' ) ) ),
+			),
+			'note'      => 'On site only, as the club says. Nearby or partner hotels don’t count.',
 			'indexable' => true,
 			'kinds'     => array( 'golf', 'pitch', 'range' ),
 		),
@@ -335,7 +353,7 @@ return array(
 			'pro_shop'      => 'Pro shop',
 			'lessons'       => 'Lessons',
 			'bar_food'      => 'Bar / food',
-			'accommodation' => 'Places to stay',
+			'accommodation' => 'Places to stay', // 0.3.32: hidden when the 'stays' field has tags (shown there instead)
 			'disabled_access' => 'Disabled access',
 			'par3_course'   => 'Par 3 / academy course',
 			'footgolf'      => 'Footgolf',
@@ -345,6 +363,13 @@ return array(
 		// 0.2.0: merged multiselect fields shown in "On site": field => value => label, or array( label, notes field ).
 		// Hire = buggies / trolleys / clubs in one field; practice = range bays / practice ground / short-game area.
 		'onsite_multi'  => array(
+			// 0.3.32: on-site stays (official site only); the source URL and date live in stays_source (admin).
+			'stays'    => array(
+				'hotel'    => 'On-site hotel',
+				'lodges'   => 'Lodges & cottages',
+				'stayplay' => 'Stay & play',
+				'spa'      => 'Spa',
+			),
 			'hire'     => array(
 				'buggies'            => 'Buggy hire',
 				'buggies_conditions' => array( 'Buggy hire, with conditions', 'hire_notes' ), // medical certificate, permit, member driver
@@ -581,7 +606,14 @@ return array(
 			'cafe'             => array( 'fac', 'bar_food' ),
 			'accommodation'    => array( 'fac', 'accommodation' ),
 			'places to stay'   => array( 'fac', 'accommodation' ),
-			'stay and play'    => array( 'fac', 'accommodation' ),
+			'stay and play'    => array( 'stay', 'stayplay' ), // 0.3.32
+			'stay & play'      => array( 'stay', 'stayplay' ),
+			'golf breaks'      => array( 'stay', 'stayplay' ),
+			'golf hotel'       => array( 'stay', 'hotel' ),
+			'golf hotels'      => array( 'stay', 'hotel' ),
+			'golf lodges'      => array( 'stay', 'lodges' ),
+			'golf and spa'     => array( 'stay', 'spa' ),
+			'spa hotel'        => array( 'stay', 'spa' ),
 			'academy course'   => array( 'fac', 'par3_course' ),
 			'simulators'       => array( 'fac', 'simulators' ),
 			'golf simulator'   => array( 'fac', 'simulators' ),
