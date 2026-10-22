@@ -999,8 +999,8 @@ function dirs_sp_area_cards( $kw, $args = array(), $skip = '' ) {
 			continue; // the page already shows this place's search
 		}
 		if ( 3 === (int) $a[4] ) {
-			$title = $name . ( '' !== $where ? ', ' . $where : '' ) . ( ': ' . dirs_n( 'many' ) . ' within ' ) . ( (int) $a[3] ?: 25 ) . ' miles';
-			$sub   = 'Search within ' . ( (int) $a[3] ?: 25 ) . ' miles of ' . $name . ( '' !== $where ? ' (' . $where . ')' : '' );
+			$title = $name . ( '' !== $where ? ', ' . $where : '' ) . ( ': ' . dirs_n( 'many' ) . ' within ' ) . dirs_miles_n( (int) $a[3] ?: 25 );
+			$sub   = 'Search within ' . dirs_miles_n( (int) $a[3] ?: 25 ) . ' of ' . $name . ( '' !== $where ? ' (' . $where . ')' : '' );
 			$cta   = 'Search here ›';
 		} else {
 			$title = $name . ': ' . strtolower( dirs_sp_area_kind( $a ) ) . ' page with ' . ( 1 === (int) $a[3] ? ( 'its 1 ' . dirs_n( 'one' ) ) : 'all ' . number_format_i18n( $a[3] ) . ( ' ' . dirs_n( 'many' ) ) );
@@ -1097,7 +1097,7 @@ function dirs_sp_no_results( $kw, $c = null ) {
 			foreach ( $areas as $a ) {
 				$a  = $a[0];
 				$w  = dirs_sp_area_where( $a ); // 1.5.55: every nation; places without a page search within 25 miles
-				$l .= $li( dirs_sp_area_url( $a ), $a[8] ?? $a[0], 3 === (int) $a[4] ? 'Within ' . ( (int) $a[3] ?: 25 ) . ' miles' . ( '' !== $w ? ' · ' . $w : '' ) : dirs_sp_area_kind( $a ) . ( '' !== $w ? ' in ' . $w : '' ) . ' · ' . dirs_venues( $a[3] ) );
+				$l .= $li( dirs_sp_area_url( $a ), $a[8] ?? $a[0], 3 === (int) $a[4] ? 'Within ' . dirs_miles_n( (int) $a[3] ?: 25 ) . ( '' !== $w ? ' · ' . $w : '' ) : dirs_sp_area_kind( $a ) . ( '' !== $w ? ' in ' . $w : '' ) . ' · ' . dirs_venues( $a[3] ) );
 			}
 			$secs .= '<div class="ds-dym"><h2>Places with a similar name</h2><ul>' . $l . '</ul></div>';
 		}

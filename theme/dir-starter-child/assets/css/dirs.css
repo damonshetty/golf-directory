@@ -1365,3 +1365,5 @@ a.ds-chip.k:hover,a.ds-chip.k:focus-visible{border-color:var(--ds-line);text-dec
 .ds-guidelist li{padding:12px 0;border-bottom:1px solid #e3dccb}
 .ds-guidelist a{font-weight:800}
 .ds-guidelist span{display:block;color:var(--ds-muted);font-size:14px}
+/* 0.3.33 (Carp lesson 8): on phones the distance badge sits on its own line under the name, so long names don't squash */
+@media (max-width:760px){.ds-top{flex-wrap:wrap;gap:4px 10px}.ds-top>h2{flex:1 1 100%;min-width:0}.ds-top>.ds-dist{margin-top:0}}

@@ -237,12 +237,12 @@
 			}
 		} );
 		if ( D.center ) {
-			map.fitBounds( L.latLng( D.center ).toBounds( D.radius * 1609.34 * 2 ), { padding: [ 10, 10 ] } );
+			map.fitBounds( L.latLng( D.center ).toBounds( D.radius * 1609.34 * 2 ), { paddingTopLeft: [ 60, 60 ], paddingBottomRight: [ 24, 24 ] } );
 			L.circle( D.center, { radius: D.radius * 1609.34, color: '#2f7a4a', weight: 2, dashArray: '7 6', fillColor: '#2f7a4a', fillOpacity: 0.05, interactive: false } ).addTo( map );
 			L.circleMarker( D.center, { radius: 5, color: '#23301f', fillColor: '#23301f', fillOpacity: 1, interactive: false } ).addTo( map );
 		} else if ( pts.length ) {
 			fitPts = function () {
-				map.fitBounds( L.latLngBounds( pts ), { paddingTopLeft: [ 30, 52 ], paddingBottomRight: [ 30, 16 ], maxZoom: 13, animate: false } );
+				map.fitBounds( L.latLngBounds( pts ), { paddingTopLeft: [ 60, 60 ], paddingBottomRight: [ 30, 16 ], maxZoom: 13, animate: false } );
 				if ( ! D.hub || pts.length < 2 ) { return; }
 				/* 1.5.42 hubs: nudge zoom in (up to +1) while very close pins overlap and every pin still fits */
 				var sz = map.getSize(), z0 = map.getZoom(), best = z0;

@@ -53,7 +53,7 @@ function dirs_has( $v ) {
 }
 function dirs_date( $s ) {
 	$t = strtotime( (string) $s );
-	return $t ? wp_date( 'j M Y', $t, wp_timezone() ) : '';
+	return $t ? wp_date( 'j F Y', $t, wp_timezone() ) : '';
 }
 /** "official website" when the stored source is the listing's own site (source_type field, optional). */
 function dirs_venue_source( $r ) {
@@ -237,37 +237,65 @@ function dirs_venue_title() {
 }
 
 /**
- * <title>: "{Name}, {town} | {one key fact}", plus " | {site}" only when it all fits in 60 characters.
- * Key fact, first that applies: closure, "{from label} £x", access label, else "Prices, visitors and map".
- * Over 60: drop the site name, then the town; a closure is never dropped.
+ * 0.3.33 (Carp lesson 1) <title>: the first that fits in seo.title_max (60):
+ *   "{Name}, {Town}: {Type} | {Site}"  ->  "{Name}, {Town} | {Site}"  ->  "{Name}, {Town}"  ->  "{Name}".
+ * {Type} is the main kind's 'title' label (Golf Course, Driving Range, Par 3 / Pitch and Putt...); a closed venue shows
+ * its closure chip instead ("Permanently closed") so the status is never lost. The venue name is never cut: an over-long
+ * name is printed whole and dirs_seo_title_cap() leaves it alone ($GLOBALS['dirs_title_nocut']).
  */
+function dirs_venue_title_parts( $r ) {
+	$name  = html_entity_decode( $r['title'] ?? $r['post_title'] ?? '', ENT_QUOTES );
+	$parts = array_values( array_filter( array_map( 'trim', explode( ',', (string) ( $r['city'] ?? '' ) ) ), 'strlen' ) );
+	$town  = $parts ? end( $parts ) : '';
+	$head  = $name . ( '' !== $town && false === stripos( $name, $town ) ? ', ' . $town : '' );
+	$pk    = dirs_primary_kind( $r );
+	$kx    = '' !== $pk ? (array) dirs_kind( $pk ) : array();
+	$type  = (string) ( $kx['title'] ?? ( $kx['chip'] ?? '' ) );
+	$ci    = dirs_closure_info( $r );
+	return array( $name, $head, $ci ? (string) $ci['chip'] : $type, (bool) $ci );
+}
 function dirs_venue_title_for( $r ) {
-	$name   = html_entity_decode( $r['title'] ?? $r['post_title'] ?? '', ENT_QUOTES );
-	$parts  = array_values( array_filter( array_map( 'trim', explode( ',', (string) ( $r['city'] ?? '' ) ) ), 'strlen' ) );
-	$town   = $parts ? end( $parts ) : '';
-	$head   = $name . ( '' !== $town && false === stripos( $name, $town ) ? ', ' . $town : '' );
-	$status = false;
-	$ci     = dirs_closure_info( $r );
-	$mp     = dirs_from_price( $r, array() ); // 0.3.0: green fee, else the activity's "from" price
-	if ( $ci ) {
-		$fact   = $ci['chip'];
-		$status = true;
-	} elseif ( $mp ) {
-		$fact = $mp[1] . ' ' . dirs_money( $mp[0] );
-	} elseif ( '' !== dirs_book( $r ) ) {
-		$fact = dirs_book( $r );
-	} else {
-		$fact = 'Prices, details and map';
+	list( $name, $head, $type ) = dirs_venue_title_parts( $r );
+	$max  = (int) dirs_cfg( 'seo.title_max', 60 );
+	$site = dirs_site_name();
+	$try  = array();
+	if ( '' !== $type ) {
+		$try[] = $head . ': ' . $type . ' | ' . $site;
 	}
-	foreach ( array( $head . ' | ' . $fact . ' | ' . dirs_site_name(), $head . ' | ' . $fact, $name . ' | ' . $fact ) as $t ) {
-		if ( mb_strlen( $t ) <= 60 ) {
+	$try[] = $head . ' | ' . $site;
+	$try[] = $head;
+	foreach ( $try as $t ) {
+		if ( mb_strlen( $t ) <= $max ) {
 			return $t;
 		}
 	}
-	if ( $status ) {
-		return $name . ' | ' . $fact;
+	$GLOBALS['dirs_title_nocut'] = true; // never cut the venue name
+	return $name;
+}
+/** og:title / twitter:title: longer and descriptive, "{Name}, {Town}: {Type}, {key fact}" (up to seo.og_title_max, 95). */
+function dirs_venue_og_title_for( $r ) {
+	list( $name, $head, $type, $closed ) = dirs_venue_title_parts( $r );
+	$where = function_exists( 'dirs_place_line' ) ? (string) dirs_place_line( $r ) : '';
+	$base  = $name . ( '' !== $where && false === stripos( $name, $where ) ? ', ' . $where : '' );
+	if ( mb_strlen( $base ) > (int) dirs_cfg( 'seo.og_title_max', 95 ) ) {
+		$base = $head;
 	}
-	return mb_strlen( $head ) <= 60 ? $head : $name;
+	$fact = '';
+	if ( ! $closed ) {
+		$mp   = dirs_from_price( $r, array() );
+		$fact = $mp ? $mp[1] . ' ' . dirs_money( $mp[0] ) : dirs_book( $r );
+	}
+	$out = $base;
+	foreach ( array( $type, '' !== $fact ? lcfirst( $fact ) : '' ) as $i => $bit ) {
+		if ( '' === $bit ) {
+			continue;
+		}
+		$cand = $out . ( $out === $base ? ': ' . $bit : ', ' . $bit );
+		if ( mb_strlen( $cand ) <= (int) dirs_cfg( 'seo.og_title_max', 95 ) ) {
+			$out = $cand;
+		}
+	}
+	return $out;
 }
 
 function dirs_venue_description() {
@@ -797,7 +825,7 @@ function dirs_render_venue() {
 		foreach ( dirs_price_rows( $n ) as $row ) {
 			$facts .= '<div><dt>' . esc_html( $row[0] ) . '</dt><dd>' . wp_kses( $row[1], array( 'small' => array() ) ) . '</dd></div>';
 		}
-		$nch  = '<span class="ds-chip">' . esc_html( number_format( (float) $n['mi'], 1 ) ) . ' miles</span>' . dirs_closure_chip( $n ) . dirs_status_badge_html( $n ) . ( dirs_vtype( $n ) ? '<span class="ds-chip g">' . esc_html( dirs_vtype( $n ) ) . '</span>' : '' );
+		$nch  = '<span class="ds-chip">' . esc_html( dirs_miles_n( number_format( (float) $n['mi'], 1 ) ) ) . '</span>' . dirs_closure_chip( $n ) . dirs_status_badge_html( $n ) . ( dirs_vtype( $n ) ? '<span class="ds-chip g">' . esc_html( dirs_vtype( $n ) ) . '</span>' : '' );
 		$nurl = get_permalink( $n['post_id'] );
 		$nt   = html_entity_decode( $n['post_title'], ENT_QUOTES );
 		$nbh .= '<li class="ds-nbc"><span class="ds-nnum" aria-hidden="true">' . $num . '</span><div class="ds-rh"><span class="ds-ticon ' . esc_attr( $ncls ) . '" aria-hidden="true">' . dirs_icon( $nic ) . '</span><div><h3><a class="ds-rlink" href="' . esc_url( $nurl ) . '"><span class="ds-sr">' . $num . '. </span>' . esc_html( $nt ) . '</a></h3><p class="ds-rloc">' . esc_html( dirs_place_line( $n ) ) . '</p></div></div><div class="ds-tags">' . $nch . '</div>' . ( $facts ? '<dl class="ds-facts">' . $facts . '</dl>' : '' ) . '<div class="ds-rf">' . dirs_card_tools( $n['post_id'], $nt ) . '<span class="ds-vlink" aria-hidden="true">View ' . esc_html( dirs_n( 'one' ) ) . ' ›</span></div></li>';
@@ -809,8 +837,8 @@ function dirs_render_venue() {
 	$nbcap  = (int) dirs_cfg( 'venue.nearby_max_miles', 30 );
 	$nbisl  = function_exists( 'dirs_row_landmass' ) ? ( dirs_landmass_islands()[ dirs_row_landmass( $r ) ][0] ?? '' ) : '';
 	$nbsub  = $near
-		? 'Closest ' . dirs_n( 'many' ) . ' by straight-line distance, any owner, within ' . $nbcap . ' miles' . ( '' !== $nbisl ? ' on ' . $nbisl : '' ) . '.'
-		: 'No other ' . dirs_n( 'many' ) . ' within ' . $nbcap . ' miles' . ( '' !== $nbisl ? ' on ' . $nbisl : '' ) . '.';
+		? 'Closest ' . dirs_n( 'many' ) . ' by straight-line distance, any owner, within ' . dirs_miles_n( $nbcap ) . ( '' !== $nbisl ? ' on ' . $nbisl : '' ) . '.'
+		: 'No other ' . dirs_n( 'many' ) . ' within ' . dirs_miles_n( $nbcap ) . ( '' !== $nbisl ? ' on ' . $nbisl : '' ) . '.';
 	$nbmore = '';
 	$nbcty  = trim( (string) ( $r['county'] ?? ( $r['region'] ?? '' ) ) );
 	if ( $has_lat && count( $near ) < (int) dirs_cfg( 'venue.nearby_min', 3 ) && '' !== $nbcty ) {

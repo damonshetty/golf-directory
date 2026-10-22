@@ -92,7 +92,7 @@ function dirs_venue_summary( $r ) {
 			$noun = 'course';
 		}
 		if ( count( $subs ) > 1 ) {
-			$first = dirs_ucfirst( trim( ( '' !== $type ? $type . ' ' : '' ) . 'golf ' . $own ) ) . ' with ' . count( $subs ) . ' courses' . $near;
+			$first = dirs_ucfirst( trim( ( '' !== $type ? $type . ' ' : '' ) . 'golf ' . $own ) ) . ' with ' . count( $subs ) . ' ' . dirs_plural( count( $subs ), 'course' ) . $near;
 		} else {
 			$hp    = $holes ? implode( ' and ', array_map( function ( $h ) { return $h . '-hole'; }, $holes ) ) : '';
 			$first = trim( (string) preg_replace( '/\s+/', ' ', $hp . ' ' . $type . ' ' . $noun ) );

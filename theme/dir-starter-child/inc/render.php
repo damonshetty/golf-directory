@@ -250,7 +250,7 @@ function dirs_card( $r ) {
 	$place = dirs_place_line( $r );
 	// "info last checked" month, never post_modified; no date at all when none is recorded.
 	$cd  = function_exists( 'dirs_checked_date' ) ? dirs_checked_date( (int) $r['ID'] ) : '';
-	$chk = $cd ? '<span class="ds-upd">Checked <time datetime="' . esc_attr( substr( $cd, 0, 7 ) ) . '">' . esc_html( dirs_month_label( $cd ) ) . '</time></span>' : '<span></span>';
+	$chk = $cd ? '<span class="ds-upd">Checked in <time datetime="' . esc_attr( substr( $cd, 0, 7 ) ) . '">' . esc_html( dirs_month_label( $cd ) ) . '</time></span>' : '<span></span>';
 	return sprintf(
 		( '<a class="ds-card" href="%s"><div class="ds-uh"><span class="ds-ticon %s" aria-hidden="true">%s</span><div><h3>%s</h3><p>%s</p></div></div><div class="ds-tags">%s</div><dl class="ds-kv">%s</dl><div class="ds-cf">%s<span class="ds-vlink">View ' . esc_html( $vn ) . ' ›</span></div></a>' ),
 		esc_url( get_permalink( $r['ID'] ) ), $cls, dirs_icon( $ic ), esc_html( html_entity_decode( $r['post_title'], ENT_QUOTES ) ), esc_html( $place ), $chips, $kv,

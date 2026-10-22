@@ -221,7 +221,7 @@ function dirs_weather_pressure_html( $p ) {
  */
 function dirs_status_badge( $r ) {
 	$chk = dirs_checked_label( (int) ( $r['post_id'] ?? 0 ) );
-	$chk = $chk ? ' · Checked ' . $chk : '';
+	$chk = $chk ? ' · Checked in ' . $chk : '';
 	$ci  = dirs_closure_info( $r );
 	if ( $ci ) {
 		return array( 'slug' => 'full' === $ci['scope'] ? 'closed' : 'partial', 'label' => $ci['chip'], 'title' => $ci['sentences'][0] . $chk );

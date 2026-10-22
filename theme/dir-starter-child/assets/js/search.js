@@ -170,7 +170,7 @@
 				if ( a[ 4 ] === 3 ) {
 					var su = idx.su || '/';
 					href = su + ( su.indexOf( '?' ) >= 0 ? '&' : '?' ) + 'geodir_search=1&stype=gd_place&s=&snear=' + encodeURIComponent( ( a[ 8 ] || a[ 0 ] ) + ( a[ 1 ] ? ', ' + a[ 1 ] : '' ) ) + '&sgeo_lat=' + a[ 6 ] + '&sgeo_lon=' + a[ 7 ] + '&dist=' + ( a[ 3 ] || 25 );
-					kind = 'Search within ' + ( a[ 3 ] || 25 ) + ' miles';
+					kind = 'Search within ' + ( a[ 3 ] || 25 ) + ( 1 == ( a[ 3 ] || 25 ) ? ' mile' : ' miles' );
 				} else {
 					kind = ( a[ 4 ] === 2 ? 'Country page' : ( a[ 4 ] === 1 ? 'Town page' : ( a[ 5 ] === 'Scotland' ? 'Council area page' : 'County page' ) ) ) + ' · ' + plural( a[ 3 ], N1, NM );
 				}

@@ -91,7 +91,7 @@
 				group.addLayer( L.marker( [ p[ 0 ], p[ 1 ] ], { icon: dotFor( p[ 6 ] ), title: p[ 2 ], alt: p[ 2 ] } ).bindPopup( '<a href="' + esc( p[ 3 ] ) + '">' + esc( p[ 2 ] ) + '</a>' + ( p[ 4 ] ? '<br>' + esc( p[ 4 ] ) : '' ) ) );
 			} );
 			map.addLayer( group );
-			map.fitBounds( group.getBounds(), { padding: [ 16, 16 ] } );
+			map.fitBounds( group.getBounds(), { paddingTopLeft: [ 60, 60 ], paddingBottomRight: [ 24, 24 ] } ); // 0.3.33: clear of the zoom buttons
 		} ).catch( function () {
 			box.querySelector( '.ds-map-ph' ) && ( box.querySelector( '.ds-map-ph' ).firstChild.textContent = 'The map could not load. ' );
 		} );

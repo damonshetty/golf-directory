@@ -47,6 +47,14 @@ function dirs_course_count( $n ) {
 	return number_format_i18n( (int) $n ) . ' ' . (string) dirs_cfg( 1 === (int) $n ? 'nouns.one' : 'nouns.many', 1 === (int) $n ? 'listing' : 'listings' );
 }
 /** "1 course" / "12 courses". */
+/** 0.3.33 (Carp lesson 5): "1 mile" / "2 miles", "1 course" / "3 courses" for any generated count. */
+function dirs_plural( $n, $one, $many = '' ) {
+	$many = '' !== $many ? $many : $one . 's';
+	return ( is_numeric( $n ) && 1.0 === (float) $n ? $one : $many );
+}
+function dirs_miles_n( $n ) {
+	return $n . ' ' . dirs_plural( $n, 'mile', 'miles' );
+}
 function dirs_count_noun( $n ) {
 	return number_format_i18n( (int) $n ) . ' ' . ( 1 === (int) $n ? dirs_n( 'one' ) : dirs_n( 'many' ) );
 }

@@ -127,6 +127,9 @@ function dirs_seo_cut( $s, $max, $ell = '' ) {
 function dirs_seo_title_cap( $t ) {
 	$max = (int) dirs_cfg( 'seo.title_max', 60 );
 	$t   = trim( (string) $t );
+	if ( ! empty( $GLOBALS['dirs_title_nocut'] ) ) {
+		return $t; // 0.3.33: a venue title that is just an over-long name is never cut
+	}
 	if ( mb_strlen( $t ) > $max && false !== ( $p = mb_strrpos( $t, ' | ' ) ) ) {
 		$t = mb_substr( $t, 0, $p );
 	}
@@ -160,6 +163,12 @@ function dirs_seo_head_fix( $h ) {
 		$add .= '<link rel="canonical" href="' . esc_url( home_url( strtok( (string) wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ), '?' ) ) ) . '">' . "\n"; // phpcs:ignore
 	}
 	$ogt = preg_replace( '/ \| [^|]*$/u', '', $title );
+	if ( function_exists( 'dirs_is_venue' ) && dirs_is_venue() && dirs_venue_row() ) {
+		$ogt = dirs_venue_og_title_for( dirs_venue_row() ); // 0.3.33: longer, descriptive share title
+	}
+	if ( '' !== $ogt && false === strpos( $h, 'twitter:title' ) ) {
+		$add .= '<meta name="twitter:title" content="' . esc_attr( $ogt ) . '">' . "\n";
+	}
 	if ( '' !== $ogt && preg_match( '#<meta property="og:title" content="[^"]*"#', $h ) ) {
 		$h = preg_replace( '#<meta property="og:title" content="[^"]*"#', '<meta property="og:title" content="' . esc_attr( $ogt ) . '"', $h );
 	} elseif ( '' !== $ogt ) {

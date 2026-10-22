@@ -287,7 +287,7 @@ function dirs_guide_intro( $def, $rows ) {
 	}
 	$n    = count( $rows );
 	$near = dirs_guide_near( $def );
-	$s    = $n . ' ' . ( 1 === $n ? 'listing matches' : 'listings match' ) . ' the rules below' . ( $near ? ' (the nearest ' . $n . ' within ' . (int) $near[2] . ' miles)' : '' )
+	$s    = $n . ' ' . ( 1 === $n ? 'listing matches' : 'listings match' ) . ' the rules below' . ( $near ? ( 1 === $n ? ' (the nearest within ' : ' (the nearest ' . $n . ' within ' ) . dirs_miles_n( (int) $near[2] ) . ')' : '' )
 		. ', each checked on the venue’s own website' . ( $latest ? ' (most recently on ' . wp_date( 'j F Y', strtotime( $latest . ' 12:00:00' ) ) . ')' : '' ) . '.';
 	return trim( ( ! empty( $def['intro'] ) ? wp_strip_all_tags( (string) $def['intro'] ) . ' ' : '' ) . $s );
 }
@@ -316,7 +316,7 @@ function dirs_guide_rules( $def ) {
 	}
 	$where = isset( $f['county'] ) ? ' in ' . $f['county'] : ( isset( $f['town'] ) ? ' in ' . $f['town'] : ( isset( $f['nation'] ) ? ' in ' . dirs_countries()[ $f['nation'] ] : '' ) );
 	if ( $near ) {
-		$where = ' within ' . (int) $near[2] . ' miles of ' . $near[3] . ' town centre in a straight line (the nearest ' . (int) ( $def['limit'] ?? dirs_cfg( 'guides.near_limit', 15 ) ) . ' are shown)';
+		$where = ' within ' . dirs_miles_n( (int) $near[2] ) . ' of ' . $near[3] . ' town centre in a straight line (the nearest ' . (int) ( $def['limit'] ?? dirs_cfg( 'guides.near_limit', 15 ) ) . ' are shown)';
 	}
 	$out   = array();
 	$out[] = 'Includes ' . $noun . ( $quals ? ' ' . dirs_and_list( $quals ) : '' ) . $where . ', using the same rules as the filters on our listings page.';

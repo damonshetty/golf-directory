@@ -539,7 +539,7 @@ function dirs_near_cards( $x = null, $keep = null ) {
 			dirs_icon( 'pin' ),
 			esc_url( dirs_near_opt_url( $o, $keep ) ),
 			esc_html( $o[0] . ( '' !== $o[1] ? ', ' . $o[1] : '' ) ),
-			esc_html( ucfirst( dirs_n( 'many' ) ) . ' within ' . $o[4] . ' miles of ' . $o[0] . ' town centre' )
+			esc_html( ucfirst( dirs_n( 'many' ) ) . ' within ' . dirs_miles_n( $o[4] ) . ' of ' . $o[0] . ' town centre' )
 		);
 	}
 	return '<section class="ds-clubhits ds-areahits ds-nearopts" aria-label="' . esc_attr( 'Places called ' . ( $x['q'] ?? '' ) ) . '"><ul class="ds-list">' . $li . '</ul></section>';

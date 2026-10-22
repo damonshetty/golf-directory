@@ -617,7 +617,7 @@ function dirs_render_location() {
 			$ncards .= dirs_result_card( $row, $total + $j + 1, $nctx );
 		}
 		$nmi       = dirs_num( (float) dirs_cfg( 'places.town_near_miles', 5 ) );
-		$near_html = '<section class="ds-loc-near" aria-labelledby="ds-loc-near-h"><h2 id="ds-loc-near-h">' . esc_html( sprintf( 'Also near %s (within %s miles)', $loc['city'], $nmi ) ) . '</h2><ol class="ds-list" aria-labelledby="ds-loc-near-h">' . $ncards . '</ol></section>'; // cards escaped inside
+		$near_html = '<section class="ds-loc-near" aria-labelledby="ds-loc-near-h"><h2 id="ds-loc-near-h">' . esc_html( sprintf( 'Also near %s (within %s)', $loc['city'], dirs_miles_n( $nmi ) ) ) . '</h2><ol class="ds-list" aria-labelledby="ds-loc-near-h">' . $ncards . '</ol></section>'; // cards escaped inside
 	}
 
 	$pq = array();
