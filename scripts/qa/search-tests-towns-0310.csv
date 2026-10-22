@@ -22,4 +22,4 @@ Thornton-Cleveleys,,>=3,,,Golf near Cleveleys,,,,,,0.3.10: post town not an OSM 
 Wootton Bassett,,>=3,,,Golf near Royal Wootton Bassett,,,,,,0.3.10: old name
 WA12,,>=20,,,Golf near WA12,,,,,,postcode district
 Hythe,,0,Hythe,,Which “Hythe”?,,,ds-nearopt,,,two towns: choice cards
-,,,Haydock Park Golf Club,,,,/location/england/greater-manchester/newton-le-willows/,Also near Newton-le-Willows && Alder Root Golf Club,,,0.3.10 town page: address town + also near
+,,,Haydock Park Golf Club,,,,/location/england/greater-manchester/newton-le-willows/,Near Newton-le-Willows (within 10 miles) && Alder Root Golf Club,,,0.3.10 town page: address town + also near

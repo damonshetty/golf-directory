@@ -763,9 +763,10 @@ return array(
 		),
 		'thin_page_min'   => 3,                       // county / filter pages with fewer listings than this are noindex
 		'town_index_min'  => 2,                       // 0.3.26 (Carp rule): town pages with fewer of their own venues are noindex, follow
-		'tag_place_min'   => 3,                       // 0.3.26 (Carp rule): tag or category x county/town pages under this are noindex + out of the sitemap
-		'town_near_miles' => 5,                       // 0.3.10: town pages also list venues filed under other towns within this many miles
-		'town_near_max'   => 8,                       // … at most this many
+		'tag_place_min'   => 5,                       // 0.3.26 (Carp rule): tag or category x county/town pages under this are noindex + out of the sitemap
+		'town_near_miles' => 10,                      // 0.3.10 (0.3.34: 10, Carp lesson 2): town pages also list venues filed under other towns within this many miles
+		'town_near_max'   => 0,                       // 0.3.34: 0 = count them all (intro)
+		'town_near_show'  => 24,                      // 0.3.34: cards shown in the Near section (nearest first)
 		'places_path'     => 'places',                // GeoDirectory archive slug (/places/)
 		'group_path'      => 'club',                  // group hub base (/club/{slug}/)
 	),

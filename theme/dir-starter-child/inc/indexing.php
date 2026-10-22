@@ -259,3 +259,27 @@ add_action( 'template_redirect', function () {
 		exit;
 	}
 }, 1 );
+
+/**
+ * 0.3.34 (indexing lesson #9): a town that is the whole of its same-name county (Cardiff in Cardiff, Aberdeen in
+ * Aberdeen City...) 301s to the county's /places/ page, from /places/ and from /location/, keeping any query string.
+ * dirs_location_canonical() already links the county, so nothing links the twin.
+ */
+add_action( 'template_redirect', function () {
+	if ( is_admin() ) {
+		return;
+	}
+	$path  = trim( (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ), '/' ); // phpcs:ignore
+	$parts = explode( '/', $path );
+	$base  = trim( (string) dirs_cfg( 'places.places_path', 'places' ), '/' );
+	if ( ! in_array( $parts[0] ?? '', array( $base, 'location' ), true ) || count( $parts ) < 4 || in_array( $parts[1], array( 'category', 'tags', 'page' ), true ) || 'page' === $parts[3] ) {
+		return;
+	}
+	$to = dirs_ix_town_is_county( sanitize_title( $parts[1] ), sanitize_title( $parts[2] ), sanitize_title( $parts[3] ) );
+	if ( '' === $to ) {
+		return;
+	}
+	$qs = (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY ); // phpcs:ignore
+	wp_safe_redirect( $to . ( '' !== $qs ? '?' . $qs : '' ), 301, 'DIRS' );
+	exit;
+}, 0 );

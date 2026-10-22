@@ -206,10 +206,12 @@ function dirs_location_types_html( $cats, $label ) {
 		$k = dirs_term_kind( $c['term'] );
 		$x = '' !== $k ? dirs_kind( $k ) : null;
 		$n = (int) $c['count'];
+		// 0.3.34 (indexing lesson #4): a place x type page under places.tag_place_min is thin (noindex): plain tile, no link.
+		$lnk = $n >= (int) dirs_cfg( 'places.tag_place_min', 5 );
 		$tile = sprintf(
-			'<a class="ds-loctype%s" href="%s">%s<span class="ds-loctype-n">%s</span><span class="ds-loctype-m">in %s</span><span class="ds-loctype-c">%s</span></a>',
+			$lnk ? '<a class="ds-loctype%s" href="%s">%s<span class="ds-loctype-n">%s</span><span class="ds-loctype-m">in %s</span><span class="ds-loctype-c">%s</span></a>' : '<span class="ds-loctype ds-loctype-nl%s"%s>%s<span class="ds-loctype-n">%s</span><span class="ds-loctype-m">in %s</span><span class="ds-loctype-c">%s</span></span>',
 			$x ? ' kd ti-k-' . esc_attr( $k ) : '',
-			esc_url( $c['url'] ),
+			$lnk ? esc_url( $c['url'] ) : '',
 			$x ? '<span class="ds-loctype-i" aria-hidden="true">' . dirs_icon( (string) $x['icon'] ) . '</span>' : '',
 			esc_html( html_entity_decode( $c['term']->name, ENT_QUOTES ) ),
 			esc_html( $label ),
@@ -260,11 +262,15 @@ function dirs_location_counties( $loc ) {
 /** Canonical URL of a location hub. */
 function dirs_location_canonical( $loc ) {
 	if ( 'country' === $loc['type'] ) {
-		return home_url( user_trailingslashit( 'location/' . $loc['country_slug'] ) );
+		return home_url( user_trailingslashit( 'location/' . $loc['country_slug'] ) ); // country hub: own content, self-canonical
 	}
-	return '' !== $loc['city']
-		? home_url( user_trailingslashit( 'location/' . $loc['country_slug'] . '/' . $loc['region_slug'] . '/' . $loc['city_slug'] ) )
-		: home_url( user_trailingslashit( 'location/' . $loc['country_slug'] . '/' . $loc['region_slug'] ) );
+	// 0.3.34 (indexing lessons #2/#7/#9): every county / town link goes to the /places/ copy (the canonical one), and a
+	// town that is the whole of its same-name county (Cardiff in Cardiff) links straight to the county.
+	if ( '' !== (string) $loc['city_slug'] ) {
+		$tw = function_exists( 'dirs_ix_town_is_county' ) ? dirs_ix_town_is_county( $loc['country_slug'], $loc['region_slug'], $loc['city_slug'] ) : '';
+		return '' !== $tw ? $tw : dirs_ix_places_url( $loc['country_slug'] . '/' . $loc['region_slug'] . '/' . $loc['city_slug'] );
+	}
+	return dirs_ix_places_url( $loc['country_slug'] . '/' . $loc['region_slug'] );
 }
 
 /**
@@ -461,9 +467,9 @@ add_action( 'wp', function () {
  * nearest first, at most places.town_near_max (8), same landmass, no hidden NI pins. The town's own count, title, FAQ
  * and the thin-page noindex rule still use only the town's own venues, so a village page with one course is still thin.
  */
-function dirs_location_also_near( $loc, $ids ) {
+function dirs_location_also_near( $loc, $ids, $max = null ) {
 	global $wpdb;
-	$mi = (float) dirs_cfg( 'places.town_near_miles', 5 );
+	$mi = (float) dirs_cfg( 'places.town_near_miles', 10 );
 	if ( 'city' !== $loc['type'] || $mi <= 0 || ! function_exists( 'dirs_near_osm_centre' ) ) {
 		return array( null, array() );
 	}
@@ -475,22 +481,141 @@ function dirs_location_also_near( $loc, $ids ) {
 	$la  = $c ? (float) $c[0] : (float) $ll[0];
 	$lo  = $c ? (float) $c[1] : (float) $ll[1];
 	$sql = $wpdb->prepare(
-		'SELECT d.*, p.post_title, p.post_content, p.post_modified, ( 3958.8 * 2 * ASIN( SQRT( POWER( SIN( RADIANS( d.latitude - %f ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( d.latitude ) ) * POWER( SIN( RADIANS( d.longitude - %f ) / 2 ), 2 ) ) ) ) AS mi FROM ' . dirs_table() . " d JOIN {$wpdb->posts} p ON p.ID = d.post_id WHERE p.post_status = 'publish' AND d.latitude <> ''" . dirs_pin_shown_sql( 'd' ) . ' HAVING mi <= %f ORDER BY mi ASC LIMIT 40',
+		'SELECT d.*, p.post_title, p.post_content, p.post_modified, ( 3958.8 * 2 * ASIN( SQRT( POWER( SIN( RADIANS( d.latitude - %f ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( d.latitude ) ) * POWER( SIN( RADIANS( d.longitude - %f ) / 2 ), 2 ) ) ) ) AS mi FROM ' . dirs_table() . " d JOIN {$wpdb->posts} p ON p.ID = d.post_id WHERE p.post_status = 'publish' AND d.latitude <> ''" . dirs_open_sql( 'd' ) . dirs_pin_shown_sql( 'd' ) . ' HAVING mi <= %f ORDER BY mi ASC LIMIT 600',
 		$la, $la, $lo, $mi
 	);
 	$own  = array_flip( array_map( 'intval', $ids ) );
 	$home = ( $ids && function_exists( 'dirs_row_landmass' ) ) ? dirs_row_landmass( (array) $wpdb->get_row( 'SELECT * FROM ' . dirs_table() . ' WHERE post_id = ' . (int) $ids[0], ARRAY_A ) ) : ''; // phpcs:ignore
 	$out  = array();
+	$max  = null === $max ? (int) dirs_cfg( 'places.town_near_max', 0 ) : (int) $max; // 0 = all within the radius
 	foreach ( (array) $wpdb->get_results( $sql, ARRAY_A ) as $row ) { // phpcs:ignore
 		if ( isset( $own[ (int) $row['post_id'] ] ) || ( '' !== $home && dirs_row_landmass( $row ) !== $home ) ) {
 			continue;
 		}
 		$out[] = $row;
-		if ( count( $out ) >= (int) dirs_cfg( 'places.town_near_max', 8 ) ) {
+		if ( $max > 0 && count( $out ) >= $max ) {
 			break;
 		}
 	}
 	return array( array( $la, $lo ), $out );
+}
+
+/** 0.3.34: a Location Manager place by slugs, in the dirs_location_ctx() shape, or null. */
+function dirs_loc_from_slugs( $cs, $rs, $ts = '' ) {
+	global $wpdb;
+	if ( ! defined( 'GEODIR_LOCATIONS_TABLE' ) || '' === $cs || '' === $rs ) {
+		return null;
+	}
+	$sql = 'SELECT country, region, city, country_slug, region_slug, city_slug FROM ' . GEODIR_LOCATIONS_TABLE . ' WHERE country_slug = %s AND region_slug = %s' . ( '' !== $ts ? ' AND city_slug = %s' : '' ) . ' LIMIT 1';
+	$a   = '' !== $ts ? array( $cs, $rs, $ts ) : array( $cs, $rs );
+	$l   = $wpdb->get_row( $wpdb->prepare( $sql, $a ), ARRAY_A ); // phpcs:ignore
+	if ( ! $l ) {
+		return null;
+	}
+	$city = '' !== $ts ? (string) $l['city'] : '';
+	return array(
+		'country'      => (string) $l['country'],
+		'region'       => (string) $l['region'],
+		'city'         => $city,
+		'country_slug' => $cs,
+		'region_slug'  => $rs,
+		'city_slug'    => $ts,
+		'label'        => '' !== $city ? $city : (string) $l['region'],
+		'places_url'   => dirs_ix_places_url( $cs . '/' . $rs . ( '' !== $ts ? '/' . $ts : '' ) ),
+		'type'         => '' !== $city ? 'city' : 'region',
+	);
+}
+
+/**
+ * 0.3.34 (Carp lesson 2): the ONE count function for an area ('england/kent' or 'england/kent/gravesend'). own = its own
+ * open venues (same as the sitemap / thin rule and the search suggestions); near = venues filed under other towns within
+ * places.town_near_miles of a town's centre (towns only, and only when $with_near). Cached per theme version.
+ *
+ * @return array{own:int,near:int,miles:float}
+ */
+function dirs_area_counts( $path, $with_near = true ) {
+	$path = trim( (string) $path, '/' );
+	$mi   = (float) dirs_cfg( 'places.town_near_miles', 10 );
+	$out  = array( 'own' => function_exists( 'dirs_ix_loc_count' ) ? dirs_ix_loc_count( $path ) : 0, 'near' => 0, 'miles' => $mi );
+	$p    = explode( '/', $path );
+	if ( ! $with_near || 3 !== count( $p ) ) {
+		return $out;
+	}
+	static $mem = null;
+	if ( null === $mem ) {
+		$mem = get_transient( 'dirs_area_near_v1' );
+		$mem = ( is_array( $mem ) && ( $mem['_v'] ?? '' ) === DIRS_VER . '|' . $mi ) ? $mem : array( '_v' => DIRS_VER . '|' . $mi );
+	}
+	if ( ! isset( $mem[ $path ] ) ) {
+		$loc          = dirs_loc_from_slugs( $p[0], $p[1], $p[2] );
+		$mem[ $path ] = $loc ? count( dirs_location_also_near( $loc, dirs_location_venue_ids( $loc ), 0 )[1] ) : 0;
+		set_transient( 'dirs_area_near_v1', $mem, 12 * HOUR_IN_SECONDS );
+	}
+	$out['near'] = (int) $mem[ $path ];
+	return $out;
+}
+
+/** 0.3.34: "2 places to play in Gravesend, and 48 more within 10 miles." (correct plurals). */
+function dirs_area_intro_line( $label, $own, $near, $mi ) {
+	$s = sprintf( '%s in %s', dirs_count_noun( $own ), $label );
+	if ( $near > 0 ) {
+		$s .= sprintf( ', and %s more within %s', number_format_i18n( $near ), dirs_miles_n( dirs_num( $mi ) ) );
+	}
+	return $s . '.';
+}
+
+/**
+ * 0.3.34 (indexing lesson #1): the "Also near" and "What's here" sections, shared by the /places/ list (the canonical copy)
+ * and the /location/ hub. Returns [ intro line, near section html, kinds/types html, map pins for the near venues ].
+ */
+function dirs_area_sections( $loc, $ids, $first_num ) {
+	$cnt   = dirs_area_counts( $loc['country_slug'] . '/' . $loc['region_slug'] . ( 'city' === $loc['type'] ? '/' . $loc['city_slug'] : '' ), 'city' === $loc['type'] );
+	$own   = $cnt['own'] ? $cnt['own'] : count( $ids );
+	$show  = max( 1, (int) dirs_cfg( 'places.town_near_show', 24 ) );
+	list( $nc, $near ) = dirs_location_also_near( $loc, $ids, $show );
+	$nall  = max( count( $near ), (int) $cnt['near'] );
+	$intro = 'city' === $loc['type'] ? dirs_area_intro_line( $loc['label'], $own, $nall, $cnt['miles'] ) : '';
+	$html  = '';
+	$pins  = array();
+	if ( $near ) {
+		$nctx   = array( 'f' => array(), 'loc' => true, 'lat' => $nc[0], 'lon' => $nc[1], 'dist' => 0 );
+		$ncards = '';
+		foreach ( $near as $j => $row ) {
+			$ncards .= dirs_result_card( $row, $first_num + $j, $nctx );
+			$pins[]  = array( (float) $row['latitude'], (float) $row['longitude'], (string) $row['post_title'], get_permalink( (int) $row['post_id'] ), dirs_miles_away( (float) $row['mi'] ) );
+		}
+		$mi   = dirs_miles_n( dirs_num( $cnt['miles'] ) );
+		$more = '';
+		if ( $nall > count( $near ) ) {
+			$more = '<p class="ds-loc-nearmore">' . esc_html( sprintf( 'Showing the nearest %s of %s within %s.', number_format_i18n( count( $near ) ), number_format_i18n( $nall ), $mi ) ) . '</p>';
+		}
+		$html = '<section class="ds-loc-near" aria-labelledby="ds-loc-near-h"><h2 id="ds-loc-near-h">' . esc_html( sprintf( 'Near %s (within %s), nearest first', $loc['city'], $mi ) ) . '</h2><ol class="ds-list ds-list-near" aria-labelledby="ds-loc-near-h">' . $ncards . '</ol>' . $more . '</section>'; // cards escaped inside
+	}
+	$types = dirs_location_types_html( dirs_location_category_counts( $loc, $ids ), $loc['label'] );
+	if ( 'region' === $loc['type'] ) {
+		$types .= dirs_area_towns_html( $loc ); // 0.3.34: every venue within 3 clicks of home (home > county > town > venue)
+	}
+	return array( $intro, $html, $types, $pins );
+}
+
+/** 0.3.34: the county's indexable towns (places.town_index_min+ own venues), A–Z, each linking its /places/ page. */
+function dirs_area_towns_html( $loc ) {
+	global $wpdb;
+	if ( ! defined( 'GEODIR_LOCATIONS_TABLE' ) ) {
+		return '';
+	}
+	$min  = max( 1, (int) dirs_cfg( 'places.town_index_min', 2 ) );
+	$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT DISTINCT city, city_slug FROM ' . GEODIR_LOCATIONS_TABLE . " WHERE country_slug = %s AND region_slug = %s AND city_slug <> '' ORDER BY city", $loc['country_slug'], $loc['region_slug'] ), ARRAY_A ); // phpcs:ignore
+	$li   = '';
+	foreach ( (array) $rows as $r ) {
+		$path = $loc['country_slug'] . '/' . $loc['region_slug'] . '/' . $r['city_slug'];
+		$n    = dirs_area_counts( $path, false )['own'];
+		if ( $n < $min || '' !== dirs_ix_town_is_county( $loc['country_slug'], $loc['region_slug'], $r['city_slug'] ) ) {
+			continue;
+		}
+		$li .= sprintf( '<li><a href="%s">%s</a> <span>%s</span></li>', esc_url( dirs_ix_places_url( $path ) ), esc_html( $r['city'] ), esc_html( number_format_i18n( $n ) ) );
+	}
+	return '' !== $li ? '<section class="ds-loc-towns ds-home-cty" aria-labelledby="ds-loc-towns-h"><h2 id="ds-loc-towns-h">' . esc_html( 'Towns in ' . $loc['region'] ) . '</h2><ul>' . $li . '</ul></section>' : '';
 }
 
 function dirs_render_location() {
@@ -580,7 +705,7 @@ function dirs_render_location() {
 		? sprintf( ( dirs_n( 'Many' ) . ' in %s (%s)' ), $loc['label'], number_format_i18n( $total ) )
 		: sprintf( ( dirs_n( 'Many' ) . ' in %s (%s–%s of %s)' ), $loc['label'], number_format_i18n( $from ), number_format_i18n( $to ), number_format_i18n( $total ) );
 
-	$base_url = dirs_location_canonical( $loc );
+	$base_url = 'country' === $loc['type'] ? dirs_location_canonical( $loc ) : home_url( user_trailingslashit( 'location/' . $loc['country_slug'] . '/' . $loc['region_slug'] . ( '' !== $loc['city_slug'] ? '/' . $loc['city_slug'] : '' ) ) ); // this hub's own ?pg= pages (noindex, follow)
 
 	$pag = '';
 	if ( $pages > 1 ) {
@@ -606,18 +731,10 @@ function dirs_render_location() {
 		esc_url( $loc['places_url'] )
 	);
 
-	$cat_html = dirs_location_types_html( $cats, $loc['label'] ); // 0.3.0: kinds first, then course types
 
-	list( $nc, $near ) = dirs_location_also_near( $loc, $ids );
-	$near_html = '';
-	if ( $near ) {
-		$nctx = array( 'f' => array(), 'loc' => true, 'lat' => $nc[0], 'lon' => $nc[1], 'dist' => 0 );
-		$ncards = '';
-		foreach ( $near as $j => $row ) {
-			$ncards .= dirs_result_card( $row, $total + $j + 1, $nctx );
-		}
-		$nmi       = dirs_num( (float) dirs_cfg( 'places.town_near_miles', 5 ) );
-		$near_html = '<section class="ds-loc-near" aria-labelledby="ds-loc-near-h"><h2 id="ds-loc-near-h">' . esc_html( sprintf( 'Also near %s (within %s)', $loc['city'], dirs_miles_n( $nmi ) ) ) . '</h2><ol class="ds-list" aria-labelledby="ds-loc-near-h">' . $ncards . '</ol></section>'; // cards escaped inside
+	list( $aintro, $near_html, $cat_html, $near_pins ) = dirs_area_sections( $loc, $ids, $total + 1 ); // 0.3.34 shared with /places/
+	if ( '' !== $aintro ) {
+		$intro = esc_html( $aintro ) . ' ' . $intro;
 	}
 
 	$pq = array();
@@ -633,6 +750,7 @@ function dirs_render_location() {
 		'center' => null,
 		'radius' => null,
 		'q'      => http_build_query( $pq, '', '&', PHP_QUERY_RFC3986 ),
+		'near'   => $near_pins,
 	);
 
 	ob_start();

@@ -56,7 +56,7 @@ function dirs_render_header() {
 	<div class="ds-wrap ds-hdr-in">
 		<a class="ds-brand" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo dirs_logo_html( 56 ); // phpcs:ignore ?><span><?php echo esc_html( dirs_site_name() ); ?></span></a>
 		<nav class="ds-nav" aria-label="Main"><ul><?php echo $items; // phpcs:ignore ?></ul></nav>
-		<a class="ds-svd<?php echo is_page( 'saved' ) ? ' is-on' : ''; ?>" href="<?php echo esc_url( home_url( '/saved/' ) ); ?>" data-ds-savedlink<?php echo is_page( 'saved' ) ? ' aria-current="page"' : ''; ?>><?php echo dirs_tool_icon( 'heart' ); // phpcs:ignore ?><span class="ds-sr">My saved <?php echo esc_html( dirs_n( 'many' ) ); ?></span><span class="ds-svdn" data-ds-savedn hidden></span></a>
+		<a class="ds-svd<?php echo is_page( 'saved' ) ? ' is-on' : ''; ?>" href="<?php echo esc_url( home_url( '/saved/' ) ); ?>" rel="nofollow" data-ds-savedlink<?php echo is_page( 'saved' ) ? ' aria-current="page"' : ''; ?>><?php echo dirs_tool_icon( 'heart' ); // phpcs:ignore ?><span class="ds-sr">My saved <?php echo esc_html( dirs_n( 'many' ) ); ?></span><span class="ds-svdn" data-ds-savedn hidden></span></a>
 		<div class="ds-acts"><?php echo $acct . $add; // phpcs:ignore ?></div>
 		<button class="ds-burger" type="button" aria-expanded="false" aria-controls="ds-mnav" aria-label="Open menu"><span class="b"><?php echo dirs_icon( 'burger' ); ?></span><span class="x"><?php echo dirs_icon( 'close' ); ?></span></button>
 	</div>
@@ -279,5 +279,37 @@ function dirs_render_home_places() {
 	}
 	// The countries first (each links to its country page).
 	$nat = function_exists( 'dirs_country_switcher' ) ? dirs_country_switcher( '', 'Browse by country' ) : '';
-	return ( '<section class="ds ds-wrap ds-sec"><h2>' . dirs_n( 'Many' ) . ' by country, county and town</h2>' ) . $nat . '<div class="ds-places"><div><h3>Top counties</h3><ul>' . $cl . '</ul></div><div><h3>Top towns</h3><ul>' . $tl . '</ul></div></div></section>';
+	return ( '<section class="ds ds-wrap ds-sec"><h2>' . dirs_n( 'Many' ) . ' by country, county and town</h2>' ) . $nat . '<div class="ds-places"><div><h3>Top counties</h3><ul>' . $cl . '</ul></div><div><h3>Top towns</h3><ul>' . $tl . '</ul></div></div>' . dirs_home_all_counties_html() . '</section>';
+}
+
+/**
+ * 0.3.34 (indexing lesson #6): every county / council area with venues, by nation, each linking its /places/ page
+ * (the canonical copy), so every venue is at most three clicks from the home page.
+ */
+function dirs_home_all_counties_html() {
+	global $wpdb;
+	if ( ! defined( 'GEODIR_LOCATIONS_TABLE' ) || ! function_exists( 'dirs_ix_loc_counts' ) ) {
+		return '';
+	}
+	$m     = dirs_ix_loc_counts();
+	$rows  = $wpdb->get_results( 'SELECT DISTINCT country, country_slug, region, region_slug FROM ' . GEODIR_LOCATIONS_TABLE . " WHERE region_slug <> '' ORDER BY region", ARRAY_A ); // phpcs:ignore
+	$by    = array();
+	$total = 0;
+	foreach ( (array) $rows as $r ) {
+		$k = $r['country_slug'] . '/' . $r['region_slug'];
+		$n = (int) ( $m[ $k ][0] ?? 0 );
+		if ( $n < max( 1, (int) dirs_cfg( 'places.thin_page_min', 3 ) ) || isset( $by[ $r['country'] ][ $k ] ) ) { // indexable counties only (the sitemap set)
+			continue;
+		}
+		$by[ $r['country'] ][ $k ] = sprintf( '<li><a href="%s">%s</a> <span>%s</span></li>', esc_url( dirs_ix_places_url( $k ) ), esc_html( $r['region'] ), esc_html( number_format_i18n( $n ) ) );
+		++$total;
+	}
+	$h = '';
+	foreach ( array_keys( dirs_countries() ) as $cs ) {
+		$name = dirs_countries()[ $cs ];
+		if ( ! empty( $by[ $name ] ) ) {
+			$h .= '<h3>' . esc_html( $name ) . '</h3><ul>' . implode( '', $by[ $name ] ) . '</ul>';
+		}
+	}
+	return $h ? '<details class="ds-home-cty"><summary>' . esc_html( sprintf( 'All %s counties and council areas', number_format_i18n( $total ) ) ) . '</summary>' . $h . '</details>' : '';
 }

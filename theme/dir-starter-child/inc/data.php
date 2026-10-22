@@ -334,7 +334,7 @@ function dirs_country_counts() {
 function dirs_country_url( $country ) {
 	return home_url( user_trailingslashit( 'location/' . dirs_country_slug( $country ) ) );
 }
-/** County / region page via Location Manager (/location/{country}/{region}/); falls back to the ?county= filter. */
+/** County / region page (0.3.34: /places/{country}/{region}/ via dirs_location_canonical()); falls back to the ?county= filter. */
 function dirs_county_url( $county, $country = '' ) {
 	global $wpdb;
 	$county = trim( (string) $county );
@@ -346,11 +346,11 @@ function dirs_county_url( $county, $country = '' ) {
 		? $wpdb->get_row( $wpdb->prepare( 'SELECT country_slug, region_slug FROM ' . $wpdb->prefix . 'geodir_post_locations WHERE region = %s AND country = %s LIMIT 1', $county, $country ) )
 		: $wpdb->get_row( $wpdb->prepare( 'SELECT country_slug, region_slug FROM ' . $wpdb->prefix . 'geodir_post_locations WHERE region = %s ORDER BY country_slug = %s DESC LIMIT 1', $county, $first ) );
 	if ( $row && $row->region_slug ) {
-		return home_url( user_trailingslashit( 'location/' . $row->country_slug . '/' . $row->region_slug ) );
+		return dirs_location_canonical( array( 'type' => 'region', 'country_slug' => $row->country_slug, 'region_slug' => $row->region_slug, 'city' => '', 'city_slug' => '' ) ); // 0.3.34: /places/ (canonical copy)
 	}
 	return dirs_places_url( array( 'county' => $county ) );
 }
-/** Town page via Location Manager (/location/{country}/{region}/{city}/). $county keeps same-name towns apart. */
+/** Town page (0.3.34: /places/{country}/{region}/{city}/ via dirs_location_canonical(); a same-name county twin -> the county). $county keeps same-name towns apart. */
 function dirs_town_url( $town, $county = '' ) {
 	global $wpdb;
 	$town = trim( (string) $town );
@@ -362,7 +362,7 @@ function dirs_town_url( $town, $county = '' ) {
 		? $wpdb->get_row( $wpdb->prepare( 'SELECT country_slug, region_slug, city_slug FROM ' . $wpdb->prefix . 'geodir_post_locations WHERE region = %s AND city = %s LIMIT 1', $county, $town ) )
 		: $wpdb->get_row( $wpdb->prepare( 'SELECT country_slug, region_slug, city_slug FROM ' . $wpdb->prefix . 'geodir_post_locations WHERE city = %s ORDER BY country_slug = %s DESC LIMIT 1', $town, $first ) );
 	if ( $row && $row->city_slug ) {
-		return home_url( user_trailingslashit( 'location/' . $row->country_slug . '/' . $row->region_slug . '/' . $row->city_slug ) );
+		return dirs_location_canonical( array( 'type' => 'city', 'country_slug' => $row->country_slug, 'region_slug' => $row->region_slug, 'city' => $town, 'city_slug' => $row->city_slug ) ); // 0.3.34: /places/, a county twin -> its county
 	}
 	$args = array( 'town' => $town );
 	if ( '' !== trim( (string) $county ) ) {

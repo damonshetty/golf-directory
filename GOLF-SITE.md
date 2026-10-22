@@ -619,3 +619,22 @@ seo.php, sitemap.php, directory-config.php.
   - Theme, mu-plugins and drop-ins from the repo working tree. Then reviews-off, kind-terms, remove-sample-content, `health/island-towns/apply.php` and nearby-towns for the 20 island posts.
   - `scripts/setup/install-local-site.sh` was not used for the full rebuild (only `--theme-only`): at that point it read WordPress and plugins from the carp site (WP_SOURCE_DIR / LM_ZIP) and replaced the secrets file. Fixed afterwards, see "Rebuild after a box reset".
   - Not restored: the QA clone on 8082 (database golf_qa is gone). The GeoDirectory licence key is not stored in the database (enter it on the live site at launch).
+
+## 0.3.34 (22 Oct 2026): Carp indexing lessons (local only, site stays noindex)
+- **#2/#7 links to the canonical copy:** `dirs_county_url()` / `dirs_town_url()` go through `dirs_location_canonical()`, which now
+  returns `/places/<c>/<r>/[<t>/]` for counties and towns (country hubs stay `/location/<c>/`, self-canonical). Home, header,
+  breadcrumbs (HTML + JSON-LD), View all, venue "More in" and search suggestions (`idx.pb` in fuzzy.js) all use it. The
+  /location/ hubs' own ?pg= paging still points at themselves. Filter links stay on /places/?….
+- **#1 Near section on /places/:** `dirs_area_sections()` (shared by /places/ lists and /location/ hubs) renders "Near {Town}
+  (within 10 miles), nearest first" (24 cards with distances, `places.town_near_show`), lighter map pins (`mapdata.near`,
+  `.ds-dot-near`) and "What's here". Intro: `dirs_area_intro_line()` → "1 course in Gravesend, and 17 more within 10 miles."
+  One count function, `dirs_area_counts( 'c/r/t' )` (own = `dirs_ix_loc_count`, near cached per version), also used for the
+  search-suggestion counts. County /places/ pages list their indexable towns ("Towns in Kent").
+- **#6:** home "All 100 counties and council areas" block (`dirs_home_all_counties_html()`, counties ≥ thin_page_min); numbered
+  paging (first, last, ±2, every 10th; every page up to 15). Venue click depth now ≤ 3.
+- **#4:** `tag_place_min` 5; "What's here" tiles under 5 are plain text (no link); indexable combos self-canonicalise.
+- **#3:** category sitemap drops terms with fewer open venues than thin_page_min (none today; Clifftop/Downland/Moorland were
+  already absent). Country URLs: 4 /location/ hubs, 200 and self-canonical.
+- **#9:** a town that is its whole same-name county 301s (from /places/ and /location/, query kept) to the county /places/ page,
+  and twins are left out of search suggestions.
+- **#14:** /saved/ header link is rel=nofollow.

@@ -250,6 +250,9 @@ function dirs_listing_intro( $c ) {
 	} else {
 		$first = sprintf( 'We list %s %s.', number_format_i18n( $n ), esc_html( 1 === $n ? preg_replace( '/' . preg_quote( dirs_n( 'many' ), '/' ) . '\b/', dirs_n( 'one' ), $L['intro_phrase'], 1 ) : $L['intro_phrase'] ) );
 	}
+	if ( ! empty( $GLOBALS['dirs_area_intro'] ) && '' === $c['kw'] ) {
+		$first = esc_html( (string) $GLOBALS['dirs_area_intro'] ); // 0.3.34: "1 course in Gravesend, and 17 more within 10 miles."
+	}
 	$out = array( $first );
 	// 0.1.2: a town that is also in course names ("St Andrews"): say why those come first.
 	$nc = function_exists( 'dirs_sp_named_clubs' ) ? dirs_sp_named_clubs() : array();
@@ -787,24 +790,50 @@ function dirs_render_listings() {
 	// Pagination (real links).
 	$pag = '';
 	if ( $c['pages'] > 1 ) {
-		$links = paginate_links( array(
-			'base'      => str_replace( 999999999, '%#%', dirs_listing_url( array(), 999999999 ) ), // paginate_links() escapes it
-			'format'    => '',
-			'current'   => $c['paged'],
-			'total'     => $c['pages'],
-			'mid_size'  => 1,
-			'end_size'  => 1,
-			'prev_text' => '‹ Previous',
-			'next_text' => 'Next ›',
-			'type'      => 'array',
-		) );
+		// 0.3.34 (indexing lesson #6): numbered paging. First, last, two either side, and every 10th page, so no page of a
+		// long list is more than a few clicks from page 1 (was a next-only chain to depth 115).
+		$want = array( 1, $c['pages'] );
+		for ( $p = $c['paged'] - 2; $p <= $c['paged'] + 2; $p++ ) {
+			$want[] = $p;
+		}
+		for ( $p = ( $c['pages'] <= 15 ? 1 : 10 ); $p < $c['pages']; $p += ( $c['pages'] <= 15 ? 1 : 10 ) ) { // up to 15 pages: every number
+			$want[] = $p;
+		}
+		$want  = array_values( array_unique( array_filter( $want, function ( $p ) use ( $c ) { return $p >= 1 && $p <= $c['pages']; } ) ) );
+		sort( $want );
+		$links = array();
+		if ( $c['paged'] > 1 ) {
+			$links[] = '<a class="prev page-numbers" href="' . esc_url( dirs_listing_url( array(), $c['paged'] - 1 ) ) . '">‹ Previous</a>';
+		}
+		$last = 0;
+		foreach ( $want as $p ) {
+			if ( $last && $p > $last + 1 ) {
+				$links[] = '<span class="page-numbers dots">…</span>';
+			}
+			$links[] = $p === (int) $c['paged'] ? '<span aria-current="page" class="page-numbers current">' . $p . '</span>' : '<a class="page-numbers" href="' . esc_url( dirs_listing_url( array(), $p ) ) . '">' . $p . '</a>';
+			$last    = $p;
+		}
+		if ( $c['paged'] < $c['pages'] ) {
+			$links[] = '<a class="next page-numbers" href="' . esc_url( dirs_listing_url( array(), $c['paged'] + 1 ) ) . '">Next ›</a>';
+		}
 		$pag = '<nav class="ds-pag" aria-label="Pages"><p>Showing ' . $from . '–' . $to . ' of ' . number_format_i18n( $c['total'] ) . '</p><ul><li>' . implode( '</li><li>', $links ) . '</li></ul></nav>';
 		// JS may enhance this later (load next page in place + history.pushState), keeping these links as the fallback.
 	} elseif ( $c['total'] ) {
 		$pag = '<nav class="ds-pag" aria-label="Pages"><p>Showing ' . $from . '–' . $to . ' of ' . number_format_i18n( $c['total'] ) . '</p></nav>';
 	}
 
+	// 0.3.34 (indexing lesson #1): the plain /places/<c>/<r>/[<t>/] list is the canonical copy, so it carries the
+	// "Near {Town}" and "What's here" sections and the "N in X, and M more within 10 miles" intro (was /location/ only).
+	$area = array( '', '', '', array() );
+	if ( ! $c['term'] && ! $c['search'] && ! $f && 1 === (int) $c['paged'] && '' !== (string) get_query_var( 'region' ) && function_exists( 'dirs_area_sections' ) ) {
+		$aloc = dirs_loc_from_slugs( (string) get_query_var( 'country' ), (string) get_query_var( 'region' ), (string) get_query_var( 'city' ) );
+		if ( $aloc ) {
+			$area = dirs_area_sections( $aloc, $c['ids'], $c['total'] + 1 );
+		}
+	}
+
 	$mapdata = array(
+		'near'   => $area[3],
 		'ids'    => $c['ids'],
 		'page'   => (object) $pnum,
 		'center' => $c['loc'] ? array( $c['lat'], $c['lon'] ) : null,
@@ -823,7 +852,7 @@ function dirs_render_listings() {
 	<div class="ds-wrap">
 		<nav class="ds-crumb" aria-label="Breadcrumb"><?php echo implode( ' <span aria-hidden="true">›</span> ', $bc ); // phpcs:ignore ?></nav>
 		<div class="ds-ttl"><span class="ds-ttl-ic" aria-hidden="true"><?php echo dirs_icon( 'pin' ); // phpcs:ignore ?></span><h1><?php echo esc_html( $L['h1'] ); ?></h1></div>
-		<p class="ds-intro"><?php echo dirs_listing_intro( $c ); // escaped inside // phpcs:ignore ?></p>
+		<p class="ds-intro"><?php $GLOBALS['dirs_area_intro'] = $area[0]; echo dirs_listing_intro( $c ); // escaped inside // phpcs:ignore ?></p>
 		<div class="ds-lbar">
 			<form class="ds-search ds-search-sm" role="search" action="<?php echo esc_url( dirs_search_url() ); ?>" method="get" data-ds-search>
 				<input type="hidden" name="geodir_search" value="1"><input type="hidden" name="stype" value="gd_place"><input type="hidden" name="snear" value=""><input type="hidden" name="sgeo_lat" value=""><input type="hidden" name="sgeo_lon" value="">
@@ -869,10 +898,11 @@ function dirs_render_listings() {
 				<?php echo dirs_no_results( $c['kw'], $c ); // escaped inside // phpcs:ignore ?>
 				<?php endif; ?>
 				<?php echo $pag; // phpcs:ignore ?>
+				<?php echo $area[1] . $area[2]; // 0.3.34 Near + What's here (escaped inside) // phpcs:ignore ?>
 			</div>
 			<aside class="ds-mapcol" aria-label="Map of results">
 				<button type="button" class="ds-keyb" aria-expanded="false" aria-controls="ds-key">Key</button>
-				<div class="ds-key" id="ds-key" hidden><span><i class="k1"></i>Results on this page (numbered)</span><span><i class="k2"></i>Other results (all pages)</span><span><i class="k1 kk"></i>Numbered results close together – select to spread out</span><span><i class="k3"></i>Group of other results – select to zoom in</span><?php echo dirs_kind_key_html(); // escaped inside // phpcs:ignore ?></div>
+				<div class="ds-key" id="ds-key" hidden><span><i class="k1"></i>Results on this page (numbered)</span><span><i class="k2"></i>Other results (all pages)</span><span><i class="k1 kk"></i>Numbered results close together – select to spread out</span><span><i class="k3"></i>Group of other results – select to zoom in</span><?php echo $area[3] ? '<span><i class="k2 kn"></i>Nearby, in other towns (lighter)</span>' : ''; ?><?php echo dirs_kind_key_html(); // escaped inside // phpcs:ignore ?></div>
 				<div class="ds-lmap" data-ds-lmap>
 					<p class="ds-map-ph">Map of <?php echo esc_html( dirs_count_noun( $c['total'] ) ); ?> loads here.</p>
 				</div>

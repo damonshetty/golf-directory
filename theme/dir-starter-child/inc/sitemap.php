@@ -52,6 +52,27 @@ add_filter( 'wp_sitemaps_taxonomies', function ( $tax ) {
 	return array_intersect_key( $tax, array_flip( array( 'gd_placecategory', 'gd_place_tags' ) ) );
 } );
 
+/* 0.3.34 (indexing lesson #3): no empty or thin category pages in the sitemap (fewer open venues than places.thin_page_min,
+   the same rule that makes the page noindex). */
+add_filter( 'wp_sitemaps_taxonomies_query_args', function ( $args, $taxonomy ) {
+	if ( 'gd_placecategory' !== $taxonomy ) {
+		return $args;
+	}
+	global $wpdb;
+	$min  = max( 1, (int) dirs_cfg( 'places.thin_page_min', 3 ) );
+	$drop = array();
+	foreach ( get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => false, 'fields' => 'ids' ) ) as $tid ) {
+		$n = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . dirs_join() . ' WHERE FIND_IN_SET(' . (int) $tid . ', d.post_category)' ); // phpcs:ignore
+		if ( $n < $min ) {
+			$drop[] = (int) $tid;
+		}
+	}
+	if ( $drop ) {
+		$args['exclude'] = array_merge( (array) ( $args['exclude'] ?? array() ), $drop );
+	}
+	return $args;
+}, 10, 2 );
+
 /* lastmod */
 add_filter( 'wp_sitemaps_posts_entry', function ( $entry, $post ) {
 	$entry['lastmod'] = get_post_modified_time( 'c', true, $post );

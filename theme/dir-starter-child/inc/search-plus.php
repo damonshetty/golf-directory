@@ -135,7 +135,9 @@ function dirs_sp_area_rows() {
 		$cc[ $rk ] = ( $cc[ $rk ] ?? 0 ) + (int) $r['n'];
 		$nc[ strtolower( $r['country'] ) ] = ( $nc[ strtolower( $r['country'] ) ] ?? 0 ) + (int) $r['n'];
 	}
-	$rel  = function ( $p ) { return wp_make_link_relative( home_url( user_trailingslashit( 'location/' . $p ) ) ); };
+	// 0.3.34: countries link their /location/ hub; counties and towns their /places/ copy (dirs_location_canonical()).
+	$rel  = function ( $p ) { return wp_make_link_relative( false === strpos( $p, '/' ) ? home_url( user_trailingslashit( 'location/' . $p ) ) : dirs_ix_places_url( $p ) ); };
+	$own  = function ( $p, $n ) { return function_exists( 'dirs_area_counts' ) ? dirs_area_counts( $p, false )['own'] : $n; }; // same count as the page
 	$out  = array();
 	$done = array();
 	foreach ( dirs_countries() as $slug => $name ) {
@@ -148,13 +150,13 @@ function dirs_sp_area_rows() {
 		$rk = strtolower( $l['country'] . '|' . $l['region'] );
 		if ( ! isset( $done[ $rk ] ) && ! empty( $cc[ $rk ] ) && '' !== $l['region_slug'] ) {
 			$done[ $rk ] = 1;
-			$out[]       = array( $l['region'], '', $rel( $l['country_slug'] . '/' . $l['region_slug'] ), $cc[ $rk ], 0, $l['country'] );
+			$out[]       = array( $l['region'], '', $rel( $l['country_slug'] . '/' . $l['region_slug'] ), $own( $l['country_slug'] . '/' . $l['region_slug'], $cc[ $rk ] ), 0, $l['country'] );
 		}
 	}
 	foreach ( $locs as $l ) {
 		$n = $cnt[ strtolower( $l['country'] . '|' . $l['region'] . '|' . $l['city'] ) ] ?? 0;
-		if ( $n && '' !== $l['city_slug'] ) {
-			$out[] = array( $l['city'], $l['region'], $rel( $l['country_slug'] . '/' . $l['region_slug'] . '/' . $l['city_slug'] ), $n, 1, $l['country'] );
+		if ( $n && '' !== $l['city_slug'] && ! ( function_exists( 'dirs_ix_town_is_county' ) && '' !== dirs_ix_town_is_county( $l['country_slug'], $l['region_slug'], $l['city_slug'] ) ) ) { // 0.3.34: no county twins
+			$out[] = array( $l['city'], $l['region'], $rel( $l['country_slug'] . '/' . $l['region_slug'] . '/' . $l['city_slug'] ), $own( $l['country_slug'] . '/' . $l['region_slug'] . '/' . $l['city_slug'], $n ), 1, $l['country'] );
 		}
 	}
 	// 1.5.55: places in Wales, Scotland and Northern Ireland without a page of their own, and the aliases.
@@ -401,7 +403,7 @@ function dirs_sp_js_index( $idx ) {
 		if ( isset( $e[8] ) ) {
 			continue; // aliases last
 		}
-		$parts = explode( '/', trim( substr( untrailingslashit( (string) $e[2] ), strlen( $base ) - 1 ), '/' ) );
+		$parts = explode( '/', trim( preg_replace( '#^/(?:location|' . preg_quote( trim( (string) dirs_cfg( 'places.places_path', 'places' ), '/' ), '#' ) . ')/#', '', untrailingslashit( (string) $e[2] ) . '/' ), '/' ) ); // 0.3.34
 		if ( 2 === $e[4] ) {
 			$crow[ $e[0] ] = $map[ $i ] = count( $a );
 			$a[]           = array( $e[0], -2, $sl( $e[0], $parts[0] ), $e[3] );
@@ -426,7 +428,8 @@ function dirs_sp_js_index( $idx ) {
 		}
 	}
 	$idx['a']  = $a;
-	$idx['ab'] = $base;
+	$idx['ab'] = $base; // country hubs
+	$idx['pb'] = trailingslashit( wp_make_link_relative( dirs_ix_places_url( '' ) ) ); // 0.3.34: county and town pages (/places/)
 	$idx['su'] = wp_make_link_relative( dirs_search_url() );
 	// Search synonyms for the suggestions: [[queries], label, type page path, venues].
 	$sy = array();
