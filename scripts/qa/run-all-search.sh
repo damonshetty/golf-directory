@@ -5,7 +5,7 @@
 set -u
 OUT=${1:?out dir}; mkdir -p "$OUT"
 R=$(cd "$(dirname "$0")/../.." && pwd); Q=$R/scripts/qa; B=${BASE:-http://localhost:8081}
-WP="sudo -u www-data wp --path=/var/www/golf"
+WP="sudo -u www-data HOME=/tmp wp --path=/var/www/golf"
 $WP eval-file $Q/search-test-courses.php > "$OUT/load-courses.txt" 2>&1
 for s in golf-full carp-parity golf-012 golf golf-020 golf-021; do python3 $Q/search-test.py $Q/search-tests-$s.csv --base $B --out "$OUT/$s.csv" > "$OUT/$s.txt" 2>&1; done
 $WP eval-file $Q/search-test-courses.php islands >> "$OUT/load-courses.txt" 2>&1

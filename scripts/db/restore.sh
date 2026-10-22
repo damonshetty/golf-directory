@@ -9,7 +9,7 @@ IN=${1:?dump file}; [ "${2:-}" = --yes ] || { echo "This replaces database $DB_N
 # and end with mysqldump's "Dump completed" line.
 RD() { case "$IN" in *.gz) zcat "$IN" ;; *) cat "$IN" ;; esac; }
 for t in options posts postmeta geodir_gd_place_detail; do
-  RD | grep -q "CREATE TABLE \`[a-z0-9_]*_$t\`" || { echo "Refusing: $IN has no CREATE TABLE for *_$t (partial dump?)" >&2; exit 1; }
+  RD | grep "CREATE TABLE \`[a-z0-9_]*_$t\`" >/dev/null || { echo "Refusing: $IN has no CREATE TABLE for *_$t (partial dump?)" >&2; exit 1; }
 done
 RD | tail -n 3 | grep -q "Dump completed" || { echo "Refusing: $IN does not end with 'Dump completed' (cut short?)" >&2; exit 1; }
 bash "$(dirname "$0")/backup.sh" >/dev/null && log "Safety dump of the current $DB_NAME made in $BACKUP_DIR"
