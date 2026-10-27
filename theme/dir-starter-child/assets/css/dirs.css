@@ -1373,3 +1373,15 @@ a.ds-chip.k:hover,a.ds-chip.k:focus-visible{border-color:var(--ds-line);text-dec
 .ds-loctype-nl{cursor:default}
 .ds-loc-nearmore{color:#5b6455;font-size:.92em}
 .ds-home-cty h3{margin:1em 0 .3em;font-size:1.05rem}.ds-home-cty ul{columns:3 14em;padding:0;list-style:none;margin:0}.ds-home-cty li{break-inside:avoid;padding:2px 0}.ds-home-cty span{color:#6b7466;font-size:.88em}
+
+/* 0.3.37 home "Play and learn" box: pastel cards, 1 col phone, 2 col tablet, 4 col desktop */
+.ds-play-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+.ds-play-c{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:22px;border:2px solid rgba(20,67,47,.10);color:#17201b;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.ds-play-c:hover,.ds-play-c:focus-visible{transform:translateY(-2px);box-shadow:0 10px 24px -14px rgba(20,40,30,.45)}
+.ds-play-c b{font-size:18px;line-height:1.2}
+.ds-play-c small{font-size:14.5px;color:#3d4a43;line-height:1.4;flex:1}
+.ds-play-i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;font-size:22px;font-weight:900;color:#14432f;box-shadow:0 2px 0 rgba(20,67,47,.12)}
+.ds-play-go{font-weight:800;color:#14432f;font-size:15px}
+.ds-play-q{background:#e3f4ea}.ds-play-d{background:#fdebdc}.ds-play-w{background:#e4eefb}.ds-play-l{background:#fbf3d6}
+@media (max-width:1000px){.ds-play-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.ds-play-g{grid-template-columns:1fr;gap:10px}.ds-play-c{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;row-gap:2px;padding:14px}.ds-play-i{grid-row:1/4}.ds-play-c b{font-size:17px}}

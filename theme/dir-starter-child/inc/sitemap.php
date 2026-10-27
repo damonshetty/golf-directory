@@ -127,6 +127,18 @@ add_filter( 'wp_sitemaps_posts_pre_url_list', function ( $list, $post_type, $pag
 			$list[] = array( 'loc' => dirs_guide_url( $slug ), 'lastmod' => '' !== $x[1] ? $x[1] : gmdate( 'Y-m-d' ) );
 		}
 	}
+	// 0.3.37: quizzes, the daily game, the course finder and the /learn/ lessons.
+	if ( function_exists( 'dirs_quiz_url' ) ) {
+		foreach ( array( dirs_quiz_url(), dirs_quiz_url( 'easy' ), dirs_quiz_url( 'medium' ), dirs_quiz_url( 'hard' ), dirs_quiz_url( 'rules-for-beginners' ), dirs_quiz_url( 'which-course' ), dirs_game_url() ) as $u ) {
+			$list[] = array( 'loc' => $u );
+		}
+	}
+	if ( function_exists( 'dirs_learn_url' ) ) {
+		$list[] = array( 'loc' => dirs_learn_url() );
+		foreach ( dirs_learn_lessons() as $slug => $x ) {
+			$list[] = array( 'loc' => dirs_learn_url( is_string( $slug ) ? $slug : (string) ( $x['slug'] ?? '' ) ) );
+		}
+	}
 	return $list;
 }, 10, 3 );
 

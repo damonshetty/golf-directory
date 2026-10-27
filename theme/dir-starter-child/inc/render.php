@@ -195,7 +195,26 @@ function dirs_render_home_types() {
 		}
 		$h .= sprintf( '<a class="ds-type t%d" href="%s">%s<span class="nm">%s</span><small>%s</small><b class="n">%s</b></a>', ( $i++ % 8 ) + 1, esc_url( dirs_places_url( array( 'type' => $k ) ) ), dirs_icon( $t[3] ?? 'pin' ), esc_html( dirs_ucfirst( (string) $t[2] ) ), esc_html( $t[0] ), esc_html( dirs_course_count( (int) $d['types'][ $k ] ) ) );
 	}
-	return $kinds . ( '' === $h ? '' : '<section class="ds ds-wrap ds-sec"><h2>' . esc_html( '' !== $kinds ? 'Golf courses by type' : 'Browse by type' ) . '</h2><p class="ds-sub">Live counts from our listings</p><div class="ds-types">' . $h . '</div></section>' );
+	return $kinds . dirs_render_home_play() . ( '' === $h ? '' : '<section class="ds ds-wrap ds-sec"><h2>' . esc_html( '' !== $kinds ? 'Golf courses by type' : 'Browse by type' ) . '</h2><p class="ds-sub">Live counts from our listings</p><div class="ds-types">' . $h . '</div></section>' );
+}
+
+/* ---------------- 0.3.37 Play and learn box (Damon 27 Oct): quizzes, daily game, course finder, lessons. No JS. ---------------- */
+function dirs_render_home_play() {
+	if ( ! function_exists( 'dirs_quiz_url' ) || ! function_exists( 'dirs_learn_url' ) ) {
+		return '';
+	}
+	$cards = array(
+		array( 'q', dirs_quiz_url(), 'Rules quizzes', 'Easy, medium and hard, plus one for beginners and juniors.', 'Take a quiz' ),
+		array( 'd', dirs_game_url(), 'Guess the course', 'A new mystery UK course every day. Six guesses.', 'Play today' ),
+		array( 'w', dirs_quiz_url( 'which-course' ), 'Which course suits you?', 'Answer a few questions and get courses near you.', 'Find my course' ),
+		array( 'l', dirs_learn_url(), 'Learn golf', 'Short, interactive lessons for Beginner, Improver and Advanced.', 'Start learning' ),
+	);
+	$em = array( 'q' => '?', 'd' => '&#9971;', 'w' => '&#10148;', 'l' => '&#9733;' );
+	$h  = '';
+	foreach ( $cards as $c ) {
+		$h .= sprintf( '<a class="ds-play-c ds-play-%1$s" href="%2$s"><span class="ds-play-i" aria-hidden="true">%3$s</span><b>%4$s</b><small>%5$s</small><span class="ds-play-go">%6$s &rsaquo;</span></a>', $c[0], esc_url( $c[1] ), $em[ $c[0] ], esc_html( $c[2] ), esc_html( $c[3] ), esc_html( $c[4] ) );
+	}
+	return '<section class="ds ds-wrap ds-sec ds-play" aria-labelledby="ds-play-h"><h2 id="ds-play-h">Play and learn</h2><p class="ds-sub">Free golf quizzes, a daily puzzle and lessons. No sign-up needed.</p><div class="ds-play-g">' . $h . '</div></section>';
 }
 
 /* ---------------- Listings on the map (Leaflet + markercluster, loaded when scrolled near) ---------------- */
