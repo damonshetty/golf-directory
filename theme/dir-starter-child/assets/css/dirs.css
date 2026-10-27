@@ -1394,3 +1394,4 @@ a.ds-chip.k:hover,a.ds-chip.k:focus-visible{border-color:var(--ds-line);text-dec
 .ds-rad.on{background:#e3f4ea;border-color:#1f6f4a}
 .ds-neartown{margin:6px 0 0;font-size:15px;color:#3d4a43}
 .ds-neartown a{font-weight:700}
+.ds-play-th{margin:22px 0 8px;font-size:18px}.ds-play-t{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}.ds-play-t a{display:block;padding:10px 14px;border:1px solid #d5e3d9;border-radius:10px;background:#fff;color:inherit;text-decoration:none}.ds-play-t small{display:block;color:#4a5a50}.ds-play-t a:hover b{text-decoration:underline}

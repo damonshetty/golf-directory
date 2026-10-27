@@ -5,3 +5,6 @@ Needs Damon's OK before any live change.
 3. Brotli depends on the host: shared hosting (IONOS) usually has mod_deflate only; the <IfModule> wrappers make the block safe either way.
 4. Check with: curl -sI -H 'Accept-Encoding: br,gzip' <site>/wp-content/themes/dir-starter-child/assets/css/dirs.min.css (expect max-age=31536000).
 5. Run bash scripts/qa/lighthouse.sh <outdir> https://<live-host> (budgets: perf >=95, LCP <=2.5 s, TBT <=100 ms, <=20 requests, <=250 KB).
+
+## Before go-live: remove local QA helpers
+- [ ] Delete `wp-content/mu-plugins/qa-robots-preview.php` (local robots preview for the "X-Dirs-QA: 1" header; added 27 Oct for the canonical audit). It must never reach the live host.

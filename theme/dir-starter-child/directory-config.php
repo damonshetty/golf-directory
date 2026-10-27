@@ -466,6 +466,8 @@ return array(
 	// 0.3.3: live forecasts OFF. Open-Meteo's free API is non-commercial; switch on only after Damon approves a paid /
 	// commercial plan. While off, no weather service is called; listings show a plain link to the Met Office forecast
 	// for the pin instead ('fallback' => 'metoffice'; '' shows nothing).
+	// 0.3.41 trip planner. events stays false until Damon approves an official organiser source.
+	'trip' => array( 'events' => false ),
 	'weather' => array(
 		'enabled'        => false,
 		'fallback'       => 'metoffice',

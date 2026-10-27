@@ -214,7 +214,20 @@ function dirs_render_home_play() {
 	foreach ( $cards as $c ) {
 		$h .= sprintf( '<a class="ds-play-c ds-play-%1$s" href="%2$s"><span class="ds-play-i" aria-hidden="true">%3$s</span><b>%4$s</b><small>%5$s</small><span class="ds-play-go">%6$s &rsaquo;</span></a>', $c[0], esc_url( $c[1] ), $em[ $c[0] ], esc_html( $c[2] ), esc_html( $c[3] ), esc_html( $c[4] ) );
 	}
-	return '<section class="ds ds-wrap ds-sec ds-play" aria-labelledby="ds-play-h"><h2 id="ds-play-h">Play and learn</h2><p class="ds-sub">Free golf quizzes, a daily puzzle and lessons. No sign-up needed.</p><div class="ds-play-g">' . $h . '</div></section>';
+	return '<section class="ds ds-wrap ds-sec ds-play" aria-labelledby="ds-play-h"><h2 id="ds-play-h">Play and learn</h2><p class="ds-sub">Free golf quizzes, a daily puzzle and lessons. No sign-up needed.</p><div class="ds-play-g">' . $h . '</div>' . dirs_render_home_tools() . '</section>';
+}
+
+/** 0.3.41: planning tools under the Play and learn cards (plain links, no JS). */
+function dirs_render_home_tools() {
+	$t = apply_filters( 'dirs_home_tools', function_exists( 'dirs_trip_url' ) ? array( array( dirs_trip_url(), 'Golf trip planner', 'Courses, fees, stays and things to do for a golf break' ) ) : array() );
+	if ( ! $t ) {
+		return '';
+	}
+	$h = '';
+	foreach ( $t as $x ) {
+		$h .= '<li><a href="' . esc_url( $x[0] ) . '"><b>' . esc_html( $x[1] ) . '</b> <small>' . esc_html( $x[2] ) . '</small></a></li>';
+	}
+	return '<h3 class="ds-play-th">Plan your golf</h3><ul class="ds-play-t">' . $h . '</ul>';
 }
 
 /* ---------------- Listings on the map (Leaflet + markercluster, loaded when scrolled near) ---------------- */

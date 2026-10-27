@@ -144,6 +144,9 @@ add_filter( 'wp_sitemaps_posts_pre_url_list', function ( $list, $post_type, $pag
 			$list[] = array( 'loc' => $u );
 		}
 	}
+	if ( function_exists( 'dirs_trip_url' ) ) {
+		$list[] = array( 'loc' => dirs_trip_url() ); // 0.3.41
+	}
 	return $list;
 }, 10, 3 );
 

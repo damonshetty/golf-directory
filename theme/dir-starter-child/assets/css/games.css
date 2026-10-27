@@ -64,3 +64,10 @@
 .gl-calc{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.gl-calc label{display:flex;flex-direction:column;font-weight:700;gap:4px}.gl-out{flex-basis:100%;font-weight:700;font-size:1.1rem;color:var(--gq-g)}
 .gl-res{font-weight:700;color:var(--gq-g)}.gl-venues{background:var(--gq-gl);padding:10px 12px;border-radius:10px}
 @media (prefers-reduced-motion:reduce){.gq *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* 0.3.41 trip planner */
+.tp-form select{margin:0 4px}.tp-form .gq-choice input[type=text],.tp-form input[name=from]{width:100%;max-width:360px;padding:8px;font-size:16px}
+.tp-c{border:1px solid #d5e3d9;border-radius:12px;padding:14px 16px;margin:14px 0;background:#fff;break-inside:avoid}.tp-c h3{margin:4px 0}
+.tp-dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:10px 0}.tp-dl dt{font-weight:700}.tp-dl dd{margin:0}
+.tp-poi ul{margin:6px 0;padding-left:18px}.tp-poi li{margin:4px 0}.tp-alt li{margin:4px 0}.tp-act{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+@media print{.ds-site-header,.site-header,footer,.tp-form,.tp-act,.gq-crumbs,nav{display:none!important}.tp-c{border-color:#999}a{color:#000}.tp-poi[open] summary{font-weight:700}}
+.tp a,.tp-poi a,.tp-alt a,.tp-links a,.tp-credit a{text-decoration:underline}
