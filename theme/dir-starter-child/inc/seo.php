@@ -14,12 +14,21 @@ add_filter( 'pre_get_document_title', function ( $t ) {
 }, 99 );
 
 /*
- * Noindex until owner review: a listing is noindex, follow (and left out of the sitemap) until the owner has reviewed it
- * and ticked "Owner reviewed" (post meta _dirs_owner_reviewed = 1, box on the listing edit screen). Turn off with
- * seo.noindex_unreviewed => false only when every listing has been reviewed.
+ * 0.3.41 (Damon 27 Oct): the owner-review rule is dropped. A listing is indexable, and in the sitemap, when it is published,
+ * open or closed alike, has been checked on its own site (last_checked set) and is not a test fixture ("(TEST)" in the title).
+ * Anything else stays noindex, follow and out of the sitemap. WP core pages the sitemap at 2,000 URLs per file (< 50k limit).
  */
-function dirs_owner_reviewed( $id ) {
-	return ! dirs_cfg( 'seo.noindex_unreviewed', true ) || '1' === (string) get_post_meta( (int) $id, '_dirs_owner_reviewed', true );
+function dirs_indexable_venue_ids() {
+	static $m = null;
+	if ( null === $m ) {
+		global $wpdb;
+		$ids = $wpdb->get_col( 'SELECT d.post_id FROM ' . dirs_join( true ) . " WHERE d.last_checked IS NOT NULL AND d.last_checked <> '' AND p.post_title NOT LIKE '%(TEST)%' ORDER BY d.post_id" ); // phpcs:ignore
+		$m   = array_flip( array_map( 'intval', (array) $ids ) );
+	}
+	return $m;
+}
+function dirs_owner_reviewed( $id ) { // name kept for callers: "may be indexed".
+	return isset( dirs_indexable_venue_ids()[ (int) $id ] );
 }
 add_filter( 'wp_robots', function ( $r ) {
 	if ( is_singular( dirs_cfg( 'site.post_type', 'gd_place' ) ) && ! dirs_owner_reviewed( get_queried_object_id() ) ) {
@@ -31,8 +40,10 @@ add_filter( 'wp_robots', function ( $r ) {
 	return $r;
 }, 30 );
 add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
-	if ( dirs_cfg( 'site.post_type', 'gd_place' ) === $post_type && dirs_cfg( 'seo.noindex_unreviewed', true ) ) {
-		$args['meta_query'] = array( array( 'key' => '_dirs_owner_reviewed', 'value' => '1' ) ); // phpcs:ignore
+	if ( dirs_cfg( 'site.post_type', 'gd_place' ) === $post_type ) {
+		$ids              = array_keys( dirs_indexable_venue_ids() );
+		$args['post__in'] = $ids ? $ids : array( 0 );
+		$args['orderby']  = 'ID';
 	}
 	return $args;
 }, 10, 2 );
