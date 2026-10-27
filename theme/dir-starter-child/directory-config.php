@@ -480,15 +480,20 @@ return array(
 	// for the pin instead ('fallback' => 'metoffice'; '' shows nothing).
 	// 0.3.41 trip planner. events stays false until Damon approves an official organiser source.
 	'trip' => array( 'events' => false ),
+	// 0.3.45: provider 'metoffice' = Met Office Weather DataHub (free 360 calls/day, commercial use OK, credit
+	// "Powered by Met Office data"). Needs Damon's DataHub key in wp-config.php: define( 'DIRS_METOFFICE_KEY', '...' ).
+	// Stays OFF: flip 'enabled' => true only once the key is in place. 'openmeteo' is non-commercial only.
 	'weather' => array(
 		'enabled'        => false,
+		'provider'       => 'metoffice',
+		'mo_daily_cap'   => 300,                      // stop outside calls below the 360/day free quota
 		'fallback'       => 'metoffice',
 		'fallback_text'  => 'Met Office forecast near %s',
 		'heading'        => 'Weather this week',
 		'show_pressure'  => false,                    // barometric trend (useful for some outdoor activities)
 		'show_wind'      => true,
 		'pressure_note'  => '',
-		'credit'         => 'Weather data by Open-Meteo.com (CC BY 4.0)',
+		'credit'         => 'Powered by Met Office data',
 	),
 
 	/* ---------------------------------------------------------------- search */
@@ -807,7 +812,7 @@ return array(
 		'places'   => 'Place names and town centres © OpenStreetMap contributors (ODbL); Northern Ireland place names and address checks (OSNI Open Data): Contains LPS Intellectual Property © Crown copyright and database right. This information is licensed under the terms of the Open Government Licence (<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a>)',
 		'pins_ni'  => 'Northern Ireland map pins: contains Sport Northern Ireland Active Places NI data, licensed under the Open Government Licence (<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a>)',
 		'nearby'   => 'Nearby towns from <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0)', // 0.3.25 search field nearby_towns
-		'weather'  => 'Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0)',
+		'weather'  => 'Powered by <a href="https://www.metoffice.gov.uk/services/data">Met Office data</a>', // 0.3.45 provider metoffice (shown only when weather is on)
 	),
 	'legal'   => array(
 		// Footer links show only when the page exists AND is published. Placeholders in templates/ say "draft".

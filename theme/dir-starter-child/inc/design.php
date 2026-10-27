@@ -155,7 +155,9 @@ add_filter( 'dirs_config', function ( $c ) {
 		array( 'Driving ranges', array( 'kind' => array( 'range' ) ) ),
 		array( 'Crazy golf', array( 'kind' => array( 'crazy' ) ) ),
 	);
-	$c['weather']['enabled'] = false; // placeholder instead (see the output filter below)
+	if ( ! ( ! empty( $c['weather']['enabled'] ) && 'metoffice' === ( $c['weather']['provider'] ?? '' ) && defined( 'DIRS_METOFFICE_KEY' ) ) ) { // 0.3.45: live only with switch + key
+		$c['weather']['enabled'] = false; // placeholder instead (see the output filter below)
+	}
 	$c['weather']['fallback'] = ''; // 0.3.3: no Met Office link box as well as the placeholder (one weather box)
 	return $c;
 }, 20 );

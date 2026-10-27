@@ -130,7 +130,8 @@ function dirs_weather_box( $r ) {
 	if ( abs( $lat ) < 0.01 && abs( $lon ) < 0.01 ) {
 		return '';
 	}
-	$fx = dirs_weather_forecast( $lat, $lon );
+	$mo = 'metoffice' === dirs_cfg( 'weather.provider', 'openmeteo' );
+	$fx = $mo ? dirs_weather_metoffice( $lat, $lon ) : dirs_weather_forecast( $lat, $lon );
 	if ( ! $fx || empty( $fx['days'] ) ) {
 		return '';
 	}
@@ -148,7 +149,9 @@ function dirs_weather_box( $r ) {
 		. '<h2 id="ds-wx-h">' . ( function_exists( 'dirs_icon' ) ? dirs_icon( 'clock' ) : '' ) . esc_html( (string) dirs_cfg( 'weather.heading', 'Weather' ) ) . '</h2>'
 		. ( dirs_cfg( 'weather.show_pressure', false ) ? dirs_weather_pressure_html( $fx['pressure'] ?? null ) : '' )
 		. '<ul class="ds-wx-days">' . $lis . '</ul>'
-		. '<p class="ds-meta">3-day forecast from <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo<span class="ds-sr"> (opens in a new tab)</span></a>, cached on our server. Check conditions before you travel.</p>'
+		. ( $mo
+			? '<p class="ds-meta">Powered by <a href="https://www.metoffice.gov.uk/services/data" rel="noopener" target="_blank">Met Office data<span class="ds-sr"> (opens in a new tab)</span></a>. 3-day forecast, cached on our server. Check conditions before you travel.</p>'
+			: '<p class="ds-meta">3-day forecast from <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo<span class="ds-sr"> (opens in a new tab)</span></a>, cached on our server. Check conditions before you travel.</p>' )
 		. '</section>';
 }
 
@@ -250,4 +253,76 @@ function dirs_status_badge_html( $r ) {
 		'open'    => 'g',
 	)[ $b['slug'] ] ?? 'g';
 	return '<span class="ds-chip ds-status ds-status-' . esc_attr( $b['slug'] ) . ' ' . esc_attr( $cls ) . '" title="' . esc_attr( $b['title'] ) . '">' . esc_html( $b['label'] ) . '</span>';
+}
+
+/**
+ * 0.3.45 Met Office Weather DataHub provider (Site-specific "daily" point forecast). Off unless config
+ * weather.enabled=true AND weather.provider='metoffice' AND the key is defined in wp-config.php as DIRS_METOFFICE_KEY
+ * (never in git or config). Free tier: 360 calls/day, so the cache is 6 hours per ~11 km cell; a quota guard stops
+ * outside calls at weather.mo_daily_cap (default 300) per UTC day and serves stale or the Met Office link box.
+ * Attribution required: "Powered by Met Office data".
+ * @return array{days:array,pressure:null,fetched:string}|null
+ */
+function dirs_weather_metoffice( $lat, $lon ) {
+	$key = defined( 'DIRS_METOFFICE_KEY' ) ? (string) DIRS_METOFFICE_KEY : '';
+	$tk  = 'dirs_wxmo_' . md5( round( $lat, 1 ) . '_' . round( $lon, 1 ) );
+	$hit = get_transient( $tk );
+	if ( is_array( $hit ) && ! empty( $hit['days'] ) ) {
+		return $hit;
+	}
+	$qk = 'dirs_wxmo_q_' . gmdate( 'Ymd' );
+	$n  = (int) get_transient( $qk );
+	if ( '' === $key || $n >= (int) dirs_cfg( 'weather.mo_daily_cap', 300 ) ) {
+		return null;
+	}
+	set_transient( $qk, $n + 1, DAY_IN_SECONDS );
+	$url = add_query_arg( array( 'latitude' => round( $lat, 3 ), 'longitude' => round( $lon, 3 ), 'excludeParameterMetadata' => 'true', 'includeLocationName' => 'false' ), 'https://data.hub.api.metoffice.gov.uk/sitespecific/v0/point/daily' );
+	$res = wp_remote_get( $url, array( 'timeout' => 4, 'user-agent' => dirs_user_agent(), 'headers' => array( 'apikey' => $key, 'accept' => 'application/json' ) ) );
+	if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
+		return null;
+	}
+	$out = dirs_weather_metoffice_parse( json_decode( wp_remote_retrieve_body( $res ), true ) );
+	if ( $out ) {
+		set_transient( $tk, $out, 6 * HOUR_IN_SECONDS );
+	}
+	return $out;
+}
+/** Parse a DataHub daily GeoJSON body into the same shape as dirs_weather_forecast(). Today onwards, 3 days. */
+function dirs_weather_metoffice_parse( $j ) {
+	$ts = $j['features'][0]['properties']['timeSeries'] ?? null;
+	if ( ! is_array( $ts ) ) {
+		return null;
+	}
+	$today = wp_date( 'Y-m-d' );
+	$days  = array();
+	foreach ( $ts as $t ) {
+		$d = substr( (string) ( $t['time'] ?? '' ), 0, 10 );
+		if ( $d < $today || count( $days ) >= 3 ) {
+			continue;
+		}
+		$code = $t['daySignificantWeatherCode'] ?? ( $t['nightSignificantWeatherCode'] ?? null );
+		$wind = $t['midday10MWindSpeed'] ?? null; // m/s
+		$days[] = array(
+			'date'  => $d,
+			'code'  => (int) $code,
+			'label' => dirs_weather_mo_label( $code ),
+			'tmax'  => isset( $t['dayMaxScreenTemperature'] ) ? round( (float) $t['dayMaxScreenTemperature'] ) : null,
+			'tmin'  => isset( $t['nightMinScreenTemperature'] ) ? round( (float) $t['nightMinScreenTemperature'] ) : null,
+			'rain'  => isset( $t['dayProbabilityOfPrecipitation'] ) ? (int) $t['dayProbabilityOfPrecipitation'] : null,
+			'wind'  => null !== $wind ? round( (float) $wind * 3.6 ) : null,
+		);
+	}
+	return $days ? array( 'days' => $days, 'pressure' => null, 'fetched' => gmdate( 'c' ) ) : null;
+}
+/** Met Office significant weather code -> short label. */
+function dirs_weather_mo_label( $c ) {
+	if ( null === $c || ! is_numeric( $c ) ) {
+		return 'Mixed';
+	}
+	$m = array( 0 => 'Clear', 1 => 'Sunny', 2 => 'Partly cloudy', 3 => 'Partly cloudy', 5 => 'Mist', 6 => 'Fog', 7 => 'Cloudy', 8 => 'Overcast',
+		9 => 'Light showers', 10 => 'Light showers', 11 => 'Drizzle', 12 => 'Light rain', 13 => 'Heavy showers', 14 => 'Heavy showers', 15 => 'Heavy rain',
+		16 => 'Sleet showers', 17 => 'Sleet showers', 18 => 'Sleet', 19 => 'Hail showers', 20 => 'Hail showers', 21 => 'Hail',
+		22 => 'Light snow showers', 23 => 'Light snow showers', 24 => 'Light snow', 25 => 'Heavy snow showers', 26 => 'Heavy snow showers', 27 => 'Heavy snow',
+		28 => 'Thunder showers', 29 => 'Thunder showers', 30 => 'Thunderstorm' );
+	return $m[ (int) $c ] ?? 'Mixed';
 }
