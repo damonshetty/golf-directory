@@ -520,6 +520,29 @@ add_action( 'wp', function () {
 	}, 20 );
 }, 20 );
 
+/* ---------- under-18s (0.3.36, Damon 27 Oct 2026) ---------- */
+/**
+ * Under-18s key-facts line. junior_policy is a short summary in our own words of the club's own published rule; the club
+ * page link comes from junior_source ("URL (YYYY-MM-DD)", admin only). Never worded as law. Unknown -> contact the club.
+ */
+function dirs_junior_item( $r ) {
+	$pol = trim( wp_strip_all_tags( (string) ( $r['junior_policy'] ?? '' ) ) );
+	$src = trim( (string) ( $r['junior_source'] ?? '' ) );
+	$url = preg_match( '#^(https?://\S+)#', $src, $m ) ? $m[1] : '';
+	$dt  = preg_match( '/\((\d{4}-\d\d)-\d\d\)/', $src, $d ) ? wp_date( 'M Y', strtotime( $d[1] . '-15 12:00:00' ) ) : '';
+	if ( '' === $pol ) {
+		return dirs_kl_item( 'rules', 'Under-18s', esc_html( (string) dirs_cfg( 'copy.junior_fallback', 'Please contact the club for under-18 rules.' ) ) );
+	}
+	$h = '<span class="ds-jp">Club rule: ' . esc_html( $pol ) . '</span>';
+	if ( $url && dirs_url_ok( $url ) ) {
+		$h .= '<br><a class="ds-rlink2" href="' . esc_url( $url ) . '" rel="noopener" target="_blank">See the club’s own page<span class="ds-sr"> (opens in a new tab)</span></a>';
+	}
+	if ( $dt ) {
+		$h .= ' <small class="ds-meta">Checked in ' . esc_html( $dt ) . '</small>';
+	}
+	return dirs_kl_item( 'rules', 'Under-18s', $h );
+}
+
 /* ---------- render ---------- */
 /** Key facts item: icon inside the <dt> so the <dl> only holds div > dt + dd (valid structure). */
 function dirs_kl_item( $icon, $label, $dd_html ) {
@@ -782,6 +805,7 @@ function dirs_render_venue() {
 			$kl    .= dirs_kl_item( 'clock', 'Open times', '<span class="ds-hours">' . implode( '<br>', array_map( 'esc_html', $ohl ) ) . '</span>' );
 		}
 	}
+	$kl .= dirs_junior_item( $r ); // 0.3.36: Under-18s line (club rule from the official site, else contact the club)
 	$grp = dirs_v( $r, 'group' );
 	if ( '' !== $grp && html_entity_decode( $grp ) !== $name ) {
 		$gw  = (array) dirs_cfg( 'nouns.group', array( 'owner', 'owners' ) );

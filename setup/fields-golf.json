@@ -468,6 +468,27 @@
   "show_in": ""
  },
  {
+  "htmlvar_name": "junior_policy",
+  "frontend_title": "Under-18s (club rule)",
+  "field_type": "text",
+  "data_type": "VARCHAR",
+  "field_icon": "fas fa-child",
+  "frontend_desc": "0.3.36: short neutral summary in our own words of the club's junior / under-18 rule, ONLY from the club's own official site. Never present it as law. Leave empty when unknown (page shows 'Please contact the club for under-18 rules').",
+  "sort_order": 31,
+  "show_in": ""
+ },
+ {
+  "htmlvar_name": "junior_source",
+  "frontend_title": "Under-18s source (admin)",
+  "field_type": "textarea",
+  "field_icon": "fas fa-link",
+  "frontend_desc": "Official page URL and checked date for junior_policy. Never shown as text (the URL is used for the club link).",
+  "sort_order": 31,
+  "data_type": "TEXT",
+  "for_admin_use": 1,
+  "show_in": ""
+ },
+ {
   "htmlvar_name": "disabled_access",
   "frontend_title": "Disabled access",
   "field_type": "select",

@@ -101,6 +101,7 @@ function dirs_render_footer() {
 		<?php echo dirs_credits_html(); // phpcs:ignore ?>
 	</div>
 	<p class="ds-wrap ds-srcline"><?php echo esc_html( (string) dirs_cfg( 'copy.source_line', '' ) ); ?></p>
+	<p class="ds-wrap ds-srcline ds-junior-note"><?php echo esc_html( (string) dirs_cfg( 'copy.junior_note', 'There’s no general UK law on adult accompaniment for golf; each club sets its own rules.' ) ); ?></p><?php // 0.3.36 ?>
 </footer>
 	<?php
 	return ob_get_clean();
