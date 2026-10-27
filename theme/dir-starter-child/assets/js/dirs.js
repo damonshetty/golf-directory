@@ -276,3 +276,19 @@
 	}
 	sync();
 } )();
+
+/* 0.3.44 "Played it" toggle on venue pages: localStorage "dirs-played" (this browser only, no cookie, nothing sent). */
+( function () {
+	var D = document, K = 'dirs-played', b = D.querySelector( '[data-ds-played]' );
+	if ( ! b ) { return; }
+	function get() { try { var v = JSON.parse( localStorage.getItem( K ) || '[]' ); return Array.isArray( v ) ? v : []; } catch ( e ) { return []; } }
+	var id = +b.getAttribute( 'data-ds-played' ), lab = b.querySelector( '.ds-tl' );
+	function sync() { var on = get().some( function ( x ) { return +x.i === id; } ); b.setAttribute( 'aria-pressed', on ? 'true' : 'false' ); lab.textContent = on ? 'Played' : 'Played it'; }
+	b.addEventListener( 'click', function () {
+		var L = get(), on = L.some( function ( x ) { return +x.i === id; } );
+		L = on ? L.filter( function ( x ) { return +x.i !== id; } ) : L.concat( [ { i: id, n: b.getAttribute( 'data-name' ), u: b.getAttribute( 'data-u' ), c: b.getAttribute( 'data-c' ), na: b.getAttribute( 'data-na' ), k: b.getAttribute( 'data-k' ), d: new Date().toISOString().slice( 0, 10 ) } ] );
+		try { localStorage.setItem( K, JSON.stringify( L ) ); } catch ( e ) {}
+		sync();
+	} );
+	sync();
+} )();

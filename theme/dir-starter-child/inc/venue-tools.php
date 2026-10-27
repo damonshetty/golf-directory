@@ -195,6 +195,7 @@ function dirs_venue_tools( $r ) {
 	return '<div class="ds-vtools">'
 		. '<button type="button" class="ds-tbtn ds-save" data-ds-save="' . $id . '" data-name="' . $n . '" aria-pressed="false">' . dirs_tool_icon( 'heart' ) . '<span class="ds-tl">Save</span></button>'
 		. '<button type="button" class="ds-tbtn ds-cmp" data-ds-cmp="' . $id . '" data-name="' . $n . '" aria-pressed="false">' . dirs_tool_icon( 'compare' ) . '<span class="ds-tl">Compare</span></button>'
+		. ( function_exists( 'dirs_played_button' ) ? dirs_played_button( $r ) : '' )
 		. dirs_share_box( get_permalink( $id ), $name, 'ds-sharepop-' . $id )
 		. '<a class="ds-tbtn ds-rep" href="' . esc_url( dirs_report_url( $id ) ) . '">' . dirs_tool_icon( 'flag' ) . '<span class="ds-tl">Report a change</span></a>'
 		. '</div>';
