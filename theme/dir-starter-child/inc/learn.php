@@ -139,7 +139,7 @@ function dirs_learn_beginner_links() {
 			$o[] = '<a href="' . esc_url( dirs_term_url( $x['slug'], 'gd_placecategory' ) ) . '">' . esc_html( $t ) . '</a>';
 		}
 	}
-	$o[] = '<a href="' . esc_url( dirs_quiz_url( 'which-course' ) . '?want=short' ) . '">Find a short course near you</a>';
+	$o[] = '<a href="' . esc_url( home_url( '/start-golf/' ) ) . '">Beginner places near you</a>'; // 0.3.46
 	return '<p class="gq-note gl-venues"><b>Good places to start:</b> ' . implode( ' · ', $o ) . '. Short courses and ranges are a friendly first step.</p>';
 }
 

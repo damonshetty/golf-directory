@@ -74,3 +74,5 @@
 .dl-list{list-style:none;padding:0}.dl-p{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:8px;background:#e6f2ea;color:#1d5a3c;font-size:.9em}
 /* 0.3.44 played */
 .pl-badges{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.pl-b{border:1px solid #d5e3d9;border-radius:12px;padding:12px;background:#f6f8f6;display:flex;flex-direction:column;gap:2px;opacity:.75}.pl-b.on{background:#e6f2ea;border-color:#2a7d56;opacity:1}.pl-i{font-size:24px}.pl-st{font-size:.85em;color:#1d5a3c;font-weight:700}.pl-list li{margin:6px 0}.pl-x{margin-left:6px;background:none;border:1px solid #999;border-radius:6px;padding:2px 8px;cursor:pointer}
+.bg-steps{list-style:none;padding:0;display:grid;gap:14px}.bg-near{padding-left:1.1em}.bg-near li{margin:4px 0}
+.bg .gq-choice{display:flex;flex-direction:column;gap:4px}.bg .gq-choice input{width:100%;max-width:360px;box-sizing:border-box}

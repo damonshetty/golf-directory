@@ -149,6 +149,7 @@ add_filter( 'wp_sitemaps_posts_pre_url_list', function ( $list, $post_type, $pag
 		$list[] = array( 'loc' => home_url( '/compare/' ) ); // 0.3.42
 		$list[] = array( 'loc' => home_url( '/golf-deals/' ) ); // 0.3.43
 		$list[] = array( 'loc' => home_url( '/played/' ) ); // 0.3.44
+		$list[] = array( 'loc' => home_url( '/start-golf/' ) ); // 0.3.46
 	}
 	return $list;
 }, 10, 3 );

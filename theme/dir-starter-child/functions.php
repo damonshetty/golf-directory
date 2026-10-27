@@ -13,7 +13,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'DIRS_VER', '0.3.45' );
+define( 'DIRS_VER', '0.3.46' );
 /**
  * 0.3.4 SECURITY: flags for every JSON printed inside a <script> (JSON-LD, map data). JSON_HEX_TAG stops "</script>"
  * in visitor text from closing the block; HEX_AMP/APOS/QUOT keep & ' " out of the markup too. Always use these (or
@@ -66,6 +66,7 @@ require_once DIRS_DIR . '/inc/quizzes.php'; // 0.3.35: /quizzes/ hub, sourced qu
 require_once DIRS_DIR . '/inc/canonical.php'; // 0.3.41: canonical / duplicate audit fixes
 require_once DIRS_DIR . '/inc/trip.php';
 require_once DIRS_DIR . '/inc/deals.php';
+require_once DIRS_DIR . '/inc/beginner.php'; // 0.3.46 beginner pathway
 require_once DIRS_DIR . '/inc/played.php'; // 0.3.44: Played it checklist + badges (device only) // 0.3.43: /golf-deals/ twilight and deals (official prices only) // 0.3.41: /trip-planner/ (OSM POIs precomputed, ODbL)
 require_once DIRS_DIR . '/inc/learn.php'; // 0.3.35: /learn/ interactive lessons (R&A Rules), progress on device only
 
