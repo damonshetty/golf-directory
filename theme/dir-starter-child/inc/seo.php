@@ -139,7 +139,8 @@ function dirs_seo_head_fix( $h ) {
 	$dec = function ( $x ) {
 		return html_entity_decode( $x, ENT_QUOTES, 'UTF-8' );
 	};
-	$title = '';
+	$title  = '';
+	$pgdesc = null;
 	$h     = preg_replace_callback( '#<title>(.*?)</title>#s', function ( $m ) use ( &$title, $dec ) {
 		$title = dirs_seo_title_cap( $dec( $m[1] ) );
 		return '<title>' . esc_html( $title ) . '</title>';
@@ -147,12 +148,30 @@ function dirs_seo_head_fix( $h ) {
 	if ( '' === $title ) { // a template printed its <title> outside wp_head
 		$title = dirs_seo_title_cap( $dec( wp_get_document_title() ) );
 	}
+	// 0.3.40 (SEO audit): /page/N/ archive pages shared page 1's title and description (208 duplicate titles,
+	// ~1,700 duplicate descriptions). Lead with "Page N" so each stays unique and the cap never cuts it off.
+	$pgn = max( (int) get_query_var( 'paged' ), (int) ( $_GET['pg'] ?? 0 ) ); // phpcs:ignore
+	if ( $pgn > 1 ) {
+		$pgdesc = $pgn;
+	}
+	if ( $pgn > 1 && '' !== $title && ! preg_match( '/\bpage \d/i', $title ) ) {
+		// same pattern the /places/ archive already used: "<title> (page N)", site name dropped to make room
+		$base  = preg_replace( '/ (\||–) [^|–]*$/u', '', $title );
+		$sfx   = ' (page ' . $pgn . ')';
+		$cut   = dirs_seo_cut( $base, max( 20, 60 - strlen( $sfx ) ) );
+		if ( $cut !== $base ) {
+			$cut = preg_replace( '/:\s*[\d,]+(\s+\S+)?$/u', '', $cut ); // never end on a dangling "131" / "129 crazy"
+		}
+		$new   = $cut . $sfx;
+		$h     = str_replace( '<title>' . esc_html( $title ) . '</title>', '<title>' . esc_html( $new ) . '</title>', $h );
+		$title = $new;
+	}
 	$desc = '';
-	$h    = preg_replace_callback( '#<meta name="description" content="([^"]*)"\s*/?>#', function ( $m ) use ( &$desc, $dec ) {
+	$h    = preg_replace_callback( '#<meta name="description" content="([^"]*)"\s*/?>#', function ( $m ) use ( &$desc, $dec, &$pgdesc ) {
 		if ( '' !== $desc ) {
 			return ''; // one description only
 		}
-		$desc = dirs_seo_cut( $dec( $m[1] ), (int) dirs_cfg( 'seo.desc_max', 150 ), '…' );
+		$desc = dirs_seo_cut( ( null !== $pgdesc ? 'Page ' . $pgdesc . '. ' : '' ) . $dec( $m[1] ), (int) dirs_cfg( 'seo.desc_max', 150 ), '…' );
 		return '<meta name="description" content="' . esc_attr( $desc ) . '">';
 	}, $h );
 	$add     = '';
@@ -204,4 +223,15 @@ add_filter( 'pre_get_document_title', function ( $t ) {
 }, PHP_INT_MAX - 1 );
 add_filter( 'document_title', function ( $t ) {
 	return dirs_seo_title_cap( html_entity_decode( (string) $t, ENT_QUOTES, 'UTF-8' ) );
+}, PHP_INT_MAX );
+
+/* 0.3.40 (SEO audit): one robots value per directive. Some pages ended up "noindex, nofollow, follow". */
+add_filter( 'wp_robots', function ( $r ) {
+	if ( ! empty( $r['nofollow'] ) ) {
+		unset( $r['follow'] );
+	}
+	if ( ! empty( $r['noindex'] ) ) {
+		unset( $r['index'] );
+	}
+	return $r;
 }, PHP_INT_MAX );

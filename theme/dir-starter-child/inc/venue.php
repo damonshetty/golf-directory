@@ -335,6 +335,11 @@ function dirs_venue_description() {
 	if ( $yes ) {
 		$s .= ' ' . dirs_ucfirst( implode( ', ', array_slice( $yes, 0, 4 ) ) ) . '.';
 	}
+	// 0.3.40 (SEO audit): 113 listings had descriptions under 70 characters. When the page shows a recorded
+	// official-source check, say so (true for every such page) so the snippet isn't just name + town.
+	if ( mb_strlen( $s ) < 90 && ! $ci && function_exists( 'dirs_checked_date' ) && '' !== (string) dirs_checked_date( (int) $r['post_id'] ) ) {
+		$s .= ' Contact details and visitor info checked on the ' . dirs_n( 'one' ) . '’s own website.';
+	}
 	if ( mb_strlen( $s ) > 230 ) {
 		$s = preg_replace( '/[,;]?\s+\S*$/u', '', mb_substr( $s, 0, 227 ) ) . '…';
 	}
@@ -494,6 +499,15 @@ function dirs_venue_jsonld_graph( $r ) {
 		unset( $x['@context'], $x['aggregateRating'], $x['review'] );
 		$g[] = $x;
 	}
+	// 0.3.40 (Carp lesson 3, 1.5.67): a WebPage node whose dateModified is the recorded official-source check date
+	// (the visible "Checked on" line), not post_modified. Left out when no check is recorded.
+	$url = get_permalink( $r['post_id'] );
+	$wp  = array( '@type' => 'WebPage', '@id' => $url, 'url' => $url, 'name' => html_entity_decode( wp_strip_all_tags( wp_get_document_title() ), ENT_QUOTES, 'UTF-8' ), 'inLanguage' => 'en-GB', 'about' => array( '@id' => $url . '#venue' ) );
+	$ymd = function_exists( 'dirs_checked_date' ) ? (string) dirs_checked_date( (int) $r['post_id'] ) : '';
+	if ( preg_match( '/^\d{4}-\d\d-\d\d$/', $ymd ) ) {
+		$wp['dateModified'] = $ymd;
+	}
+	array_unshift( $g, $wp );
 	return array( '@context' => 'https://schema.org', '@graph' => $g );
 }
 

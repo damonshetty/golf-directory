@@ -13,7 +13,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'DIRS_VER', '0.3.39' );
+define( 'DIRS_VER', '0.3.40' );
 /**
  * 0.3.4 SECURITY: flags for every JSON printed inside a <script> (JSON-LD, map data). JSON_HEX_TAG stops "</script>"
  * in visitor text from closing the block; HEX_AMP/APOS/QUOT keep & ' " out of the markup too. Always use these (or
@@ -57,6 +57,7 @@ require_once DIRS_DIR . '/inc/near.php'; // 0.3.4 typed places in the location b
 require_once DIRS_DIR . '/inc/landmass.php'; // 0.3.7: islands / nations, so "nearby" never crosses the sea
 require_once DIRS_DIR . '/inc/venue-tools.php'; // last checked, save, compare, share, directions
 require_once DIRS_DIR . '/inc/privacy.php';
+require_once DIRS_DIR . '/inc/hardening.php'; // 0.3.40: Carp 1.6.33 users/author/GD REST lock
 require_once DIRS_DIR . '/inc/favicon.php';
 require_once DIRS_DIR . '/inc/ai-search.php'; // 0.3.2: listing summary, "Checked on" line, place FAQs, /llms.txt
 require_once DIRS_DIR . '/inc/guides.php'; // 0.3.2: guide pages, live only with enough verified listings
