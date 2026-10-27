@@ -1,0 +1,10 @@
+query,near,expect,expect_text,reject_text,expect_title,expect_first,url,expect_page,reject_page,expect_status,notes
+Gravesend,,>=20,Within: && 10 miles && 50 miles,,near Gravesend,,,"aria-current=""true"">25 miles",,,"0.3.38 town keyword: radius search, 25 mi default, radius links"
+DA12 1AA,,>=10,within 15 miles && You’re near && Gravesend,,,,,"aria-current=""true"">15 miles",,,0.3.38 postcode: 15 mi default + near-town line
+,DA12 1AA,>=10,within 15 miles,,,,,"aria-current=""true"">15 miles",,,0.3.38 postcode in the near box
+OX29,,>=1,within 15 miles,,,,,ds-rads,,,0.3.38 outward postcode 15 mi
+BT9 5AA,,>=1,,,,,,,ds-rads,,0.3.38 BT postcode: no distance search (no LPS licence)
+,,>=10,within 10 miles,,,,/?geodir_search=1&stype=gd_place&s=&snear=Gravesend%2C+Kent&dist=10&sort_by=distance_asc,"aria-current=""true"">10 miles",,,0.3.38 drop-down 'within 10 miles' row target
+,,>=1,within 5 miles,,,,/?geodir_search=1&stype=gd_place&s=Leeds&dist=5,"aria-current=""true"">5 miles",,,0.3.38 5-mile link
+Kent,,>=10,,,in Kent,,,,ds-rads,,0.3.38 county keyword: area list (no radius links)
+,,,,,,,/wp-json/dirs/v1/search-index,"""nbm"":10 && [""Gravesend"",",,,0.3.38 index carries town near counts

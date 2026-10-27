@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """0.3.4 XSS check: user text (search, near, filters, sort, compare, saved, guides, reports, design, 404) must never come
 back as live HTML or break out of an inline script. Run with TEST data loaded:
-    python3 scripts/qa/xss-check.py --base http://localhost:8081 [--design aplus]
+    python3 scripts/qa/xss-check.py --base http://localhost:8083 [--design aplus]
 Fails on: a raw payload tag (<script>alert, <img src=x, <svg onload, <iframe), an attribute break-out ("><img / '><svg),
 or, inside any <script> block, a raw '<' from a payload or an unescaped '</script'. Also checks every inline JSON block
 still parses."""
@@ -60,7 +60,7 @@ def selftest():
     assert check('<script type="application/ld+json">{"name":"Results for \u201cx\'y\u201d"}</script>'), 'raw apostrophe in JSON'
 def main():
     selftest()
-    ap = argparse.ArgumentParser(); ap.add_argument('--base', default='http://localhost:8081'); ap.add_argument('--design', default='')
+    ap = argparse.ArgumentParser(); ap.add_argument('--base', default='http://localhost:8083'); ap.add_argument('--design', default='')
     a = ap.parse_args(); n = 0; fails = []
     for p in P:
         for u in routes(p, a.design):

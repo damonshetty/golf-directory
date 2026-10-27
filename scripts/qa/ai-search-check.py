@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """0.3.2 AI-search / structured-data checks (no browser, no JavaScript: what a crawler gets from plain HTTP).
 
-  python3 scripts/qa/ai-search-check.py --base http://localhost:8081 [--wp "sudo -u www-data wp --path=/var/www/golf"]
+  python3 scripts/qa/ai-search-check.py --base http://localhost:8083 [--wp "sudo -u www-data wp --path=/var/www/golf"]
          [--extra /location/england/west-yorkshire/leeds/ ...] [--guide slug=N ...] [--guide-missing slug ...]
 
 Checks
@@ -190,7 +190,7 @@ def check_hub(url, b, min_listings):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--base', default='http://localhost:8081')
+    ap.add_argument('--base', default='http://localhost:8083')
     ap.add_argument('--wp', default='', help='wp-cli command to list listing URLs (else crawl /places/)')
     ap.add_argument('--extra', nargs='*', default=[], help='extra county / town hub paths')
     ap.add_argument('--guide', nargs='*', default=[], help='slug=N: guide must be live with N listings')

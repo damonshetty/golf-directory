@@ -19,6 +19,11 @@ defined( 'ABSPATH' ) || exit;
 
 /* ---------- 2. Postcodes (local table) ---------- */
 
+/** 0.3.38: default radius for a postcode search (Carp parity: 15 miles; config search.postcode_miles). */
+function dirs_pc_miles() {
+	return (int) dirs_cfg( 'search.postcode_miles', 15 );
+}
+
 /** array( outward, sector digit or '', label ) for a full, partial or outward UK postcode; null otherwise. */
 function dirs_pc_parse( $q ) {
 	$z = strtoupper( trim( preg_replace( '/\s+/', ' ', (string) $q ) ) );
@@ -416,7 +421,14 @@ function dirs_sp_js_index( $idx ) {
 			$a[] = $row;
 		} elseif ( 1 === $e[4] && isset( $krow[ $e[5] . '|' . $e[1] ] ) ) {
 			$map[ $i ] = count( $a );
-			$a[]       = array( $e[0], $krow[ $e[5] . '|' . $e[1] ], $sl( $e[0], $parts[2] ?? '' ), $e[3] );
+			$row       = array( $e[0], $krow[ $e[5] . '|' . $e[1] ], $sl( $e[0], $parts[2] ?? '' ), $e[3] );
+			if ( function_exists( 'dirs_area_near_info' ) && 3 === count( $parts ) ) { // 0.3.38: [near, lat, lon] for "plus N more within 10 miles"
+				$nb = dirs_area_near_info( implode( '/', $parts ) );
+				if ( null !== $nb[1] ) {
+					array_push( $row, (int) $nb[0], round( (float) $nb[1], 3 ), round( (float) $nb[2], 3 ) );
+				}
+			}
+			$a[]       = $row;
 		} elseif ( 3 === $e[4] ) {
 			$map[ $i ] = count( $a );
 			$a[]       = array( $e[0], -3, $e[1], $e[3], round( $e[6], 3 ), round( $e[7], 3 ), $crow[ $e[5] ] ?? -1 );
@@ -431,6 +443,7 @@ function dirs_sp_js_index( $idx ) {
 	$idx['ab'] = $base; // country hubs
 	$idx['pb'] = trailingslashit( wp_make_link_relative( dirs_ix_places_url( '' ) ) ); // 0.3.34: county and town pages (/places/)
 	$idx['su'] = wp_make_link_relative( dirs_search_url() );
+	$idx['nbm'] = (float) dirs_cfg( 'places.town_near_miles', 10 ); // 0.3.38
 	// Search synonyms for the suggestions: [[queries], label, type page path, venues].
 	$sy = array();
 	foreach ( array_unique( dirs_sp_synonyms() ) as $type ) {
@@ -1471,7 +1484,7 @@ function dirs_sp_intent( $q ) {
 			$use = ( '' !== $two && preg_match( '/^\d[a-z]{0,2}$/', $tk[ $i + 1 ] ) && dirs_pc_locate( $two ) ) ? $two : ( dirs_pc_locate( $tk[ $i ] ) ? $tk[ $i ] : '' );
 			if ( '' !== $use ) {
 				$g     = dirs_pc_locate( $use );
-				$place = array( 'type' => 'pc', 'label' => $g[2], 'lat' => $g[0], 'lon' => $g[1] );
+				$place = array( 'type' => 'pc', 'label' => $g[2], 'lat' => $g[0], 'lon' => $g[1], 'dist' => dirs_pc_miles() ); // 0.3.38: 15 miles (Carp)
 				$i    += substr_count( $use, ' ' ) + 1;
 				continue;
 			}

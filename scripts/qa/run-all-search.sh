@@ -3,8 +3,8 @@
 # Loads the (TEST) fixtures into golf_dir and deletes them again at the end (search-test-courses.php delete).
 # Compare two runs with: python3 scripts/qa/compare-runs.py old_dir new_dir
 set -u
-OUT=${1:?out dir}; mkdir -p "$OUT"
-R=$(cd "$(dirname "$0")/../.." && pwd); Q=$R/scripts/qa; B=${BASE:-http://localhost:8081}
+OUT=${1:-/workspace/golf/qa-runs/run-$(date +%Y%m%d-%H%M)}; mkdir -p "$OUT"
+R=$(cd "$(dirname "$0")/../.." && pwd); Q=$R/scripts/qa; B=${BASE:-http://localhost:8083}
 WP="sudo -u www-data HOME=/tmp wp --path=/var/www/golf"
 $WP eval-file $Q/search-test-courses.php > "$OUT/load-courses.txt" 2>&1
 for s in golf-full carp-parity golf-012 golf golf-020 golf-021; do python3 $Q/search-test.py $Q/search-tests-$s.csv --base $B --out "$OUT/$s.csv" > "$OUT/$s.txt" 2>&1; done

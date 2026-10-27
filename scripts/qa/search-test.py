@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Search test runner: run every query in a CSV against the site's search and compare the result count.
 
-  python3 scripts/qa/search-test.py scripts/qa/search-tests.csv [--base http://localhost:8081] [--out results.csv]
+  python3 scripts/qa/search-test.py scripts/qa/search-tests.csv [--base http://localhost:8083] [--out results.csv]
 
 CSV columns (header row required):
   query            what a visitor types (empty = no keyword)

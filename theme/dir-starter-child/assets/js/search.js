@@ -172,14 +172,22 @@
 					href = su + ( su.indexOf( '?' ) >= 0 ? '&' : '?' ) + 'geodir_search=1&stype=gd_place&s=&snear=' + encodeURIComponent( ( a[ 8 ] || a[ 0 ] ) + ( a[ 1 ] ? ', ' + a[ 1 ] : '' ) ) + '&sgeo_lat=' + a[ 6 ] + '&sgeo_lon=' + a[ 7 ] + '&dist=' + ( a[ 3 ] || 25 );
 					kind = 'Search within ' + ( a[ 3 ] || 25 ) + ( 1 == ( a[ 3 ] || 25 ) ? ' mile' : ' miles' );
 				} else {
-					kind = ( a[ 4 ] === 2 ? 'Country page' : ( a[ 4 ] === 1 ? 'Town page' : ( a[ 5 ] === 'Scotland' ? 'Council area page' : 'County page' ) ) ) + ' · ' + plural( a[ 3 ], N1, NM );
+					kind = ( a[ 4 ] === 2 ? 'Country page' : ( a[ 4 ] === 1 ? 'Town page' : ( a[ 5 ] === 'Scotland' ? 'Council area page' : 'County page' ) ) ) + ' · ' + plural( a[ 3 ], N1, NM ) + ( a[ 4 ] === 1 && a[ 10 ] ? ' in town, plus ' + a[ 10 ] + ' more within ' + plural( idx.nbm || 10, 'mile', 'miles' ) : '' ); /* 0.3.38 (Carp 1.6.26) */
 				}
 				addRow( 'is-area', href, '<span class="nm">' + mark( nm, q ) + '</span><span class="mt">' + esc( kind + ( where.length ? ' · ' + where.join( ', ' ) : '' ) ) + '<span class="ty area">Area</span></span>' );
+				/* 0.3.38: a town page with neighbours also gets a "within 10 miles, nearest first" distance search row */
+				if ( a[ 4 ] === 1 && a[ 10 ] && a[ 6 ] != null ) {
+					var su2 = idx.su || '/', nbm = idx.nbm || 10, tn = a[ 8 ] || a[ 0 ];
+					addRow( 'is-pc is-near', su2 + ( su2.indexOf( '?' ) >= 0 ? '&' : '?' ) + 'geodir_search=1&stype=gd_place&s=&snear=' + encodeURIComponent( tn + ( a[ 1 ] ? ', ' + a[ 1 ] : '' ) ) + '&sgeo_lat=' + a[ 6 ] + '&sgeo_lon=' + a[ 7 ] + '&dist=' + nbm + '&sort_by=distance_asc', '<span class="nm">' + esc( ucf( NM ) + ' within ' + plural( nbm, 'mile', 'miles' ) + ' of ' + tn ) + '</span><span class="mt">' + esc( 'Nearest first, with the distance on each ' + N1 ) + '<span class="ty pc">Nearby</span></span>' );
+				}
 			} );
 			venues.forEach( function ( row ) {
 				var meta = [], lk = lakeById[ row[ 0 ] ];
 				if ( row[ 2 ] ) { meta.push( row[ 2 ] ); }
 				if ( row[ 3 ] >= 0 && idx.c[ row[ 3 ] ] !== row[ 2 ] ) { meta.push( idx.c[ row[ 3 ] ] ); }
+				/* 0.3.38: the nation for Wales / Scotland / NI venues ("Harlech, Gwynedd, Wales"); England left out like the area rows */
+				if ( ! P.cnat ) { P.cnat = {}; ( idx.a || [] ).forEach( function ( a ) { if ( a[ 1 ] === -1 && a[ 4 ] != null && idx.a[ a[ 4 ] ] ) { P.cnat[ a[ 0 ] ] = idx.a[ a[ 4 ] ][ 0 ]; } } ); }
+				if ( row[ 3 ] >= 0 && P.cnat[ idx.c[ row[ 3 ] ] ] ) { meta.push( P.cnat[ idx.c[ row[ 3 ] ] ] ); }
 				var type = row[ 5 ] >= 0 ? idx.t[ row[ 5 ] ] : '';
 				var note = lk ? '<span class="lk">' + esc( ( lk.length > 1 ? 'Has ' + SUB[ 1 ] + ' called ' + lk.slice( 0, 2 ).join( ' and ' ) : 'Has a ' + SUB[ 0 ] + ' called ' + lk[ 0 ] ) ) + '</span>' : '';
 				addRow( lk ? 'is-lake' : '', row[ 6 ] ? idx.b + encodeURIComponent( row[ 6 ] ) + '/' : '/?p=' + row[ 0 ], '<span class="nm">' + mark( row[ 1 ], q ) + '</span>' + note + '<span class="mt">' + esc( meta.join( ', ' ) ) + ( type ? '<span class="ty">' + esc( type ) + '</span>' : '' ) + ( row[ 7 ] ? '<span class="ty shut">Closed</span>' : '' ) + '</span>' );

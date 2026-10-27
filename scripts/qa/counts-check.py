@@ -2,10 +2,10 @@
 """0.3.25 counts-consistency check (Carp lesson: counts must agree everywhere they appear).
 Every count link on the home page must match the count on the page it opens (the results line, <p id="ds-count">, or
 the <h1>/<title>); the site total must match the database (published listings), /places/, the four nations added up
-and /llms.txt. Exit 1 on any mismatch.  Usage: counts-check.py [--base http://localhost:8081]
+and /llms.txt. Exit 1 on any mismatch.  Usage: counts-check.py [--base http://localhost:8083]
 """
 import re, sys, html, subprocess, urllib.request
-base = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else 'http://localhost:8081'
+base = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else 'http://localhost:8083'
 def get(u):
     return urllib.request.urlopen(urllib.request.Request(u if u.startswith('http') else base + u, headers={'User-Agent': 'dirs-qa-counts'}), timeout=60).read().decode('utf-8', 'replace')
 def txt(s): return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', s))).strip()

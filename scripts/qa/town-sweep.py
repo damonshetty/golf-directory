@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Town search sweep: type every name in a list into the search box and flag the ones a visitor would see as broken.
-  python3 scripts/qa/town-sweep.py names.txt [--base http://localhost:8081] [--out sweep.csv] [--workers 4]
+  python3 scripts/qa/town-sweep.py names.txt [--base http://localhost:8083] [--out sweep.csv] [--workers 4]
 Status: ok (a near search with results), ambig (choice cards), zero (0 results), fallback ("All golf courses" / couldn't find).
 """
 import argparse, csv, html, re, sys, urllib.parse, urllib.request
@@ -27,7 +27,7 @@ def one(base, q):
         st = 'ok'
     return q, st, n, t
 
-a = argparse.ArgumentParser(); a.add_argument('names'); a.add_argument('--base', default='http://localhost:8081'); a.add_argument('--out', default='town-sweep.csv'); a.add_argument('--workers', type=int, default=4)
+a = argparse.ArgumentParser(); a.add_argument('names'); a.add_argument('--base', default='http://localhost:8083'); a.add_argument('--out', default='town-sweep.csv'); a.add_argument('--workers', type=int, default=4)
 a = a.parse_args()
 names = [l.strip() for l in open(a.names, encoding='utf-8') if l.strip()]
 with ThreadPoolExecutor(a.workers) as ex:

@@ -258,9 +258,9 @@
 				if ( a[ 1 ] === -2 ) { return [ a[ 0 ], '', ab + sl( a ) + '/', a[ 3 ], 2, a[ 0 ] ]; }
 				if ( a[ 1 ] === -1 ) { var c = A[ cty( a ) ] || [ 'England' ]; return [ a[ 0 ], '', pb + sl( c ) + '/' + sl( a ) + '/', a[ 3 ], 0, c[ 0 ] ]; }
 				if ( a[ 1 ] === -3 ) { return [ a[ 0 ], a[ 2 ], '', a[ 3 ], 3, ( A[ a[ 6 ] ] || [ '' ] )[ 0 ], a[ 4 ], a[ 5 ] ]; }
-				if ( a[ 1 ] === -4 ) { var t = ex( A[ a[ 2 ] ] ).slice( 0, 8 ); while ( t.length < 8 ) { t.push( null ); } t[ 8 ] = t[ 0 ]; t[ 0 ] = a[ 0 ]; return t; }
+				if ( a[ 1 ] === -4 ) { var o = ex( A[ a[ 2 ] ] ), t = o.slice( 0, 8 ); while ( t.length < 8 ) { t.push( null ); } t[ 8 ] = t[ 0 ]; t[ 0 ] = a[ 0 ]; if ( o[ 10 ] ) { t[ 9 ] = null; t[ 10 ] = o[ 10 ]; } return t; }
 				var k = A[ a[ 1 ] ], kc = A[ cty( k ) ] || [ 'England' ];
-				return [ a[ 0 ], k[ 0 ], pb + sl( kc ) + '/' + sl( k ) + '/' + sl( a ) + '/', a[ 3 ], 1, kc[ 0 ] ];
+				return a.length > 4 ? [ a[ 0 ], k[ 0 ], pb + sl( kc ) + '/' + sl( k ) + '/' + sl( a ) + '/', a[ 3 ], 1, kc[ 0 ], a[ 5 ], a[ 6 ], null, null, a[ 4 ] ] : [ a[ 0 ], k[ 0 ], pb + sl( kc ) + '/' + sl( k ) + '/' + sl( a ) + '/', a[ 3 ], 1, kc[ 0 ] ]; /* 0.3.38: + lat, lon, near count */
 			};
 			P.areas = A.map( ex );
 			P.an = P.areas.map( function ( a ) { return tokens( a[ 0 ], true ).join( ' ' ); } );

@@ -879,6 +879,8 @@ function dirs_render_listings() {
 		<?php echo $form; // phpcs:ignore ?>
 		<?php echo dirs_active_chips( $c ); // escaped inside // phpcs:ignore ?>
 		<p class="ds-count" id="ds-count"><?php echo $cnt; // phpcs:ignore ?></p>
+		<?php echo dirs_radius_links( $c ); // 0.3.38, escaped inside // phpcs:ignore ?>
+		<?php echo dirs_near_town_line( $c ); // 0.3.38, escaped inside // phpcs:ignore ?>
 		<button type="button" class="ds-maptog" aria-pressed="false"><span class="im"><?php echo dirs_icon( 'map' ); // phpcs:ignore ?>Map</span><span class="il"><?php echo dirs_icon( 'list' ); // phpcs:ignore ?>List</span></button>
 		<div class="ds-lay">
 			<div class="ds-listcol">
@@ -970,4 +972,62 @@ function dirs_stay_chips( $c ) {
 		$h  .= '<a class="ds-qchip' . ( $on ? ' on' : '' ) . '" href="' . esc_url( $url ) . '"' . ( $on ? ' aria-current="true"' : '' ) . '><span>' . esc_html( $ol ) . '</span> <span class="ds-cnt">' . esc_html( number_format_i18n( (int) ( $cnt[ $ok ] ?? 0 ) ) ) . '</span>' . ( $on ? '<span class="ds-sr"> (on, select to turn off)</span><span class="x" aria-hidden="true">✓</span>' : '' ) . '</a>';
 	}
 	return '' !== $h ? '<nav class="ds-qchips ds-staychips" aria-label="Places to stay"><span class="ds-qlab">Places to stay</span>' . $h . '</nav>' : '';
+}
+
+/**
+ * 0.3.38 (Damon 27 Oct, Carp parity): radius links on a location search, "Within: 5 · 10 · 15 · 25 · 50 miles" (plain links,
+ * no JS; the current radius is marked). 15 is shown only for postcode searches (their default).
+ */
+function dirs_radius_links( $c ) {
+	if ( empty( $c['loc'] ) ) {
+		return '';
+	}
+	$cur  = (int) round( (float) $c['dist'] );
+	$opts = array( 5, 10, 25, 50 );
+	if ( ! in_array( $cur, $opts, true ) && $cur > 0 ) {
+		$opts[] = $cur;
+		sort( $opts );
+	}
+	$h = '';
+	foreach ( $opts as $m ) {
+		$on = $m === $cur;
+		$h .= '<a class="ds-rad' . ( $on ? ' on' : '' ) . '" href="' . esc_url( dirs_listing_url( array( 'dist' => $m, 'sort_by' => 'distance_asc' ) ) ) . '"' . ( $on ? ' aria-current="true"' : '' ) . '>' . esc_html( dirs_miles_n( $m ) ) . '</a>';
+	}
+	return '<nav class="ds-rads" aria-label="Search radius"><span class="ds-rads-l">Within:</span>' . $h . '</nav>';
+}
+
+/**
+ * 0.3.38 (Carp ukfd_nb_town_near_point): on a postcode or place search, the nearest town page (centre within 3 miles)
+ * with its count and neighbours: "You're near Gravesend: 2 courses in town, plus 17 more within 10 miles."
+ */
+function dirs_near_town_line( $c ) {
+	if ( empty( $c['loc'] ) || ! isset( $_GET['sgeo_lat'], $_GET['sgeo_lon'] ) || ! function_exists( 'dirs_area_near_info' ) ) { // phpcs:ignore
+		return '';
+	}
+	$la   = (float) $_GET['sgeo_lat']; // phpcs:ignore
+	$lo   = (float) $_GET['sgeo_lon']; // phpcs:ignore
+	$near = strtolower( trim( explode( ',', (string) ( $c['near'] ?? '' ) )[0] ) );
+	$best = null;
+	$bd   = 3.0;
+	foreach ( (array) ( dirs_search_index()['a'] ?? array() ) as $a ) {
+		if ( 1 !== (int) $a[4] || isset( $a[8] ) ) {
+			continue;
+		}
+		$path = trim( preg_replace( '#^/(?:location|places)/#', '', untrailingslashit( (string) $a[2] ) . '/' ), '/' );
+		$nb   = dirs_area_near_info( $path );
+		if ( null === $nb[1] ) {
+			continue;
+		}
+		$d = dirs_near_mi( $la, $lo, $nb[1], $nb[2] );
+		if ( $d < $bd ) {
+			$bd   = $d;
+			$best = array( $a, $nb );
+		}
+	}
+	if ( ! $best || strtolower( (string) $best[0][0] ) === $near ) {
+		return ''; // no town page close by, or this is that town's own search (its page link is in the intro)
+	}
+	list( $a, $nb ) = $best;
+	$txt = sprintf( '%s in town', dirs_count_noun( (int) $a[3] ) ) . ( $nb[0] ? sprintf( ', plus %s more within %s', number_format_i18n( $nb[0] ), dirs_miles_n( dirs_num( (float) dirs_cfg( 'places.town_near_miles', 10 ) ) ) ) : '' );
+	return '<p class="ds-neartown">You\'re near <a href="' . esc_url( home_url( $a[2] ) ) . '">' . esc_html( $a[0] . ( '' !== (string) $a[1] ? ', ' . $a[1] : '' ) ) . '</a>: ' . esc_html( $txt ) . '.</p>';
 }

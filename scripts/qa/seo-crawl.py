@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """0.3.26 SEO crawl (Carp lessons 18 Oct): redirect chains, canonicals, robots, duplicate titles.
-  python3 scripts/qa/seo-crawl.py --out dir [--base http://localhost:8081] [--sitemap]
+  python3 scripts/qa/seo-crawl.py --out dir [--base http://localhost:8083] [--sitemap]
 Sends "X-Dirs-QA: 1" so a local box with the temporary QA mu-plugin shows the robots tag the site will print once public
 (without it every page is noindex, nofollow pre-launch and robots checks are meaningless).
 Checks: every sample URL (and with --sitemap every sitemap URL) ends 200 within ONE redirect hop; indexable pages carry
@@ -44,7 +44,7 @@ def sitemap_urls(base):
     return out
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--base', default='http://localhost:8081'); ap.add_argument('--out', required=True)
+    ap = argparse.ArgumentParser(); ap.add_argument('--base', default='http://localhost:8083'); ap.add_argument('--out', required=True)
     ap.add_argument('--sitemap', action='store_true'); ap.add_argument('--paths', default='')
     a = ap.parse_args(); base = a.base.rstrip('/') + '/'
     paths = [l.strip() for l in open(a.paths) if l.strip() and not l.startswith('#')] if a.paths else []

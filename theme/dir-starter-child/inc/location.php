@@ -555,6 +555,35 @@ function dirs_area_counts( $path, $with_near = true ) {
 	return $out;
 }
 
+/**
+ * 0.3.38: [ other venues within the town radius, centre lat, centre lon ] for a town path (country/region/city), the
+ * same numbers as the town page. Cached with dirs_area_counts() data (12 h, keyed by version + radius + index checksum).
+ */
+function dirs_area_near_info( $path ) {
+	$path = trim( (string) $path, '/' );
+	$p    = explode( '/', $path );
+	if ( 3 !== count( $p ) ) {
+		return array( 0, null, null );
+	}
+	$mi  = (float) dirs_cfg( 'places.town_near_miles', 10 );
+	$ver = DIRS_VER . '|' . $mi . '|' . ( function_exists( 'dirs_sidx_sig' ) ? dirs_sidx_sig() : '' );
+	if ( ! isset( $GLOBALS['dirs_area_near'] ) ) {
+		$m = get_transient( 'dirs_area_near_v2' );
+		$GLOBALS['dirs_area_near'] = ( is_array( $m ) && ( $m['_v'] ?? '' ) === $ver ) ? $m : array( '_v' => $ver );
+	}
+	$mem =& $GLOBALS['dirs_area_near'];
+	if ( ! isset( $mem[ $path ] ) ) {
+		$loc = dirs_loc_from_slugs( $p[0], $p[1], $p[2] );
+		$r   = $loc ? dirs_location_also_near( $loc, dirs_location_venue_ids( $loc ), 0 ) : array( null, array() );
+		$mem[ $path ] = array( count( $r[1] ), $r[0] ? round( $r[0][0], 4 ) : null, $r[0] ? round( $r[0][1], 4 ) : null );
+		if ( empty( $GLOBALS['dirs_area_near_dirty'] ) ) {
+			$GLOBALS['dirs_area_near_dirty'] = true;
+			add_action( 'shutdown', function () { set_transient( 'dirs_area_near_v2', $GLOBALS['dirs_area_near'], 12 * HOUR_IN_SECONDS ); } );
+		}
+	}
+	return $mem[ $path ];
+}
+
 /** 0.3.34: "2 places to play in Gravesend, and 48 more within 10 miles." (correct plurals). */
 function dirs_area_intro_line( $label, $own, $near, $mi ) {
 	$s = sprintf( '%s in %s', dirs_count_noun( $own ), $label );

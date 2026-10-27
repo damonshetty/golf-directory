@@ -1385,3 +1385,12 @@ a.ds-chip.k:hover,a.ds-chip.k:focus-visible{border-color:var(--ds-line);text-dec
 .ds-play-q{background:#e3f4ea}.ds-play-d{background:#fdebdc}.ds-play-w{background:#e4eefb}.ds-play-l{background:#fbf3d6}
 @media (max-width:1000px){.ds-play-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.ds-play-g{grid-template-columns:1fr;gap:10px}.ds-play-c{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;row-gap:2px;padding:14px}.ds-play-i{grid-row:1/4}.ds-play-c b{font-size:17px}}
+
+/* 0.3.38 radius links + near-town line on location results */
+.ds-rads{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}
+.ds-rads-l{font-weight:700;color:#4a5446;font-size:15px}
+.ds-rad{display:inline-flex;align-items:center;min-height:36px;padding:4px 14px;border-radius:999px;border:2px solid #d9ecdf;background:#fff;color:#14432f;font-weight:700;font-size:14.5px;text-decoration:none}
+.ds-rad:hover,.ds-rad:focus-visible{border-color:#1f6f4a}
+.ds-rad.on{background:#e3f4ea;border-color:#1f6f4a}
+.ds-neartown{margin:6px 0 0;font-size:15px;color:#3d4a43}
+.ds-neartown a{font-weight:700}

@@ -391,6 +391,9 @@ add_action( 'parse_request', function ( $wp ) {
 				$near = '';
 			} else {
 				$g = dirs_geocode( $near );
+				if ( $g && function_exists( 'dirs_pc_parse' ) && dirs_pc_parse( $near ) ) {
+					$dist = (string) dirs_pc_miles(); // 0.3.38: postcodes search 15 miles by default (Carp parity)
+				}
 			}
 			if ( '' === $near ) {
 				// handled above (area filter or choice cards)
