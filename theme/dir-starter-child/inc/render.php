@@ -219,7 +219,7 @@ function dirs_render_home_play() {
 
 /** 0.3.41: planning tools under the Play and learn cards (plain links, no JS). */
 function dirs_render_home_tools() {
-	$t = apply_filters( 'dirs_home_tools', function_exists( 'dirs_trip_url' ) ? array( array( dirs_trip_url(), 'Golf trip planner', 'Courses, fees, stays and things to do for a golf break' ), array( home_url( '/compare/' ), 'Compare courses', 'Up to 3 courses side by side: fees, visitors, stays' ) ) : array() );
+	$t = apply_filters( 'dirs_home_tools', function_exists( 'dirs_trip_url' ) ? array( array( dirs_trip_url(), 'Golf trip planner', 'Courses, fees, stays and things to do for a golf break' ), array( home_url( '/compare/' ), 'Compare courses', 'Up to 3 courses side by side: fees, visitors, stays' ), array( home_url( '/golf-deals/' ), 'Twilight and deals', 'Twilight, 9-hole, junior and society rates from clubs’ own sites' ) ) : array() );
 	if ( ! $t ) {
 		return '';
 	}

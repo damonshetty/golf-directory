@@ -147,6 +147,7 @@ add_filter( 'wp_sitemaps_posts_pre_url_list', function ( $list, $post_type, $pag
 	if ( function_exists( 'dirs_trip_url' ) ) {
 		$list[] = array( 'loc' => dirs_trip_url() ); // 0.3.41
 		$list[] = array( 'loc' => home_url( '/compare/' ) ); // 0.3.42
+		$list[] = array( 'loc' => home_url( '/golf-deals/' ) ); // 0.3.43
 	}
 	return $list;
 }, 10, 3 );
