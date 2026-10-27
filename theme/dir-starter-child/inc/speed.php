@@ -72,6 +72,10 @@ add_action( 'wp_enqueue_scripts', function () {
 		$styles->registered['ayecode-ui']->ver = $v;
 	}
 	$scripts = wp_scripts();
+	// 0.3.39: reviews/comments are off on this site, so WordPress's threaded-reply helper has nothing to do.
+	if ( ! is_singular() || ! comments_open() ) {
+		wp_dequeue_script( 'comment-reply' );
+	}
 	if ( dirs_lean_js() ) {
 		foreach ( array( 'geodir-map', 'geodir', 'bootstrap-js-bundle', 'jquery' ) as $h ) {
 			wp_dequeue_script( $h );

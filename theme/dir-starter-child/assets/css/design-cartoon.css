@@ -240,8 +240,8 @@ body.ds-design .ds-cmf h2{font-family:var(--dz-display)}
 
 
 /* ===== CARTOON: Fairway Friends ===== */
-body.ds-design-cartoon{--ds-ink:#1d3a2f;--ds-line:#e6dfcc;--ds-green:#2f8a5f;--ds-dark:#1d3a2f;--ds-gold:#ffb86b;--ds-cream:#fdf8ee;--ds-muted:#56685f;
- --dz-bg:#fdf8ee;--dz-surface:#ffffff;--dz-ink:#1d3a2f;--dz-muted:#56685f;--dz-rule:#e8e1cf;--dz-rule2:#f1ecdf;--dz-brand:#1f6b4a;--dz-brand2:#2f8a5f;--dz-accent:#ffb86b;--dz-accentink:#9a4f12;
+body.ds-design-cartoon{--ds-ink:#1d3a2f;--ds-line:#e6dfcc;--ds-green:#2a7d56;--ds-dark:#1d3a2f;--ds-gold:#ffb86b;--ds-cream:#fdf8ee;--ds-muted:#56685f;
+ --dz-bg:#fdf8ee;--dz-surface:#ffffff;--dz-ink:#1d3a2f;--dz-muted:#56685f;--dz-rule:#e8e1cf;--dz-rule2:#f1ecdf;--dz-brand:#1f6b4a;--dz-brand2:#2a7d56;--dz-accent:#ffb86b;--dz-accentink:#9a4f12;
  --dz-mint:#dff3e8;--dz-peach:#ffe3d6;--dz-sky:#e3f2fc;--dz-sun:#fff1c7;--dz-lilac:#ece6fb;
  --dz-r:22px;--dz-rs:14px;--dz-btnr:999px;--dz-shadow:0 2px 0 #ece4d0,0 14px 30px -18px rgba(29,58,47,.35);--dz-pop:0 4px 0 #1d3a2f;
  --dz-display:"Baloo 2","Nunito",ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;--dz-body:"Nunito",ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
@@ -374,10 +374,10 @@ body.ds-design-cartoon{--ds-ink:#1d3a2f;--ds-line:#e6dfcc;--ds-green:#2f8a5f;--d
 /* mascot: friendly golf-ball golfer on the hero hills (decorative; home hero only) */
 .ds-design-cartoon .ds-hero{position:relative;overflow:hidden}
 .ds-design-cartoon .ds-hero .ds-hc{position:relative;z-index:1}
-.ds-design-cartoon .ds-hero::after{content:"";position:absolute;z-index:0;pointer-events:none;right:max(24px,calc(50% - 690px));bottom:34px;width:440px;aspect-ratio:755/640;background:url(../img/brand/cartoon-golfer.webp?v=0314) center bottom/contain no-repeat;transform-origin:50% 100%;animation:dz-bob 4.5s ease-in-out infinite}
+.ds-design-cartoon .ds-hero::after{content:"";position:absolute;z-index:0;pointer-events:none;right:max(24px,calc(50% - 690px));bottom:34px;width:440px;aspect-ratio:755/640;background:url(../img/brand/cartoon-golfer.webp?v=0339) center bottom/contain no-repeat;transform-origin:50% 100%;animation:dz-bob 4.5s ease-in-out infinite}
 @keyframes dz-bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(-1.2deg)}}
 @media (max-width:1180px){.ds-design-cartoon .ds-hero::after{width:300px;bottom:24px;opacity:.95}}
-@media (max-width:980px){.ds-design-cartoon .ds-hero::after{width:210px;right:12px;bottom:14px}}
+@media (max-width:980px){.ds-design-cartoon .ds-hero::after{width:210px;right:12px;bottom:14px;background-image:url(../img/brand/cartoon-golfer-s.webp?v=0339)}}
 @media (max-width:760px){.ds-design-cartoon .ds-hero::after{width:138px;right:8px;bottom:6px}}
 @media (prefers-reduced-motion:reduce){.ds-design-cartoon .ds-hero::after{animation:none}}
 /* 0.3.16 logo: bold golf-ball crest (owner's pick) instead of the small flag; "Fairway Friends" working name beside it */

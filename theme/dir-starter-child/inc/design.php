@@ -54,7 +54,7 @@ function dirs_design_defs() {
 			'fonts' => array(), // the base theme already preloads Nunito + Baloo 2
 			'theme' => '#fdf8ee',
 			'name'  => 'Fairway Friends', // working name only (owner has not picked the brand)
-			'logo'  => array( 'cartoon-crest.webp', 227, 192 ), // bold golf-ball crest (owner's pick, 9 Oct 2026); file, width, height
+			'logo'  => array( 'cartoon-crest.webp', 190, 161 ), // bold golf-ball crest (owner's pick, 9 Oct 2026); file, width, height
 			'copy'  => array(
 				'home_h1'            => 'Find your next round of golf',
 				'home_lead'          => 'Courses, driving ranges, pitch and putt and crazy golf across the UK, with green fees, visitor rules and booking links taken from each venue’s own website.',

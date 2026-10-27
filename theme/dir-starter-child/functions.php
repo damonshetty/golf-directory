@@ -13,7 +13,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'DIRS_VER', '0.3.38' );
+define( 'DIRS_VER', '0.3.39' );
 /**
  * 0.3.4 SECURITY: flags for every JSON printed inside a <script> (JSON-LD, map data). JSON_HEX_TAG stops "</script>"
  * in visitor text from closing the block; HEX_AMP/APOS/QUOT keep & ' " out of the markup too. Always use these (or
@@ -101,8 +101,17 @@ add_action( 'wp_head', function () {
 	foreach ( array( 'nunito-400-900.woff2', 'baloo2-800.woff2' ) as $f ) {
 		printf( '<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' . "\n", esc_url( DIRS_URI . '/assets/fonts/' . $f ) );
 	}
-	if ( is_front_page() && is_readable( DIRS_DIR . '/assets/img/hero.webp' ) ) {
-		printf( '<link rel="preload" as="image" href="%s" fetchpriority="high">' . "\n", esc_url( DIRS_URI . '/assets/img/hero.webp' ) );
+	if ( is_front_page() ) {
+		// 0.3.39: the LCP element is the hero's CSS background, which the browser only finds after the CSS loads.
+		// Preload whichever hero the active skin really paints (the cartoon skin never used hero.webp).
+		if ( function_exists( 'dirs_design' ) && 'cartoon' === dirs_design() ) {
+			$b = DIRS_URI . '/assets/img/brand/';
+			printf( '<link rel="preload" as="image" href="%s" fetchpriority="high">' . "\n", esc_url( $b . 'cartoon-hero.svg?v=0323' ) );
+			printf( '<link rel="preload" as="image" href="%s" media="(min-width:981px)">' . "\n", esc_url( $b . 'cartoon-golfer.webp?v=0339' ) );
+			printf( '<link rel="preload" as="image" href="%s" media="(max-width:980px)">' . "\n", esc_url( $b . 'cartoon-golfer-s.webp?v=0339' ) );
+		} elseif ( is_readable( DIRS_DIR . '/assets/img/hero.webp' ) ) {
+			printf( '<link rel="preload" as="image" href="%s" fetchpriority="high">' . "\n", esc_url( DIRS_URI . '/assets/img/hero.webp' ) );
+		}
 	}
 }, 2 );
 

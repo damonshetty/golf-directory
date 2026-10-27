@@ -3,7 +3,7 @@
 .gq .ds-wrap{max-width:860px;margin:0 auto;padding:16px}
 .gq h1{font-size:clamp(1.6rem,4vw,2.2rem);margin:.4em 0}.gq h1 small{font-size:.55em;color:#4a5450}
 .gq-lead{font-size:1.1rem}.gq-intro p,.gl-guide p{line-height:1.6}
-.gq-note,.gq-meta,.gq-src{color:#46504b;font-size:.95rem}.gq-src a,.gq a{color:var(--gq-g)}
+.gq-note,.gq-meta,.gq-src{color:#46504b;font-size:.95rem}.gq-src a,.gq a{color:var(--gq-g)}.gq-note a{text-decoration:underline;text-underline-offset:2px}
 .gq-tag{display:inline-block;background:var(--gq-g);color:#fff;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;margin:0 0 4px}
 .gq-feature{display:flex;gap:14px;align-items:center;border:2px solid var(--gq-g);border-radius:14px;padding:14px;margin:16px 0;background:var(--gq-gl);text-decoration:none;color:inherit}
 .gq-feature>span{display:flex;flex-direction:column;gap:4px}.gq-ft{font-size:1.25rem}.gq-go{font-weight:700;color:var(--gq-g)}

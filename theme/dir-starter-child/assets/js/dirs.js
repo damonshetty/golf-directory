@@ -115,11 +115,17 @@
    A pre-filled query keeps its text with the cursor at the end. */
 ( function () {
 	var i = document.querySelector( '#ds-s[data-ds-af]' ), a = document.activeElement, m = window.matchMedia;
-	if ( ! i || ! m || innerWidth < 900 || m( '(pointer: coarse)' ).matches || m( '(max-width: 768px)' ).matches || ! m( '(hover: hover) and (pointer: fine)' ).matches ) { return; }
+	// 0.3.39: matchMedia instead of innerWidth, and the offsetParent check + focus wait for the next frame, so this
+	// no longer forces a synchronous layout while the page is still parsing (Lighthouse "forced reflow").
+	if ( ! i || ! m || ! m( '(min-width: 900px)' ).matches || m( '(pointer: coarse)' ).matches || m( '(max-width: 768px)' ).matches || ! m( '(hover: hover) and (pointer: fine)' ).matches ) { return; }
 	if ( location.hash || ( a && a !== document.body && a !== document.documentElement ) ) { return; }
-	if ( document.querySelector( 'dialog[open], [aria-modal="true"]:not([hidden])' ) || i.disabled || ! i.offsetParent ) { return; }
-	i.focus( { preventScroll: true } );
-	try { var n = i.value.length; n && i.setSelectionRange( n, n ); } catch ( e ) {}
+	( window.requestAnimationFrame || setTimeout )( function () {
+		var b = document.activeElement;
+		if ( b && b !== document.body && b !== document.documentElement ) { return; }
+		if ( document.querySelector( 'dialog[open], [aria-modal="true"]:not([hidden])' ) || i.disabled || ! i.offsetParent ) { return; }
+		i.focus( { preventScroll: true } );
+		try { var n = i.value.length; n && i.setSelectionRange( n, n ); } catch ( e ) {}
+	} );
 } )();
 
 /* 1.5.51 VENUE-FEATURES: Save (heart) and Compare lists, kept ONLY in this browser (localStorage "dirs-saved" /
