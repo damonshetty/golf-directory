@@ -350,6 +350,9 @@ function dirs_listing_canonical( $c ) {
 			$drop[ $k ] = null;
 		}
 	}
+	if ( function_exists( 'dirs_canon_listing' ) && '' !== ( $cx = dirs_canon_listing( $c ) ) ) {
+		return $cx; // 0.3.41: category + county = county list, /places/<nation>/ = /location/<nation>/ (inc/canonical.php)
+	}
 	$f = $c['f'];
 	// A lone category-rule filter (?type=links) lists exactly its category page (/places/category/links/): one URL.
 	if ( ! $c['term'] && 1 === count( $f ) && 1 === (int) $c['paged'] ) {

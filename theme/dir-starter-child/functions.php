@@ -63,6 +63,7 @@ require_once DIRS_DIR . '/inc/ai-search.php'; // 0.3.2: listing summary, "Checke
 require_once DIRS_DIR . '/inc/guides.php'; // 0.3.2: guide pages, live only with enough verified listings
 require_once DIRS_DIR . '/inc/gone.php'; // 0.3.28: 410 Gone for venues deleted for good (option dirs_gone)
 require_once DIRS_DIR . '/inc/quizzes.php'; // 0.3.35: /quizzes/ hub, sourced quizzes, Which course suits you?, daily Guess the course
+require_once DIRS_DIR . '/inc/canonical.php'; // 0.3.41: canonical / duplicate audit fixes
 require_once DIRS_DIR . '/inc/learn.php'; // 0.3.35: /learn/ interactive lessons (R&A Rules), progress on device only
 
 /** Icon helper: inline SVG from inc/icons.php */

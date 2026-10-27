@@ -139,6 +139,11 @@ add_filter( 'wp_sitemaps_posts_pre_url_list', function ( $list, $post_type, $pag
 			$list[] = array( 'loc' => dirs_learn_url( is_string( $slug ) ? $slug : (string) ( $x['slug'] ?? '' ) ) );
 		}
 	}
+	if ( function_exists( 'dirs_canon_catloc_sitemap' ) ) { // 0.3.41: distinct category + county lists
+		foreach ( dirs_canon_catloc_sitemap() as $u ) {
+			$list[] = array( 'loc' => $u );
+		}
+	}
 	return $list;
 }, 10, 3 );
 
