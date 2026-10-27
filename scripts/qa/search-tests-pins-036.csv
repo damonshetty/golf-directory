@@ -9,5 +9,6 @@ Harlech page (os_access_point in Wales),,,,,,,/places/harlech-links-golf-club-te
 Points feed,,,,,,,/wp-json/dirs/v1/points,Royal County Down Test Links && Harlech Links,Belfast Parkland && Carnalea && Armagh City && Enniskillen Lakeside && Belfast Pitch && Foyle Golf && Omagh Test,,site map points: hidden NI pins left out
 "Points feed, County Down",,,,,,,/wp-json/dirs/v1/points?county=County+Down,Royal County Down Test Links,Carnalea,,filtered map points too
 GD markers feed,,,,,,,/wp-json/geodir/v2/markers/?post_type=gd_place,54.2167,"54.5973 && 54.3503 && 54.3438 && 54.66""",,GeoDirectory map markers: no hidden NI pins
-GD places API,,,,,,,/wp-json/geodir/v2/places?per_page=50,54.2167,54.5973 && 54.3503 && 54.3438,,GeoDirectory REST: no coordinates for a hidden pin
+GD markers feed,,,,,,,/wp-json/geodir/v2/markers?post_type=gd_place,,54.5973 && 54.3503 && 54.3438,,GeoDirectory map markers: no coordinates for a hidden pin (0.3.40: /geodir/v2/places is 401 to the public)
 Footer credits,,,contains Sport Northern Ireland Active Places NI data && Contains LPS Intellectual Property © Crown copyright and database right. This information is licensed under the terms of the Open Government Licence,database right 2025,,,/,open-government-licence/version/3/,,,OGL attributions: Sport NI and LPS (OSNI) statements
+GD places API locked,,,,,,,/wp-json/geodir/v2/places?per_page=50,,,401,0.3.40: GeoDirectory REST places is 401 to the public (Carp 1.6.33)
