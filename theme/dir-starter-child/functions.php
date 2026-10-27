@@ -13,7 +13,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'DIRS_VER', '0.3.34' );
+define( 'DIRS_VER', '0.3.35' );
 /**
  * 0.3.4 SECURITY: flags for every JSON printed inside a <script> (JSON-LD, map data). JSON_HEX_TAG stops "</script>"
  * in visitor text from closing the block; HEX_AMP/APOS/QUOT keep & ' " out of the markup too. Always use these (or
@@ -61,6 +61,8 @@ require_once DIRS_DIR . '/inc/favicon.php';
 require_once DIRS_DIR . '/inc/ai-search.php'; // 0.3.2: listing summary, "Checked on" line, place FAQs, /llms.txt
 require_once DIRS_DIR . '/inc/guides.php'; // 0.3.2: guide pages, live only with enough verified listings
 require_once DIRS_DIR . '/inc/gone.php'; // 0.3.28: 410 Gone for venues deleted for good (option dirs_gone)
+require_once DIRS_DIR . '/inc/quizzes.php'; // 0.3.35: /quizzes/ hub, sourced quizzes, Which course suits you?, daily Guess the course
+require_once DIRS_DIR . '/inc/learn.php'; // 0.3.35: /learn/ interactive lessons (R&A Rules), progress on device only
 
 /** Icon helper: inline SVG from inc/icons.php */
 function dirs_icon( $name ) {
