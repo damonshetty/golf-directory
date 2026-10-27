@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """0.3.41: nearest OSM POIs per venue -> theme inc/data/trip-poi.php. Usage: venues.tsv(id,lat,lon) out.php poi.tsv...
 Keeps up to 3 per category within 5 km (attractions/leisure 8 km). Data © OpenStreetMap contributors, ODbL."""
-import sys, csv, math, collections
+import sys, csv, math, collections, re
+# 0.3.41: no golf venues / academies / ranges as 'things to do' (Damon 27 Oct)
+GOLF=re.compile(r'golf|academy|driving range|pitch (and|&|n) putt|footgolf|putting', re.I)
 ven=[(int(r[0]),float(r[1]),float(r[2])) for r in csv.reader(open(sys.argv[1]),delimiter='\t') if r and r[0].isdigit() and r[1] and r[2]]
 G=collections.defaultdict(list); seen=set()
 for f in sys.argv[3:]:
@@ -26,6 +28,7 @@ for vid,la,lo in ven:
                 if m<=MAX[p[0]]: c.append((m,p))
     c.sort(); keep=[]; cnt=collections.Counter(); names=set()
     for m,p in c:
+        if p[0] in ('leisure','attraction') and GOLF.search(p[1]): continue
         if cnt[p[0]]>=3 or p[1].lower() in names: continue
         cnt[p[0]]+=1; names.add(p[1].lower()); keep.append("array('%s','%s',%d,'%s')"%(p[0],esc(p[1]),m,p[4]))
     if keep: out.write("%d=>array(%s),\n"%(vid,','.join(keep))); n+=1
