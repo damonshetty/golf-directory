@@ -209,7 +209,7 @@ add_action( 'init', function () {
 	register_block_type( 'dirs/compare', array( 'render_callback' => 'dirs_render_compare', 'supports' => array( 'html' => false ) ) );
 } );
 add_filter( 'wp_robots', function ( $r ) {
-	if ( dirs_is_tool_page() ) {
+	if ( dirs_is_tool_page() && ! ( is_page( 'compare' ) && ! dirs_compare_ids() && empty( $_GET ) ) ) { // phpcs:ignore -- 0.3.42 bare /compare/ indexable
 		$r['noindex'] = true;
 		$r['follow']  = true;
 	}
@@ -232,6 +232,45 @@ function dirs_render_saved() {
 function dirs_tool_shell( $title, $inner, $icon, $cls ) {
 	return '<div class="ds ds-tool ' . esc_attr( $cls ) . '"><div class="ds-wrap"><div class="ds-ttl"><span class="ds-ttl-ic" aria-hidden="true">' . dirs_tool_icon( $icon ) . '</span><h1>' . esc_html( $title ) . '</h1></div>' . $inner . '</div></div>';
 }
+
+/** 0.3.42: example comparisons on the empty /compare/ page (well-known checked courses, plain links). */
+function dirs_compare_examples() {
+	$o = '';
+	foreach ( (array) dirs_cfg( 'compare_examples', array() ) as $lab => $ids ) {
+		$ok = array_filter( array_map( 'intval', (array) $ids ), function ( $i ) { return 'publish' === get_post_status( $i ); } );
+		if ( count( $ok ) >= 2 ) {
+			$o .= '<li><a href="' . esc_url( add_query_arg( 'v', implode( ',', $ok ), home_url( '/compare/' ) ) ) . '">' . esc_html( $lab ) . '</a></li>';
+		}
+	}
+	$o .= function_exists( 'dirs_trip_url' ) ? '<li><a href="' . esc_url( dirs_trip_url() ) . '">Plan a golf trip, then compare its courses</a></li>' : '';
+	return '<h2>Try a comparison</h2><ul class="ds-cmp-ex">' . $o . '</ul>';
+}
+/** 0.3.42: the bare /compare/ page is an indexable landing page; a filled comparison (?v=) stays noindex. */
+add_filter( 'pre_get_document_title', function ( $t ) {
+	if ( is_page( 'compare' ) ) {
+		$ids = dirs_compare_ids();
+		return $ids ? 'Compare: ' . implode( ' vs ', array_map( function ( $i ) { return html_entity_decode( get_the_title( $i ), ENT_QUOTES ); }, $ids ) ) . ' | ' . get_bloginfo( 'name' ) : 'Compare golf courses side by side: fees and visitor info | ' . get_bloginfo( 'name' );
+	}
+	return $t;
+}, 2100 );
+add_action( 'wp_head', function () {
+	if ( ! is_page( 'compare' ) ) {
+		return;
+	}
+	$ids = dirs_compare_ids();
+	if ( ! $ids ) {
+		printf( '<meta name="description" content="%s">' . "\n", esc_attr( 'Compare up to three UK golf courses side by side: weekday, weekend and twilight green fees, visitor times, handicap rules and places to stay, from each club’s own website.' ) );
+	}
+	$g = array( array( '@type' => 'WebPage', 'name' => 'Compare golf courses', 'url' => home_url( '/compare/' ) ), array( '@type' => 'BreadcrumbList', 'itemListElement' => array( array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ), array( '@type' => 'ListItem', 'position' => 2, 'name' => 'Compare golf courses' ) ) ) );
+	if ( $ids ) {
+		$it = array();
+		foreach ( $ids as $n => $i ) {
+			$it[] = array( '@type' => 'ListItem', 'position' => $n + 1, 'name' => html_entity_decode( get_the_title( $i ), ENT_QUOTES ), 'url' => get_permalink( $i ) );
+		}
+		$g[] = array( '@type' => 'ItemList', 'name' => 'Compared courses', 'itemListElement' => $it );
+	}
+	echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@graph' => $g ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "</script>\n"; // phpcs:ignore
+}, 4 );
 
 /** Ids from ?v=1,2,3 (published venues only, max 3, order kept). */
 function dirs_compare_ids() {
@@ -268,6 +307,8 @@ function dirs_render_compare() {
 	$nl  = '<span class="ds-nl">Not listed</span>';
 	if ( ! $ids ) {
 		$h = ( '<p class="ds-lead">Tick <b>Compare</b> on up to 3 ' . dirs_n( 'many' ) . ', then come back here to see them side by side.</p>' )
+			. '<p>Compare green fees (weekday, weekend and twilight), visitor times, handicap rules, holes, facilities and places to stay, all taken from each club’s own website. Your list stays in this browser only.</p>'
+			. dirs_compare_examples()
 			. ( '<div data-ds-compare-empty><p class="ds-note-box" role="status">No ' . dirs_n( 'many' ) . ' to compare yet.</p></div>' )
 			. '<p class="ds-aalt"><a class="ds-btn green" href="' . esc_url( dirs_places_url() ) . ( '">Find ' . dirs_n( 'many' ) . '</a></p>' );
 		return dirs_tool_shell( ( 'Compare ' . dirs_n( 'many' ) ), $h, 'compare', 'is-compare' );
@@ -296,7 +337,17 @@ function dirs_render_compare() {
 		$c     = array();
 		foreach ( $rows as $k => $x ) {
 			$src = $x[1];
+			if ( 0 === strpos( $src, '@fee:' ) ) { // 0.3.42: one official green fee column, as money
+				$fk  = substr( $src, 5 );
+				$val = ( dirs_is_golf( $r ) && isset( $r[ $fk ] ) && null !== $r[ $fk ] && (float) $r[ $fk ] > 0 ) ? esc_html( dirs_gbp( $r[ $fk ] ) ) : '';
+				$c[ $k ] = $val;
+				continue;
+			}
 			switch ( $src ) {
+				case '@stays':
+					$lab = array( 'hotel' => 'Hotel', 'lodges' => 'Lodges', 'stayplay' => 'Stay and play', 'spa' => 'Spa' );
+					$val = esc_html( implode( ', ', array_filter( array_map( function ( $x ) use ( $lab ) { return $lab[ trim( $x ) ] ?? ''; }, explode( ',', (string) ( $r['stays'] ?? '' ) ) ) ) ) );
+					break;
 				case '@price':
 					$mp  = dirs_from_price( $r, array() ); // 0.3.0: green fee, else the activity's "from" price
 					$val = $mp ? esc_html( dirs_money( $mp[0] ) ) . ( '' !== $mp[2] ? ' <small>(' . esc_html( $mp[2] ) . ')</small>' : '' ) : '';

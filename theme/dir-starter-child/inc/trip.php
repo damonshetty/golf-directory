@@ -184,6 +184,9 @@ function dirs_trip_render() {
 				if ( count( $plan ) < $a['days'] ) {
 					$h .= '<p>We found ' . count( $plan ) . ' matching ' . esc_html( dirs_plural( count( $plan ), 'course', 'courses' ) ) . ' – try a bigger distance for more days.</p>';
 				}
+				if ( count( $plan ) >= 2 ) {
+					$h .= '<p class="tp-act"><a class="gq-btn gq-btn2" href="' . esc_url( add_query_arg( 'v', implode( ',', array_map( function ( $r ) { return (int) $r['post_id']; }, array_slice( $plan, 0, 3 ) ) ), home_url( '/compare/' ) ) ) . '">Compare these courses side by side</a></p>';
+				}
 				$alt = array_slice( $cs, $a['days'] );
 				if ( $alt ) {
 					$h .= '<h3>Other options</h3><ul class="tp-alt">';

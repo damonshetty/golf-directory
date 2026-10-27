@@ -397,11 +397,23 @@ return array(
 	'compare' => array(
 		'Visitors'           => '@status',
 		'Green fee from'     => '@price',
+		'Weekday green fee'  => '@fee:green_fee_weekday',
+		'Weekend green fee'  => '@fee:green_fee_weekend',
+		'Twilight green fee' => '@fee:green_fee_twilight',
+		'Visitor times'      => 'visitor_times',
 		'Holes'              => 'holes',
 		'Handicap certificate' => 'handicap_certificate',
 		'Maximum handicap'   => 'handicap_limit',
 		'Facilities'         => '@onsite',
 		'Book online'        => '@book',
+		'Places to stay'     => '@stays',
+	),
+	// 0.3.42: example links on the empty /compare/ page (post IDs, checked venues). Filled in below by ID.
+	'compare_examples' => array(
+		'St Andrews Links vs The Castle Course'                     => array( 20757, 20758 ),
+		'Surrey heathland: West Hill, Worplesdon, Camberley Heath'   => array( 19058, 20520, 20500 ),
+		'Kent: Wildernesse, Mid Kent, Knole Park'                    => array( 19035, 19020, 20836 ),
+		'Hertfordshire: Moor Park, Porters Park, Ashridge'           => array( 18899, 18901, 20324 ),
 	),
 
 	/* ---------------------------------------------------------------- booking */
