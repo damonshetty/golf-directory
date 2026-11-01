@@ -169,7 +169,7 @@ function dirs_seo_head_fix( $h ) {
 		// same pattern the /places/ archive already used: "<title> (page N)", site name dropped to make room
 		$base  = preg_replace( '/ (\||–) [^|–]*$/u', '', $title );
 		$sfx   = ' (page ' . $pgn . ')';
-		$cut   = dirs_seo_cut( $base, max( 20, 60 - strlen( $sfx ) ) );
+		$cut   = dirs_seo_cut( $base, max( 20, (int) dirs_cfg( 'seo.title_max', 59 ) - strlen( $sfx ) ) );
 		if ( $cut !== $base ) {
 			$cut = preg_replace( '/:\s*[\d,]+(\s+\S+)?$/u', '', $cut ); // never end on a dangling "131" / "129 crazy"
 		}

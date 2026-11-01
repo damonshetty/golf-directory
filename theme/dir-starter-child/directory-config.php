@@ -706,8 +706,8 @@ return array(
 
 	/* ---------------------------------------------------------------- seo */
 	'seo'     => array(
-		'home_title' => '%s – UK courses, driving ranges, par 3 and more', // 0.3.25: one 'golf' only (the name), < 60 chars
-		'title_max'  => 60,
+		'home_title' => '%s – UK golf courses, ranges, par 3 and more', // 0.3.25: one 'golf' only (the name), < 60 chars (0.3.47: 57)
+		'title_max'  => 59, // 0.3.47 (Carp lesson 8): strictly under 60
 		'desc_max'   => 150,
 		'noindex_unreviewed' => true, // listings stay noindex (and out of the sitemap) until "Owner reviewed" is ticked
 		// 0.3.26 (Carp lessons 18 Oct): the ONE sitemap (WordPress core, inc/indexing.php). robots.txt gets a single

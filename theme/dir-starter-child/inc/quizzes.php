@@ -90,7 +90,7 @@ function dirs_quiz_page( $title, $desc, $url, $html, $js = array(), $noindex = f
 }
 function dirs_quiz_title( $t ) {
 	$full = $t . ' | ' . dirs_site_name();
-	return mb_strlen( $full ) <= 60 ? $full : $t;
+	return mb_strlen( $full ) <= (int) dirs_cfg( 'seo.title_max', 59 ) ? $full : $t;
 }
 
 /* ---------- Guess the course: the checked pool ---------- */

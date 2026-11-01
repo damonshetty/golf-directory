@@ -191,6 +191,7 @@
 	function js( s ) { return new Promise( function ( ok, bad ) { var t = document.createElement( 'script' ); t.src = s; t.onload = ok; t.onerror = bad; document.head.appendChild( t ); } ); }
 	function css( h ) { var l = document.createElement( 'link' ); l.rel = 'stylesheet'; l.href = h; document.head.appendChild( l ); }
 	function esc( s ) { return String( s ).replace( /[&<>"']/g, function ( c ) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ c ]; } ); }
+	var refit = null; /* 0.3.47: refit pins when the map is shown at a new size (phones: the map was fitted while hidden, Devon opened at zoom 5) */
 	function ready( cb ) { map ? cb() : readyCbs.push( cb ); }
 
 	function start() {
@@ -268,6 +269,9 @@
 				if ( best !== z0 ) { map.setZoom( best, { animate: false } ); }
 			}; /* room for the 40px pin above its anchor */ /* 1.5.41: room for the 40px pin above its anchor */
 			fitPts();
+			var fitSz = map.getSize(), moved = false;
+			map.on( 'dragstart', function () { moved = true; } );
+			refit = function () { var z = map.getSize(); if ( ! moved && ( z.x !== fitSz.x || z.y !== fitSz.y ) && z.x > 0 && z.y > 0 ) { fitSz = z; fitPts(); } };
 		} else {
 			map.setView( [ 54.2, -2.5 ], 5.5 );
 		}
@@ -325,11 +329,11 @@
 			var col = document.querySelector( '.ds-mapcol' );
 			document.documentElement.style.setProperty( '--ds-top', Math.round( col.getBoundingClientRect().top ) + 'px' );
 			start();
-			ready( function () { map.invalidateSize(); } );
+			ready( function () { map.invalidateSize(); if ( refit ) { refit(); } } );
 		} else if ( sel ) { sel.remove(); sel = null; }
 	}
 	if ( tog ) { tog.addEventListener( 'click', function () { setView( ! body.classList.contains( 'ds-mapview' ) ); } ); }
-	window.addEventListener( 'resize', function () { if ( map ) { map.invalidateSize(); } } );
+	window.addEventListener( 'resize', function () { if ( map ) { map.invalidateSize(); if ( refit ) { refit(); } } } );
 
 	/* lazy init:
 	 *  - Desktop (>760): start when idle (map column always visible).

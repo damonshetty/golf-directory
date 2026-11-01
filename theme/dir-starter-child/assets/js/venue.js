@@ -91,3 +91,17 @@
 		( mq.addEventListener ? mq.addEventListener( 'change', check ) : mq.addListener( check ) );
 	} );
 } )();
+
+/* 0.3.47: phones: the fixed quick-actions bar (Call / Directions / Website) covered the in-page action buttons
+   ("Report a change" etc.) on first view. Slide the bar away while those buttons are on screen; it comes back once
+   they scroll out, so there is always one set of actions visible and nothing is hidden underneath. */
+( function dsMbarInit() {
+	if ( document.readyState === 'loading' ) { document.addEventListener( 'DOMContentLoaded', dsMbarInit ); return; }
+	var bar = document.querySelector( '.ds-mbar' ), acts = document.querySelectorAll( '.ds-vbookm, .ds-vtools, .ds-vacts' ), on = new Set();
+	if ( ! bar || ! acts.length || ! ( 'IntersectionObserver' in window ) ) { return; }
+	var io = new IntersectionObserver( function ( es ) {
+		es.forEach( function ( e ) { if ( e.isIntersecting ) { on.add( e.target ); } else { on.delete( e.target ); } } );
+		document.body.classList.toggle( 'ds-vacts-on', on.size > 0 );
+	}, { rootMargin: '0px 0px -90px 0px' } );
+	acts.forEach( function ( a ) { io.observe( a ); } ); /* hidden copies (display:none) never intersect */
+} )();
