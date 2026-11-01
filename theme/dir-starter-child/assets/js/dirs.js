@@ -292,3 +292,23 @@
 	} );
 	sync();
 } )();
+
+/* 0.3.48 (front-end lesson 7): press "/" to jump to the search box (skipped while typing in a field). */
+( function () {
+	function box() {
+		var l = document.querySelectorAll( 'input[type="search"]' );
+		for ( var i = 0; i < l.length; i++ ) {
+			if ( l[ i ].offsetParent !== null ) { return l[ i ]; }
+		}
+		return null;
+	}
+	document.addEventListener( 'keydown', function ( e ) {
+		if ( e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented ) { return; }
+		var t = e.target, tg = t && t.tagName;
+		if ( tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || ( t && t.isContentEditable ) ) { return; }
+		var b = box();
+		if ( b ) { e.preventDefault(); b.focus(); b.select(); }
+	} );
+	var b0 = document.querySelectorAll( 'input[type="search"]' );
+	for ( var j = 0; j < b0.length; j++ ) { b0[ j ].setAttribute( 'aria-keyshortcuts', '/' ); }
+}() );
