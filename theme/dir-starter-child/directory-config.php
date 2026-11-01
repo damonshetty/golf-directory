@@ -718,6 +718,11 @@ return array(
 	/* ---------------------------------------------------------------- AI search readiness (0.3.2) */
 	// County / town pages: factual questions and answers from our own data (inc/ai-search.php), with FAQPage JSON-LD that
 	// matches the visible text. None on thin pages (fewer than places.thin_page_min listings or fewer than min_questions).
+	// 0.3.53: fee freshness report (scripts/qa/fee-freshness.php, report only, never changes a listing). A fee is "stale"
+	// when its prices_checked date is older than stale_days. 183 days (about one season) is a first guess: Damon to set it.
+	'fees'    => array(
+		'stale_days' => 183,
+	),
 	'faq'     => array(
 		'enabled'       => true,
 		'min_questions' => 2,
