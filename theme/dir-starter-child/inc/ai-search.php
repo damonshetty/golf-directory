@@ -321,7 +321,7 @@ function dirs_location_faqs( $loc, $ids ) {
 	if ( $bud ) {
 		$qa[] = array(
 			'Where can I play golf for under ' . dirs_money( $cap ) . ' in ' . $label . '?',
-			( 1 === count( $bud ) ? 'One course' : count( $bud ) . ' courses' ) . ' in ' . $label . ' list a visitor green fee under ' . dirs_money( $cap ) . ' on ' . ( 1 === count( $bud ) ? 'its' : 'their' ) . ' own price list: ' . dirs_faq_names( $bud ) . '. Each listing shows the fee and the date we checked it.',
+			( 1 === count( $bud ) ? 'One course' : count( $bud ) . ' courses' ) . ' in ' . $label . ( 1 === count( $bud ) ? ' lists' : ' list' ) . ' a visitor green fee under ' . dirs_money( $cap ) . ' on ' . ( 1 === count( $bud ) ? 'its' : 'their' ) . ' own price list: ' . dirs_faq_names( $bud ) . '. Each listing shows the fee and the date we checked it.',
 		);
 	}
 
@@ -359,7 +359,7 @@ function dirs_location_faqs( $loc, $ids ) {
 	if ( $vt ) {
 		$qa[] = array(
 			'When can visitors play golf in ' . $label . '?',
-			( 1 === count( $vt ) ? 'One course' : count( $vt ) . ' courses' ) . ' in ' . $label . ' publish' . ( 1 === count( $vt ) ? 'es' : '' ) . ' visitor times on their own website, and we show them on each listing: ' . dirs_faq_names( $vt ) . '. Times change with the season and competitions, so check with the club before you go.',
+			( 1 === count( $vt ) ? 'One course' : count( $vt ) . ' courses' ) . ' in ' . $label . ' publish' . ( 1 === count( $vt ) ? 'es' : '' ) . ' visitor times on ' . ( 1 === count( $vt ) ? 'its' : 'their' ) . ' own website, and we show them on ' . ( 1 === count( $vt ) ? 'the listing' : 'each listing' ) . ': ' . dirs_faq_names( $vt ) . '. Times change with the season and competitions, so check with the club before you go.',
 		);
 	}
 
