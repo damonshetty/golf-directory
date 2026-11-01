@@ -151,6 +151,11 @@ function dirs_guide_rows( $def ) {
 		$where .= " AND {$t}.{$fact} REGEXP '^[0-9]+([.][0-9]+)?$' AND {$t}.{$fact} > 0 AND {$t}.{$fact} <= {$max}";
 		$where .= dirs_col( $pc ) ? " AND {$t}.{$pc} REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'" : ' AND 0';
 	}
+	// 0.3.55: a 'source_link' guide only takes rows whose price page (prices_url) is stored, so every row can link it.
+	if ( ! empty( $def['source_link'] ) ) {
+		$pu     = dirs_field( 'prices_url' );
+		$where .= dirs_col( $pu ) ? " AND {$t}.{$pu} REGEXP '^https?://'" : ' AND 0';
+	}
 	// 0.3.5: 'claim' = the club's own words, stored in fields.links_wording from its official site, must use the word.
 	// A match in the name or description alone never publishes (dirs_guide_claim_review() lists those for a person).
 	$claim = (string) ( $def['claim'] ?? '' );
@@ -281,14 +286,15 @@ function dirs_guide_basis( $def ) {
 /** Short factual intro: how many, where, when last checked. */
 function dirs_guide_intro( $def, $rows ) {
 	$latest = '';
+	$pf     = '' !== (string) ( $def['fact'] ?? '' ) ? 'prices_checked' : 'last_checked'; // 0.3.55: a price guide dates its prices
 	foreach ( $rows as $r ) {
-		$d      = substr( (string) dirs_v( $r, 'last_checked' ), 0, 10 );
+		$d      = substr( (string) dirs_v( $r, $pf ), 0, 10 );
 		$latest = $d > $latest ? $d : $latest;
 	}
 	$n    = count( $rows );
 	$near = dirs_guide_near( $def );
 	$s    = $n . ' ' . ( 1 === $n ? 'listing matches' : 'listings match' ) . ' the rules below' . ( $near ? ( 1 === $n ? ' (the nearest within ' : ' (the nearest ' . $n . ' within ' ) . dirs_miles_n( (int) $near[2] ) . ')' : '' )
-		. ', each checked on the venue’s own website' . ( $latest ? ' (most recently on ' . wp_date( 'j F Y', strtotime( $latest . ' 12:00:00' ) ) . ')' : '' ) . '.';
+		. ( 'prices_checked' === $pf ? ', each price read on the club’s own price list' : ', each checked on the venue’s own website' ) . ( $latest ? ' (most recently on ' . wp_date( 'j F Y', strtotime( $latest . ' 12:00:00' ) ) . ')' : '' ) . '.';
 	return trim( ( ! empty( $def['intro'] ) ? wp_strip_all_tags( (string) $def['intro'] ) . ' ' : '' ) . $s );
 }
 /** The "How this list is made" rules, generated from the definition (plain text lines). */
@@ -354,6 +360,14 @@ function dirs_guide_card_line( $def, $r ) {
 	if ( '' !== $fact && null !== dirs_money( $r[ $fact ] ?? '' ) ) { // 0.3.25: never "Twilight: " with no or £0 value
 		$pd     = dirs_v( $r, 'prices_checked' );
 		$bits[] = '<b>' . esc_html( dirs_price_label( $fact ) ?: $fact ) . ':</b> ' . esc_html( (string) dirs_money( $r[ $fact ] ) ) . ' <small>(' . esc_html( implode( ', ', array_filter( array( dirs_v( $r, 'price_season' ), 'read ' . wp_date( 'j M Y', strtotime( $pd . ' 12:00:00' ) ) ) ) ) ) . ')</small>';
+	}
+	// 0.3.55: 'source_link' guides link the club's own price page next to the fee (every row: fee, date, source).
+	if ( ! empty( $def['source_link'] ) ) {
+		$pu = (string) dirs_v( $r, 'prices_url' );
+		if ( '' !== $pu && preg_match( '#^https?://#', $pu ) ) {
+			$host   = preg_replace( '/^www\./', '', (string) wp_parse_url( $pu, PHP_URL_HOST ) );
+			$bits[] = '<a href="' . esc_url( $pu ) . '" rel="nofollow noopener" target="_blank">' . esc_html( 'Price list on ' . $host ) . '<span class="ds-sr"> (opens in a new tab)</span></a>';
+		}
 	}
 	// the card's own price line (dirs_price_rows) is always there: a guide only takes listings with a published price
 	$ck = dirs_month_label( substr( dirs_v( $r, 'last_checked' ), 0, 10 ) );

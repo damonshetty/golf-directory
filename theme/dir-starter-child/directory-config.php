@@ -761,6 +761,9 @@ return array(
 			'nine'     => array( 'per' => 'county', 'slug' => '9-hole-golf-courses-{area}', 'title' => '9-hole golf courses in {area}', 'args' => array( 'kind' => array( 'golf' ), 'holes' => '9' ), 'sort' => 'price' ),
 			'pitch'    => array( 'per' => 'county', 'slug' => 'par-3-pitch-and-putt-{area}', 'title' => 'Par 3 and pitch and putt in {area}', 'args' => array( 'kind' => array( 'pitch' ) ), 'sort' => 'price' ),
 			'footgolf' => array( 'per' => 'county', 'slug' => 'footgolf-{area}', 'title' => 'Footgolf in {area}', 'args' => array( 'kind' => array( 'footgolf' ) ), 'sort' => 'price' ),
+			// 0.3.55 (MR brief feature 3): county price guide, a DRAFT for Damon (off until guides.live, site noindex).
+			// Only dated green fees read on the club's own price list; every row links that price page.
+			'cheapest' => array( 'per' => 'county', 'slug' => 'cheapest-visitor-golf-{area}', 'title' => 'Cheapest visitor golf in {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'fact', 'fact' => 'green_fee_from', 'source_link' => true ),
 			'golfnear' => array( 'per' => 'city', 'slug' => 'golf-courses-near-{area}', 'title' => 'Golf courses near {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'dist' ),
 			'rangenear'=> array( 'per' => 'city', 'slug' => 'driving-ranges-near-{area}', 'title' => 'Driving ranges near {area}', 'args' => array( 'kind' => array( 'range' ) ), 'sort' => 'dist' ),
 			'crazynear'=> array( 'per' => 'city', 'slug' => 'crazy-golf-near-{area}', 'title' => 'Crazy golf near {area}', 'args' => array( 'kind' => array( 'crazy' ) ), 'sort' => 'dist' ),
