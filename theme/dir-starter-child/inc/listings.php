@@ -827,11 +827,13 @@ function dirs_render_listings() {
 
 	// 0.3.34 (indexing lesson #1): the plain /places/<c>/<r>/[<t>/] list is the canonical copy, so it carries the
 	// "Near {Town}" and "What's here" sections and the "N in X, and M more within 10 miles" intro (was /location/ only).
-	$area = array( '', '', '', array() );
+	$area   = array( '', '', '', array() );
+	$glance = '';
 	if ( ! $c['term'] && ! $c['search'] && ! $f && 1 === (int) $c['paged'] && '' !== (string) get_query_var( 'region' ) && function_exists( 'dirs_area_sections' ) ) {
 		$aloc = dirs_loc_from_slugs( (string) get_query_var( 'country' ), (string) get_query_var( 'region' ), (string) get_query_var( 'city' ) );
 		if ( $aloc ) {
 			$area = dirs_area_sections( $aloc, $c['ids'], $c['total'] + 1 );
+			$glance = function_exists( 'dirs_location_glance_html' ) ? dirs_location_glance_html( $aloc, $c['ids'] ) : ''; // 0.3.52
 			// 0.3.48: the factual Q&As (+ FAQPage JSON-LD with the same text) belong on this canonical copy too; they were
 			// only on the non-canonical /location/ hub, and the JSON-LD was never printed anywhere.
 			if ( function_exists( 'dirs_location_faq_html' ) ) {
@@ -864,7 +866,7 @@ function dirs_render_listings() {
 	<div class="ds-wrap">
 		<nav class="ds-crumb" aria-label="Breadcrumb"><?php echo implode( ' <span aria-hidden="true">›</span> ', $bc ); // phpcs:ignore ?></nav>
 		<div class="ds-ttl"><span class="ds-ttl-ic" aria-hidden="true"><?php echo dirs_icon( 'pin' ); // phpcs:ignore ?></span><h1><?php echo esc_html( $L['h1'] ); ?></h1></div>
-		<p class="ds-intro"><?php $GLOBALS['dirs_area_intro'] = $area[0]; echo dirs_listing_intro( $c ); // escaped inside // phpcs:ignore ?></p>
+		<p class="ds-intro"><?php $GLOBALS['dirs_area_intro'] = $area[0]; echo dirs_listing_intro( $c ); // escaped inside // phpcs:ignore ?></p><?php echo $glance; // 0.3.52, escaped inside // phpcs:ignore ?>
 		<div class="ds-lbar">
 			<form class="ds-search ds-search-sm" role="search" action="<?php echo esc_url( dirs_search_url() ); ?>" method="get" data-ds-search>
 				<input type="hidden" name="geodir_search" value="1"><input type="hidden" name="stype" value="gd_place"><input type="hidden" name="snear" value=""><input type="hidden" name="sgeo_lat" value=""><input type="hidden" name="sgeo_lon" value="">

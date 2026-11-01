@@ -363,6 +363,17 @@ function dirs_location_faqs( $loc, $ids ) {
 		);
 	}
 
+	// 0.3.52: the same facts feed the "At a glance" strip (dirs_location_glance_html), so the two never disagree.
+	$GLOBALS['dirs_loc_facts'][ $key ] = array(
+		'golf'  => count( $golf ),
+		'pitch' => count( $by['pitch'] ?? array() ),
+		'range' => count( $by['range'] ?? array() ),
+		'best'  => $best,
+		'bud'   => count( $bud ),
+		'pp'    => count( $pp ),
+		'bk'    => count( $bk ),
+		'vt'    => count( $vt ),
+	);
 	if ( count( $qa ) < (int) dirs_cfg( 'faq.min_questions', 2 ) ) {
 		return array();
 	}
@@ -381,6 +392,38 @@ function dirs_location_faq_html( $loc, $ids ) {
 	}
 	return '<section class="ds-faq" aria-labelledby="ds-faq-h"><h2 id="ds-faq-h">' . esc_html( 'Golf in ' . $loc['label'] . ': questions and answers' ) . '</h2>' . $h
 		. '<p class="ds-meta">' . esc_html( 'Worked out from the listings on this page, each checked against the venue’s own website.' ) . '</p></section>';
+}
+
+/**
+ * 0.3.52 (ideas-1101 #5): a short "At a glance" strip at the top of county and town /places/ pages (page 1, not thin,
+ * same gate as the Q&As). Data only: counts from the listings on the page and the cheapest dated green fee from a
+ * club's own price list. Nothing is shown for a fact we do not have.
+ */
+function dirs_location_glance_html( $loc, $ids ) {
+	if ( ! dirs_cfg( 'faq.glance', true ) || ! dirs_location_faqs( $loc, $ids ) ) {
+		return '';
+	}
+	$key = md5( wp_json_encode( array( $loc['country'], $loc['region'], $loc['city'], $ids ) ) );
+	$f   = $GLOBALS['dirs_loc_facts'][ $key ] ?? null;
+	if ( ! $f || ! $f['golf'] ) {
+		return '';
+	}
+	$li = array( dirs_faq_count( $f['golf'], 'golf course', 'golf courses' ) . ( $f['pitch'] ? ' (' . dirs_faq_count( $f['pitch'], 'par 3 or pitch and putt', 'par 3 or pitch and putt' ) . ')' : '' ) );
+	// The cheapest fee is already in the intro line above and, with its notes and date, in the Q&As; not repeated here
+	// (review 0352: it made the strip three lines taller on a phone and pushed the search box below the fold).
+	if ( $f['pp'] ) {
+		$li[] = $f['pp'] . ' pay and play';
+	}
+	if ( $f['bk'] ) {
+		$li[] = $f['bk'] . ' with online tee booking';
+	}
+	if ( $f['range'] ) {
+		$li[] = dirs_faq_count( $f['range'], 'driving range', 'driving ranges' );
+	}
+	if ( count( $li ) < 2 ) {
+		return '';
+	}
+	return '<div class="ds-glance"><h2 class="ds-glance-h">At a glance</h2><ul><li>' . implode( '</li><li>', array_map( 'esc_html', $li ) ) . '</li></ul></div>';
 }
 
 function dirs_location_faq_jsonld( $loc, $ids ) {
