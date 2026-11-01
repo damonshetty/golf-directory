@@ -756,6 +756,11 @@ return array(
 			// club's own site with the word "links". A name / description match only puts a club on the review list
 			// (scripts/qa/links-review.php), never in a guide.
 			'links'    => array( 'per' => 'nation', 'slug' => 'links-golf-courses-{area}', 'title' => 'Links golf courses in {area}', 'args' => array( 'type' => 'links' ), 'sort' => 'price', 'claim' => 'links' ),
+			// 0.3.54 (MR brief feature 2): filter landing pages for casual / beginner golfers, same rules as above
+			// (guides.min listings, each with a dated official check and a published price; never live until guides.live).
+			'nine'     => array( 'per' => 'county', 'slug' => '9-hole-golf-courses-{area}', 'title' => '9-hole golf courses in {area}', 'args' => array( 'kind' => array( 'golf' ), 'holes' => '9' ), 'sort' => 'price' ),
+			'pitch'    => array( 'per' => 'county', 'slug' => 'par-3-pitch-and-putt-{area}', 'title' => 'Par 3 and pitch and putt in {area}', 'args' => array( 'kind' => array( 'pitch' ) ), 'sort' => 'price' ),
+			'footgolf' => array( 'per' => 'county', 'slug' => 'footgolf-{area}', 'title' => 'Footgolf in {area}', 'args' => array( 'kind' => array( 'footgolf' ) ), 'sort' => 'price' ),
 			'golfnear' => array( 'per' => 'city', 'slug' => 'golf-courses-near-{area}', 'title' => 'Golf courses near {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'dist' ),
 			'rangenear'=> array( 'per' => 'city', 'slug' => 'driving-ranges-near-{area}', 'title' => 'Driving ranges near {area}', 'args' => array( 'kind' => array( 'range' ) ), 'sort' => 'dist' ),
 			'crazynear'=> array( 'per' => 'city', 'slug' => 'crazy-golf-near-{area}', 'title' => 'Crazy golf near {area}', 'args' => array( 'kind' => array( 'crazy' ) ), 'sort' => 'dist' ),
