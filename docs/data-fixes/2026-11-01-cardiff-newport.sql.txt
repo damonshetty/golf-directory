@@ -1,0 +1,6 @@
+-- 1 Nov 2026: "Golf courses in Cardiff, Newport" came from a city "Cardiff" (slug cardiff-2) filed under region Newport.
+-- Peterstone Lakes (CF3 2TN) and St Mellons (CF3 2XS) have a Cardiff postal town but sit in the City of Newport council
+-- area (ONS via postcodes.io: admin_district Newport). Their town is set to Newport and the twin location row removed;
+-- /places/wales/newport/cardiff-2/ now 301s to the Newport county page (existing removed-town rule).
+UPDATE wp_geodir_gd_place_detail SET city='Newport' WHERE post_id IN (20627,20628) AND city='Cardiff' AND region='Newport';
+DELETE FROM wp_geodir_post_locations WHERE location_id=12492 AND city_slug='cardiff-2';
