@@ -312,6 +312,19 @@ function dirs_location_faqs( $loc, $ids ) {
 		);
 	}
 
+	// 0.3.50: budget golf (idea 1, "cheap golf in {county}"), dated green fees from the club's own price list only.
+	$cap = (float) dirs_cfg( 'faq.budget_fee', 30 );
+	$bud = array_values( array_filter( $golf, function ( $r ) use ( $cap ) {
+		$m = dirs_min_price( $r );
+		return $m && $m[0] < $cap && preg_match( '/^\d{4}-\d\d-\d\d$/', dirs_v( $r, 'prices_checked' ) );
+	} ) );
+	if ( $bud ) {
+		$qa[] = array(
+			'Where can I play golf for under ' . dirs_money( $cap ) . ' in ' . $label . '?',
+			( 1 === count( $bud ) ? 'One course' : count( $bud ) . ' courses' ) . ' in ' . $label . ' list a visitor green fee under ' . dirs_money( $cap ) . ' on ' . ( 1 === count( $bud ) ? 'its' : 'their' ) . ' own price list: ' . dirs_faq_names( $bud ) . '. Each listing shows the fee and the date we checked it.',
+		);
+	}
+
 	// Pay and play.
 	$pp = array_values( array_filter( $golf, function ( $r ) { return 'pay_and_play' === dirs_v( $r, 'access' ); } ) );
 	if ( $pp ) {
@@ -337,7 +350,7 @@ function dirs_location_faqs( $loc, $ids ) {
 	if ( $bk ) {
 		$qa[] = array(
 			'Can I book a tee time online in ' . $label . '?',
-			'Yes. ' . ( 1 === count( $bk ) ? 'One course' : count( $bk ) . ' of the ' . count( $golf ) . ' courses' ) . ' we list in ' . $label . ' ' . ( 1 === count( $bk ) ? 'has' : 'have' ) . ' its own online booking page: ' . dirs_faq_names( $bk ) . '. For the others, contact the club.',
+			'Yes. ' . ( 1 === count( $bk ) ? 'One course' : count( $bk ) . ' of the ' . count( $golf ) . ' courses' ) . ' we list in ' . $label . ' ' . ( 1 === count( $bk ) ? 'has its' : 'have their' ) . ' own online booking page: ' . dirs_faq_names( $bk ) . '. For the others, contact the club.',
 		);
 	}
 

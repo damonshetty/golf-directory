@@ -1407,3 +1407,5 @@ body.ds-vacts-on .ds-cbar{bottom:calc(16px + env(safe-area-inset-bottom))!import
 /* 0.3.47 map zoom: on phones the quick chips pushed the map down to ~165px tall, so county maps opened at zoom 5
    (Devon showed half of southern England). Map view hides the chip rows and keeps the map at least 55% of the screen. */
 @media (max-width:760px){body.ds-mapview .ds-qchips{display:none!important}body.ds-mapview .ds-mapcol{min-height:55dvh}}
+/* 0.3.50: room under the list/FAQ on phones so the floating Map button never covers the last line */
+@media (max-width:760px){body:has(.ds-maptog) .ds-list-page{padding-bottom:calc(88px + env(safe-area-inset-bottom))}body.ds-mapview:has(.ds-maptog) .ds-list-page{padding-bottom:0}}

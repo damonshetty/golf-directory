@@ -428,10 +428,7 @@ add_action( 'wp', function () {
 			}
 			return;
 		}
-		$faq = dirs_location_faq_jsonld( $loc, $ids ); // 0.3.2: same text as the visible questions and answers
-		if ( $faq ) {
-			echo '<script type="application/ld+json">' . wp_json_encode( $faq, DIRS_JSON_SCRIPT ) . "</script>\n";
-		}
+		// 0.3.50: no FAQPage here; it is printed once, on the canonical /places/ copy (inc/listings.php).
 		$per  = 10;
 		$pg   = max( 1, (int) ( $_GET['pg'] ?? 1 ) );
 		$off  = ( $pg - 1 ) * $per;
@@ -814,7 +811,7 @@ function dirs_render_location() {
 		<?php echo $near_html; // 0.3.10 "Also near" (escaped above) // phpcs:ignore ?>
 
 		<?php echo $cat_html; // phpcs:ignore ?>
-		<?php echo dirs_location_faq_html( $loc, $ids ); // 0.3.2: factual Q&As (none on thin pages) // phpcs:ignore ?>
+		<?php // 0.3.50: FAQs only on the canonical /places/ copy (inc/listings.php), never on this /location/ hub. ?>
 	</div>
 	<script type="application/json" id="ds-mapdata"><?php echo dirs_json_script( $mapdata ); ?></script>
 </div>
