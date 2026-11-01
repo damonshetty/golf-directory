@@ -29,3 +29,6 @@ system service and nothing listens on 3306, 80, 8081 or 8092 (the carp stack's M
 ## Restore source used on 1 Nov 2026
 golf_dir-20261101-0242-pre-fees-b8.sql.gz + golf-files-20261019-055608.tar.gz + golf-plugins-20261019.tar.gz,
 theme 0.3.51 from the repo, fees batch 8 re-applied (research/fees-1101/b8.json, log b8-reapply-1101.csv).
+
+## Theme deploy shortcut
+    /workspace/golf/stack/deploy-theme.sh       # copy repo theme into www, flush cache + transients
