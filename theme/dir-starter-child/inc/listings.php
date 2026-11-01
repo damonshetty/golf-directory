@@ -832,6 +832,15 @@ function dirs_render_listings() {
 		$aloc = dirs_loc_from_slugs( (string) get_query_var( 'country' ), (string) get_query_var( 'region' ), (string) get_query_var( 'city' ) );
 		if ( $aloc ) {
 			$area = dirs_area_sections( $aloc, $c['ids'], $c['total'] + 1 );
+			// 0.3.48: the factual Q&As (+ FAQPage JSON-LD with the same text) belong on this canonical copy too; they were
+			// only on the non-canonical /location/ hub, and the JSON-LD was never printed anywhere.
+			if ( function_exists( 'dirs_location_faq_html' ) ) {
+				$area[2] .= dirs_location_faq_html( $aloc, $c['ids'] );
+				$fld      = dirs_location_faq_jsonld( $aloc, $c['ids'] );
+				if ( $fld ) {
+					$area[2] .= '<script type="application/ld+json">' . wp_json_encode( $fld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . '</script>';
+				}
+			}
 		}
 	}
 

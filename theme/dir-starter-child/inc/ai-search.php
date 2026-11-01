@@ -332,6 +332,24 @@ function dirs_location_faqs( $loc, $ids ) {
 		$qa[] = array( 'Are there driving ranges in ' . $label . '?', 'Yes. We list ' . dirs_faq_count( count( $by['range'] ), 'driving range', 'driving ranges' ) . ' open to visitors in ' . $label . ': ' . dirs_faq_names( $by['range'] ) . '.' );
 	}
 
+	// 0.3.48: online booking, from checked club booking links only (dirs_booking_url: allowlist + exact URL + host rule).
+	$bk = array_values( array_filter( $golf, function ( $r ) { return '' !== dirs_booking_url( $r ); } ) );
+	if ( $bk ) {
+		$qa[] = array(
+			'Can I book a tee time online in ' . $label . '?',
+			'Yes. ' . ( 1 === count( $bk ) ? 'One course' : count( $bk ) . ' of the ' . count( $golf ) . ' courses' ) . ' we list in ' . $label . ' ' . ( 1 === count( $bk ) ? 'has' : 'have' ) . ' its own online booking page: ' . dirs_faq_names( $bk ) . '. For the others, contact the club.',
+		);
+	}
+
+	// 0.3.48: visitor times, only where the club itself publishes them.
+	$vt = array_values( array_filter( $golf, function ( $r ) { return '' !== trim( (string) ( $r['visitor_times'] ?? '' ) ); } ) );
+	if ( $vt ) {
+		$qa[] = array(
+			'When can visitors play golf in ' . $label . '?',
+			( 1 === count( $vt ) ? 'One course' : count( $vt ) . ' courses' ) . ' in ' . $label . ' publish' . ( 1 === count( $vt ) ? 'es' : '' ) . ' visitor times on their own website, and we show them on each listing: ' . dirs_faq_names( $vt ) . '. Times change with the season and competitions, so check with the club before you go.',
+		);
+	}
+
 	if ( count( $qa ) < (int) dirs_cfg( 'faq.min_questions', 2 ) ) {
 		return array();
 	}
