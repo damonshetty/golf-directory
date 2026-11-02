@@ -764,8 +764,11 @@ return array(
 			// 'footgolf' => array( 'per' => 'county', 'slug' => 'footgolf-{area}', 'title' => 'Footgolf in {area}', 'args' => array( 'kind' => array( 'footgolf' ) ), 'sort' => 'price' ),
 			// 0.3.55 (MR brief feature 3): county price guide, a DRAFT for Damon (off until guides.live, site noindex).
 			// Only dated green fees read on the club's own price list; every row links that price page.
-			'cheapest' => array( 'per' => 'county', 'slug' => 'cheapest-visitor-golf-{area}', 'title' => 'Cheapest visitor golf in {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'fact', 'fact' => 'green_fee_from', 'source_link' => true ),
-			'under20'  => array( 'per' => 'uk', 'slug' => 'golf-under-20', 'title' => 'Golf under £20', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'fact', 'fact' => 'green_fee_from', 'fact_max' => 19.99, 'source_link' => true ), // 0.3.58: national; dated fees read on the club's own price list only
+			'cheapest' => array( 'per' => 'county', 'slug' => 'cheapest-visitor-golf-{area}', 'title' => 'Cheapest visitor golf in {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'fact', 'fact' => 'green_fee_from', 'source_link' => true, 'basis' => 'adult_weekday_18' ),
+			'under20'  => array( 'per' => 'uk', 'slug' => 'golf-under-20', 'title' => 'Golf under £20', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'fact', 'fact' => 'green_fee_from', 'fact_max' => 19.99, 'source_link' => true, 'basis' => 'adult_weekday_18' ), // 0.3.58: national; dated fees read on the club's own price list only
+			'beginner' => array( 'per' => 'county', 'slug' => 'beginner-friendly-golf-{area}', 'title' => 'Beginner-friendly golf in {area}', 'args' => array(), 'sort' => 'az', // MR round 3: official facts only
+				'any'   => array( 'Pay and play (no membership needed), on the club’s own website' => array( 'kind' => array( 'golf' ), 'access' => 'payplay' ), 'No handicap certificate needed, on the club’s own website' => array( 'kind' => array( 'golf' ), 'nocert' => 'yes' ), 'Driving range open to visitors' => array( 'kind' => array( 'range' ) ) ),
+				'rules' => array( 'A venue is listed if its own website shows at least one of: pay and play golf (no membership needed), no handicap certificate needed, or a driving range open to visitors.', 'Each fact comes from the venue’s own website and is dated on its listing.', 'Listed A to Z; no ratings or opinions. At least 5 venues are needed for a guide.' ) ),
 			'golfnear' => array( 'per' => 'city', 'slug' => 'golf-courses-near-{area}', 'title' => 'Golf courses near {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'dist' ),
 			'rangenear'=> array( 'per' => 'city', 'slug' => 'driving-ranges-near-{area}', 'title' => 'Driving ranges near {area}', 'args' => array( 'kind' => array( 'range' ) ), 'sort' => 'dist' ),
 			'crazynear'=> array( 'per' => 'city', 'slug' => 'crazy-golf-near-{area}', 'title' => 'Crazy golf near {area}', 'args' => array( 'kind' => array( 'crazy' ) ), 'sort' => 'dist' ),
@@ -839,6 +842,7 @@ return array(
 	// Placeholders until Damon decides: site name for the badge / forms / email templates, sign-off, privacy notice.
 	'supply'  => array(
 		'name'     => '[GOLF NAME TBC]',
+		'contact'      => '[CONTACT EMAIL TBC]', // VG round 1: claim fallback contact, Damon to set
 		'signoff'  => '[SIGN-OFF TBC]',
 		'privacy'  => '[PRIVACY NOTICE TBC]',
 		// Claim / suggest / photo emails are NEVER sent: they are appended to this log (outside the web root).

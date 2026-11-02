@@ -619,11 +619,20 @@ function dirs_result_card( $r, $num, $c ) {
 		'<li class="ds-row" id="v-%1$d" data-id="%1$d"><span class="ds-num" aria-hidden="true">%2$d</span><div class="ds-rh"><span class="ds-ticon %3$s" aria-hidden="true">%4$s</span><div class="ds-tt"><div class="ds-top"><h2><a class="ds-rlink" href="%5$s"><span class="ds-sr">%2$d. </span>%6$s</a></h2>%7$s</div><p class="ds-rloc">%8$s</p>%12$s</div></div><div class="ds-tags">%9$s</div>%10$s%11$s<div class="ds-rf">%13$s<span class="ds-vlink" aria-hidden="true">View %14$s ›</span></div></li>',
 		(int) $r['post_id'], $num, esc_attr( $cls ), dirs_icon( $ic ), esc_url( get_permalink( $r['post_id'] ) ), esc_html( $title ), $dist, esc_html( dirs_place_line( $r ) ), $chips,
 		$facts ? '<dl class="ds-facts">' . $facts . '</dl>' : '', $summary,
-		dirs_sp_lake_note( $r['post_id'], $c ), // "Has a course called …"
+		dirs_sp_lake_note( $r['post_id'], $c ) . dirs_card_checked( $r ), // "Has a course called …" + MR round 3 "last checked" badge
 		dirs_card_tools( $r['post_id'], $title ),
 		// "View course" on a golf club even on the driving-ranges page; "View driving range" on a range.
 		esc_html( ( '' !== $pk && 'golf' !== $pk ) ? (string) dirs_kind( $pk )['one'] : (string) dirs_cfg( 'nouns.one', 'listing' ) )
 	);
+}
+
+/** MR round 3: "Checked Mon YYYY" on result cards: the date the listing was last checked on the venue's own website. */
+function dirs_card_checked( $r ) {
+	$d = substr( (string) dirs_v( $r, 'last_checked' ), 0, 10 );
+	if ( ! preg_match( '/^\d{4}-\d\d-\d\d$/', $d ) ) {
+		return '';
+	}
+	return '<p class="ds-lchk">Last checked <time datetime="' . esc_attr( $d ) . '">' . esc_html( wp_date( 'M Y', strtotime( $d . ' 12:00:00' ) ) ) . '</time></p>';
 }
 
 /** Filter args as URL args (checks filters as "a,b"). */

@@ -143,6 +143,7 @@ function dirs_supply_stats() {
 	$thumbs  = array_flip( array_map( 'intval', $wpdb->get_col( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_thumbnail_id' AND meta_value > 0" ) ) );
 	$out = array();
 	$tot = array( 'n' => 0, 'fee' => 0, 'times' => 0, 'book' => 0, 'photo' => 0, 'claimed' => 0 );
+	$golf = array();
 	foreach ( $rows as $r ) {
 		if ( ! dirs_supply_is_golf( $r ) ) { continue; }
 		$c = trim( (string) $r['county'] );
@@ -156,11 +157,11 @@ function dirs_supply_stats() {
 			'photo'   => '' !== trim( (string) $r['featured_image'] ) || isset( $thumbs[ $id ] ),
 			'claimed' => isset( $claimed[ $id ] ),
 		);
-		$out[ $c ]['n']++; $tot['n']++;
+		$out[ $c ]['n']++; $tot['n']++; $golf[] = $r;
 		foreach ( $has as $k => $v ) { if ( $v ) { $out[ $c ][ $k ]++; $tot[ $k ]++; } }
 	}
 	uasort( $out, function ( $a, $b ) { return $b['n'] <=> $a['n']; } );
-	return array( 'counties' => $out, 'total' => $tot, 'when' => wp_date( 'j M Y, H:i T' ) );
+	return array( 'counties' => $out, 'total' => $tot, 'rows' => $golf, 'when' => wp_date( 'j M Y, H:i T' ) );
 }
 function dirs_supply_pct( $a, $n ) { return $n ? round( 100 * $a / $n ) : 0; }
 add_action( 'admin_menu', function () {
@@ -197,10 +198,40 @@ function dirs_supply_dashboard_page() {
 		foreach ( $cols as $k => $l ) { echo $bar( $r[ $k ], $r['n'] ); } // phpcs:ignore
 		echo '</tr>';
 	}
+	// VG round 1: top 20 golf courses with no visitor times. Basis (no visit/popularity data is held): courses with an
+	// online booking link first (busiest visitor intent), then a dated visitor fee, then an official website, then A to Z.
+	$miss = array();
+	foreach ( $s['rows'] as $r ) {
+		if ( '' === trim( (string) $r['visitor_times'] ) ) { $miss[] = $r; }
+	}
+	usort( $miss, function ( $a, $b ) {
+		$k = function ( $r ) { return array( '' === trim( (string) $r['booking_url'] ) ? 1 : 0, preg_match( '/^\d{4}-\d\d-\d\d$/', (string) $r['prices_checked'] ) ? 0 : 1, '' === trim( (string) $r['website'] ) ? 1 : 0, strtolower( (string) $r['post_title'] ) ); };
+		return $k( $a ) <=> $k( $b );
+	} );
+	echo '</tbody></table><h2>Top 20 courses missing visitor times</h2><p>' . (int) count( $miss ) . ' golf courses have no visitor times. Order: online booking link first, then a dated visitor green fee, then an official website, then A to Z (we hold no visit or popularity figures). Fill these from each club\'s own website.</p><table class="widefat striped"><thead><tr><th scope="col">#</th><th scope="col">Course</th><th scope="col">County</th><th scope="col">Booking link</th><th scope="col">Dated fee</th><th scope="col">Official site</th></tr></thead><tbody>';
+	foreach ( array_slice( $miss, 0, 20 ) as $i => $r ) {
+		echo '<tr><td>' . ( $i + 1 ) . '</td><td><a href="' . esc_url( get_edit_post_link( (int) $r['post_id'] ) ) . '">' . esc_html( html_entity_decode( (string) $r['post_title'], ENT_QUOTES ) ) . '</a></td><td>' . esc_html( (string) $r['county'] ) . '</td><td>' . ( '' !== trim( (string) $r['booking_url'] ) ? 'Yes' : 'No' ) . '</td><td>' . esc_html( preg_match( '/^\d{4}/', (string) $r['prices_checked'] ) ? (string) $r['prices_checked'] : 'No' ) . '</td><td>' . ( '' !== trim( (string) $r['website'] ) ? '<a href="' . esc_url( (string) $r['website'] ) . '" rel="noopener">Open</a>' : 'No' ) . '</td></tr>';
+	}
 	echo '</tbody></table><p class="description">Fee = a visitor green fee from the club\'s own site. Photo = a featured image (none yet). Claimed = a claim approved in Listing claims.</p></div>';
 }
 
 /* ================================================================ 2. suggest a missing course / report a change */
+/* VG round 1: course picker lookup for "a change to a listed course" (published names + town only, 10 max). */
+add_action( 'init', function () {
+	if ( ! isset( $_GET['dirs_cq'] ) ) { return; }
+	global $wpdb;
+	$q = trim( sanitize_text_field( wp_unslash( $_GET['dirs_cq'] ) ) );
+	$o = array();
+	if ( mb_strlen( $q ) >= 3 && mb_strlen( $q ) <= 80 ) {
+		$like = '%' . $wpdb->esc_like( $q ) . '%';
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT d.post_id, d.post_title, d.city, d.county FROM ' . dirs_table() . " d JOIN {$wpdb->posts} p ON p.ID = d.post_id WHERE p.post_status = 'publish' AND p.post_type = 'gd_place' AND d.post_title LIKE %s ORDER BY d.post_title LIMIT 10", $like ), ARRAY_A ) as $r ) { // phpcs:ignore
+			$o[] = array( 'id' => (int) $r['post_id'], 'n' => html_entity_decode( (string) $r['post_title'], ENT_QUOTES ), 't' => trim( (string) $r['city'] . ( '' !== (string) $r['county'] ? ', ' . $r['county'] : '' ), ', ' ) );
+		}
+	}
+	nocache_headers();
+	header( 'X-Robots-Tag: noindex' );
+	wp_send_json( $o );
+}, 1 );
 add_action( 'template_redirect', function () {
 	if ( ! dirs_is_supply_page( 'suggest-a-course' ) || 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || 'suggest' !== ( $_POST['dirs_form'] ?? '' ) ) { return; }
 	$v = array(
@@ -211,7 +242,12 @@ add_action( 'template_redirect', function () {
 		'cdet'   => trim( sanitize_textarea_field( wp_unslash( $_POST['cdet'] ?? '' ) ) ),
 		'cemail' => trim( sanitize_text_field( wp_unslash( $_POST['cemail'] ?? '' ) ) ),
 		'adult'  => ! empty( $_POST['adult'] ),
+		'cq'     => trim( sanitize_text_field( wp_unslash( $_POST['cq'] ?? '' ) ) ),
+		'cvenue' => absint( $_POST['cvenue'] ?? 0 ),
 	);
+	if ( $v['cvenue'] && ( 'change' !== $v['kind'] || 'gd_place' !== get_post_type( $v['cvenue'] ) || 'publish' !== get_post_status( $v['cvenue'] ) ) ) {
+		$v['cvenue'] = 0; // picker only counts for a change to a published listing
+	}
 	$GLOBALS['dirs_supply_val'] = $v;
 	$g = dirs_supply_spam_gate( 'dirs_suggest' );
 	if ( 'bot' === $g ) { wp_safe_redirect( add_query_arg( 'sent', 1, home_url( '/suggest-a-course/' ) ) ); exit; }
@@ -228,8 +264,8 @@ add_action( 'template_redirect', function () {
 	$rid  = wp_insert_post( array(
 		'post_type' => 'dirs_report', 'post_status' => 'dirs_new',
 		'post_title' => mb_substr( $what . ': ' . $v['cname'] . ' (' . $v['ctown'] . ')', 0, 180 ),
-		'post_content' => "Course: {$v['cname']}\nTown or county: {$v['ctown']}\nOfficial website: " . ( $v['curl'] ? $v['curl'] : '(none given)' ) . "\n\n" . $v['cdet'],
-		'meta_input' => array( '_dirs_venue_id' => 0, '_dirs_types' => array( 'other' ), '_dirs_kind' => $v['kind'], '_dirs_source' => $v['curl'], '_dirs_owner' => 'no', '_dirs_email' => $v['cemail'] ),
+		'post_content' => ( $v['cvenue'] ? 'Listed course picked: ' . html_entity_decode( get_the_title( $v['cvenue'] ), ENT_QUOTES ) . ' (#' . $v['cvenue'] . ")\n" : '' ) . "Course: {$v['cname']}\nTown or county: {$v['ctown']}\nOfficial website: " . ( $v['curl'] ? $v['curl'] : '(none given)' ) . "\n\n" . $v['cdet'],
+		'meta_input' => array( '_dirs_venue_id' => (int) $v['cvenue'], '_dirs_types' => array( 'other' ), '_dirs_kind' => $v['kind'], '_dirs_source' => $v['curl'], '_dirs_owner' => 'no', '_dirs_email' => $v['cemail'] ),
 	), true );
 	if ( is_wp_error( $rid ) || ! $rid ) { dirs_supply_e( 'form', 'Sorry, something went wrong. Please try again.' ); return; }
 	dirs_report_rate_ok( true );
@@ -250,6 +286,7 @@ function dirs_render_suggest() {
 		. '<fieldset class="ds-rfs' . ( isset( $GLOBALS['dirs_supply_err']['kind'] ) ? ' has-err' : '' ) . '"><legend>What is it about?</legend><div class="ds-rrad">'
 		. '<span class="ds-chk"><input id="ds-s-kind" type="radio" name="kind" value="missing"' . checked( 'missing', $k, false ) . '><label for="ds-s-kind">A course that is missing</label></span>'
 		. '<span class="ds-chk"><input id="ds-s-kind2" type="radio" name="kind" value="change"' . checked( 'change', $k, false ) . '><label for="ds-s-kind2">A change to a listed course</label></span></div></fieldset>'
+		. '<p class="ds-fld ds-spick" id="ds-spick"' . ( 'change' === $k ? '' : ' hidden' ) . '><label for="ds-s-q">Find the listed course <span class="ds-opt">(optional)</span></label><span class="ds-help" id="ds-s-qh">Start typing its name, then pick it from the list. Can\'t find it? Just fill in the name below.</span><input id="ds-s-q" type="text" name="cq" list="ds-s-ql" autocomplete="off" maxlength="150" aria-describedby="ds-s-qh" value="' . esc_attr( $v['cq'] ?? '' ) . '"><datalist id="ds-s-ql"></datalist><input type="hidden" name="cvenue" id="ds-s-v" value="' . (int) ( $v['cvenue'] ?? 0 ) . '"></p>'
 		. dirs_supply_fld( 'cname', 'Course name', 'text', true, '', $v['cname'] ?? '', 150 )
 		. dirs_supply_fld( 'ctown', 'Town or county', 'text', true, '', $v['ctown'] ?? '', 120 )
 		. dirs_supply_fld( 'curl', 'Course\'s official website', 'url', false, 'Helps us check it quickly.', $v['curl'] ?? '', 500 )
@@ -257,7 +294,8 @@ function dirs_render_suggest() {
 		. dirs_supply_fld( 'cemail', 'Your email', 'email', false, 'Only if you would like a reply. We don\'t use it for anything else.', $v['cemail'] ?? '', 190 )
 		. dirs_supply_tick( 'adult', 'I am 18 or over', ! empty( $v['adult'] ) )
 		. dirs_supply_privacy_line()
-		. '<button type="submit" class="ds-btn green ds-abig">Send suggestion</button></form>';
+		. '<button type="submit" class="ds-btn green ds-abig">Send suggestion</button></form>'
+		. '<script>(function(){var p=document.getElementById("ds-spick"),q=document.getElementById("ds-s-q"),l=document.getElementById("ds-s-ql"),v=document.getElementById("ds-s-v"),m={},t;if(!p)return;function sh(){var c=document.getElementById("ds-s-kind2");p.hidden=!(c&&c.checked);}document.querySelectorAll("input[name=kind]").forEach(function(r){r.addEventListener("change",sh);});sh();q.addEventListener("input",function(){var s=q.value.trim();if(m[s]){v.value=m[s].id;var n=document.getElementById("ds-s-cname"),w=document.getElementById("ds-s-ctown");if(n)n.value=m[s].n;if(w&&!w.value)w.value=m[s].t;return;}v.value=0;clearTimeout(t);if(s.length<3)return;t=setTimeout(function(){fetch("/?dirs_cq="+encodeURIComponent(s)).then(function(r){return r.json();}).then(function(a){l.innerHTML="";a.forEach(function(x){var k=x.n+" ("+x.t+")";m[k]=x;var o=document.createElement("option");o.value=k;l.appendChild(o);});}).catch(function(){});},250);});})();</script>';
 	return dirs_acct_shell( $t, $h, 'is-report' );
 }
 /* Show the kind in the reports list. */
@@ -452,7 +490,9 @@ function dirs_render_claim() {
 	}
 	$v = $GLOBALS['dirs_supply_val'];
 	$h = dirs_supply_errs_html( array( 'cemail' => 'Club email', 'role' => 'Your role', 'adult' => '18 or over' ) )
-		. '<p class="ds-lead">Run <b>' . esc_html( $name ) . '</b>? Claim the listing to send us updates to green fees, visitor times and booking links. It\'s free.</p>';
+		. '<p class="ds-lead">Run <b>' . esc_html( $name ) . '</b>? Claim the listing to send us updates to green fees, visitor times and booking links. It\'s free.</p>'
+		. '<p class="ds-claimnext"><b>What happens next:</b> we email a link to the club address you give. The link expires in ' . (int) dirs_cfg( 'supply.claim_hours', 48 ) . ' hours. Open it to send your changes, and we check every change by hand before it appears.</p>'
+		. '<p class="ds-claimalt">No club email? Contact us at ' . esc_html( (string) dirs_cfg( 'supply.contact', '[CONTACT EMAIL TBC]' ) ) . '.</p>';
 	if ( '' === $host ) {
 		return dirs_acct_shell( $t, $h . dirs_notice( 'info', 'We don\'t have this club\'s website yet, so we can\'t check a club email address. Please <a href="' . esc_url( dirs_report_url( $vid ) ) . '">report a change</a> with a link to your website instead.' ), 'is-report' );
 	}

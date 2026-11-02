@@ -254,7 +254,7 @@ add_action( 'template_redirect', function () {
 		}
 		return is_string( $out ) && '' !== $out ? $out : $html; // 0.3.8: never send an empty page if a rewrite fails
 	} );
-} );
+}, 4 ); // MR round 3: start before the guide pages (priority 5) send their HTML, so they get the same crest logo
 
 require_once __DIR__ . '/design-review.php';
 require_once __DIR__ . '/design-cartoon.php'; // cartoon mock-up (9 Oct 2026): course cards with visitor note + booking button // round 2 (Carp Directory review, 8 Oct 2026): header, fee notes, booking fallback, fonts

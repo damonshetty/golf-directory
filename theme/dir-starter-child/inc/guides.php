@@ -31,7 +31,11 @@ function dirs_guide_url( $slug = '' ) {
 }
 /** Template guides are published only when Damon switches them on (guides.live), or in a test preview. */
 function dirs_guides_on() {
-	return (bool) dirs_cfg( 'guides.live', false ) || (bool) get_option( 'dirs_guides_preview' );
+	// MR round 3: the test preview only ever works on a local test host, never on a public URL.
+	return (bool) dirs_cfg( 'guides.live', false ) || ( (bool) get_option( 'dirs_guides_preview' ) && dirs_is_local_host() );
+}
+function dirs_is_local_host() {
+	return in_array( (string) wp_parse_url( home_url(), PHP_URL_HOST ), array( 'localhost', '127.0.0.1' ), true );
 }
 /** Never "best" (no ratings, no opinion ranking). */
 function dirs_guide_title_ok( $t ) {
@@ -121,6 +125,24 @@ function dirs_guide_near( $def ) {
 /** Qualifying rows for a guide (sorted, limited), each with 'mi' when the guide is "near" a place. */
 function dirs_guide_rows( $def ) {
 	global $wpdb;
+	// MR round 3: 'any' = union of several rule sets (e.g. beginner-friendly: pay and play OR no handicap certificate OR
+	// a driving range). Each row keeps the first reason it qualified ('_why'), shown on its card. A to Z.
+	if ( ! empty( $def['any'] ) ) {
+		$out = array();
+		foreach ( (array) $def['any'] as $why => $a ) {
+			$sub = $def; unset( $sub['any'] );
+			$sub['args'] = array_merge( (array) ( $def['args'] ?? array() ), (array) $a );
+			if ( count( dirs_parse_filters( $sub['args'] ) ) !== count( $sub['args'] ) ) {
+				continue; // a rule that does not parse must never widen the list
+			}
+			foreach ( dirs_guide_rows( $sub ) as $r ) {
+				if ( ! isset( $out[ $r['post_id'] ] ) ) { $r['_why'] = (string) $why; $out[ $r['post_id'] ] = $r; }
+			}
+		}
+		$out = array_values( $out );
+		usort( $out, function ( $a, $b ) { return strcasecmp( (string) $a['post_title'], (string) $b['post_title'] ); } );
+		return $out;
+	}
 	$t  = 'd';
 	$f  = dirs_parse_filters( (array) ( $def['args'] ?? array() ) );
 	$lc = dirs_field( 'last_checked' );
@@ -155,6 +177,12 @@ function dirs_guide_rows( $def ) {
 		}
 		$where .= " AND {$t}.{$fact} REGEXP '^[0-9]+([.][0-9]+)?$' AND {$t}.{$fact} > 0 AND {$t}.{$fact} <= {$max}";
 		$where .= dirs_col( $pc ) ? " AND {$t}.{$pc} REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'" : ' AND 0';
+	}
+	// MR round 3: a 'basis' guide ranks one kind of fee only. The club's own wording of what the stored fee covers
+	// (green_fee_from_covers) must say 18 holes AND weekday, and must not name another basis. Anything else is left out
+	// and logged (scripts/qa/guide-basis-log.php), never guessed.
+	if ( 'adult_weekday_18' === ( $def['basis'] ?? '' ) ) {
+		$where .= dirs_col( 'green_fee_from_covers' ) ? ' AND ' . dirs_basis_sql( $t ) : ' AND 0';
 	}
 	// 0.3.55: a 'source_link' guide only takes rows whose price page (prices_url) is stored, so every row can link it.
 	if ( ! empty( $def['source_link'] ) ) {
@@ -307,12 +335,12 @@ function dirs_guide_price_intro( $def, $rows ) {
 	foreach ( $rows as $r ) { $fees[] = (float) $r[ $fact ]; }
 	sort( $fees );
 	$n   = count( $fees );
-	$s   = $x . ' of ' . $y . ' golf ' . ( 1 === $y ? 'course' : 'courses' ) . ' we list in ' . $def['area'] . ' ' . ( 1 === $x ? 'has' : 'have' ) . ' a dated visitor green fee.';
+	$s   = ''; // MR round 3: the "X of Y have a dated fee" line now sits under the H1 on every guide
 	if ( $n ) {
 		$low = $rows[0];
 		foreach ( $rows as $r ) { if ( (float) $r[ $fact ] < (float) $low[ $fact ] ) { $low = $r; } }
 		$med = 0 === $n % 2 ? ( $fees[ $n / 2 - 1 ] + $fees[ $n / 2 ] ) / 2 : $fees[ ( $n - 1 ) / 2 ];
-		$s  .= ' Of the ' . $n . ' below with a link to the club’s own price list, the lowest is ' . dirs_money( $fees[0] ) . ' at ' . html_entity_decode( (string) $low['post_title'], ENT_QUOTES ) . ( $n >= 3 ? ' and half are ' . dirs_money( $med ) . ' or less' : '' ) . '.';
+		$s  .= 'Of the ' . $n . ' below with a link to the club’s own price list, the lowest is ' . dirs_money( $fees[0] ) . ' at ' . html_entity_decode( (string) $low['post_title'], ENT_QUOTES ) . ( $n >= 3 ? ' and half are ' . dirs_money( $med ) . ' or less' : '' ) . '.';
 	}
 	return $s;
 }
@@ -335,6 +363,9 @@ function dirs_guide_intro( $def, $rows ) {
 }
 /** The "How this list is made" rules, generated from the definition (plain text lines). */
 function dirs_guide_rules( $def ) {
+	if ( ! empty( $def['rules'] ) ) {
+		return (array) $def['rules'];
+	}
 	$f     = dirs_parse_filters( (array) ( $def['args'] ?? array() ) );
 	$near  = dirs_guide_near( $def );
 	$kinds = dirs_guide_kinds( $def );
@@ -393,6 +424,9 @@ function dirs_guide_same_url( $def ) {
 function dirs_guide_card_line( $def, $r ) {
 	$fact = (string) ( $def['fact'] ?? '' );
 	$bits = array();
+	if ( ! empty( $r['_why'] ) ) {
+		$bits[] = '<b>Why it is here:</b> ' . esc_html( (string) $r['_why'] );
+	}
 	if ( '' !== $fact && null !== dirs_money( $r[ $fact ] ?? '' ) ) { // 0.3.25: never "Twilight: " with no or £0 value
 		$pd     = dirs_v( $r, 'prices_checked' );
 		$bits[] = '<b>' . esc_html( dirs_price_label( $fact ) ?: $fact ) . ':</b> ' . esc_html( (string) dirs_money( $r[ $fact ] ) ) . ' <small>(' . esc_html( implode( ', ', array_filter( array( dirs_v( $r, 'price_season' ), 'read ' . wp_date( 'j M Y', strtotime( $pd . ' 12:00:00' ) ) ) ) ) ) . ')</small>';
@@ -519,11 +553,13 @@ add_action( 'template_redirect', function () {
 	}
 	$html  = '<div class="ds ds-list-page ds-guide"><div class="ds-wrap">';
 	$html .= '<nav class="ds-crumb" aria-label="Breadcrumb">' . $crumb_home . '<a href="' . esc_url( dirs_guide_url() ) . '">Guides</a> <span aria-hidden="true">›</span> <span aria-current="page">' . esc_html( $title ) . '</span></nav>';
-	$html .= '<div class="ds-ttl"><h1>' . esc_html( $title ) . '</h1></div><p class="ds-intro">' . esc_html( $intro ) . '</p>';
+	$basis = dirs_basis_label( $def );
+	$html .= '<div class="ds-ttl"><h1>' . esc_html( $title ) . '</h1></div>' . ( $basis ? '<p class="ds-basis">' . esc_html( $basis ) . '</p>' : '' ) . '<p class="ds-gdated">' . esc_html( dirs_guide_dated_line( $def, $rows ) ) . '</p><p class="ds-intro">' . esc_html( $intro ) . '</p>';
 	$html .= '<p class="ds-count" id="ds-count"><b>' . esc_html( count( $rows ) ) . '</b> in this guide</p>';
 	$html .= '<ol class="ds-list">' . $li . '</ol>';
 	$html .= '<section class="ds-guidehow" aria-labelledby="ds-gh"><h2 id="ds-gh">How this list is made</h2><ul>' . $rules . '</ul>'
 		. '<p>Prices change, so check with the venue before you travel. <a href="' . esc_url( dirs_guide_same_url( $def ) ) . '">See the same search with all filters</a>.</p></section>';
+	$html .= dirs_guide_more_html( $def, $slug );
 	$html .= '</div></div>';
 	dirs_guide_page( $title, $intro, $url, $ld, $html );
 }, 5 );
@@ -532,16 +568,56 @@ add_action( 'template_redirect', function () {
  * 0.3.58 (MR round 2): links from a county page to that county's guides. Nothing is shown unless guides are on
  * (guides.live, or the test preview), and only guides that pass guides.min (dirs_guides_live_list).
  */
-function dirs_county_guides_html( $county ) {
+function dirs_county_guides_html( $county, $skip = '' ) {
 	if ( '' === $county || ! dirs_guides_on() ) {
 		return '';
 	}
 	$all = dirs_guides_all();
 	$li  = '';
 	foreach ( dirs_guides_live_list() as $slug => $x ) {
-		if ( isset( $all[ $slug ] ) && 'county' === ( $all[ $slug ]['per'] ?? '' ) && 0 === strcasecmp( (string) ( $all[ $slug ]['area'] ?? '' ), $county ) ) {
+		if ( $slug !== $skip && isset( $all[ $slug ] ) && 'county' === ( $all[ $slug ]['per'] ?? '' ) && 0 === strcasecmp( (string) ( $all[ $slug ]['area'] ?? '' ), $county ) ) {
 			$li .= '<li><a href="' . esc_url( dirs_guide_url( $slug ) ) . '">' . esc_html( $x[0] ) . '</a></li>';
 		}
 	}
 	return '' === $li ? '' : '<section class="ds-cguides" aria-labelledby="ds-cguides-h"><h2 id="ds-cguides-h">' . esc_html( 'Guides for ' . $county ) . '</h2><ul>' . $li . '</ul></section>';
+}
+
+/** MR round 3: SQL test for "adult visitor, weekday, 18 holes" from the club's own wording of the stored fee. */
+function dirs_basis_sql( $t ) {
+	$c = "LOWER(COALESCE({$t}.green_fee_from_covers, ''))";
+	return "( {$c} REGEXP '18[- ]?holes?' AND {$c} REGEXP 'weekday|week day|midweek|mon(day)?[ ]*(to|-|–)[ ]*(thu|fri)' AND {$c} NOT REGEXP 'junior|senior|student|under [0-9]|twilight|after [0-9]|9[- ]?holes?|winter|society|county card|with (a )?member|member.s guest|group|2[- ]?ball|two[- ]ball|4[- ]?ball|per pair|couple' )";
+}
+function dirs_basis_label( $def ) {
+	return 'adult_weekday_18' === ( $def['basis'] ?? '' ) ? 'Ranked on one basis: the adult visitor weekday green fee for 18 holes, as worded on each club’s own price list. 9-hole and twilight fees are not ranked here; courses whose price list does not make the basis clear are left out.' : '';
+}
+/** MR round 3: "X of Y courses in [area] have a dated fee" + last updated, for every guide. */
+function dirs_guide_dated_line( $def, $rows ) {
+	$latest = '';
+	foreach ( $rows as $r ) {
+		foreach ( array( 'prices_checked', 'last_checked' ) as $f ) {
+			$d = substr( (string) dirs_v( $r, $f ), 0, 10 );
+			$latest = preg_match( '/^\d{4}-\d\d-\d\d$/', $d ) && $d > $latest ? $d : $latest;
+		}
+	}
+	if ( dirs_guide_near( $def ) ) {
+		$x = 0;
+		foreach ( $rows as $r ) { $x += preg_match( '/^\d{4}-\d\d-\d\d$/', (string) dirs_v( $r, 'prices_checked' ) ) ? 1 : 0; }
+		$s = $x . ' of the ' . count( $rows ) . ' courses in this guide have a dated fee.';
+	} else {
+		// every golf course in the area (not just this guide's subset), so the line reads the same on each guide
+		$ga = array( 'kind' => array( 'golf' ) );
+		if ( 'county' === ( $def['per'] ?? '' ) && ! empty( $def['args']['county'] ) ) { $ga['county'] = $def['args']['county']; }
+		if ( 'nation' === ( $def['per'] ?? '' ) && ! empty( $def['args']['nation'] ) ) { $ga['nation'] = $def['args']['nation']; }
+		list( $x, $y ) = dirs_guide_dated_counts( array( 'args' => $ga ) );
+		$s = $x . ' of ' . $y . ' golf ' . ( 1 === $y ? 'course' : 'courses' ) . ' in ' . (string) ( $def['area'] ?? 'the UK' ) . ' ' . ( 1 === $x ? 'has' : 'have' ) . ' a dated fee.';
+	}
+	return $s . ( $latest ? ' Last updated ' . wp_date( 'j F Y', strtotime( $latest . ' 12:00:00' ) ) . '.' : '' );
+}
+/** MR round 3: "More golf in [county]" on a guide: that county's other live guides. */
+function dirs_guide_more_html( $def, $slug ) {
+	if ( 'county' !== ( $def['per'] ?? '' ) || empty( $def['area'] ) ) {
+		return '';
+	}
+	$h = dirs_county_guides_html( (string) $def['area'], $slug );
+	return '' === $h ? '' : str_replace( array( 'Guides for ', 'ds-cguides-h' ), array( 'More golf in ', 'ds-gmore-h' ), $h );
 }
