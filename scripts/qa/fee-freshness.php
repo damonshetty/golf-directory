@@ -40,6 +40,7 @@ if ( $http ) {
 }
 $f = fopen( $out, 'w' );
 fputcsv( $f, array( 'post_id', 'name', 'fee', 'prices_checked', 'flags', 'http', 'prices_url' ), ',', '"', '\\' );
+$fixlist = array();
 $n = array( 'undated' => 0, 'stale' => 0, 'no_source' => 0, 'broken' => 0 ); $seen = array();
 foreach ( $rows as $r ) {
 	$fl = array(); $d = (string) $r['prices_checked']; $u = (string) $r['prices_url'];
@@ -49,11 +50,14 @@ foreach ( $rows as $r ) {
 	if ( $http && '' !== $u && ( 0 === $c || $c >= 400 ) ) { $fl[] = 'broken'; }
 	foreach ( $fl as $x ) { $n[ $x ]++; }
 	if ( $r['post_id'] < 0 ) { $seen[ $r['post_id'] ] = $fl; }
+	if ( in_array( 'broken', $fl, true ) && $r['post_id'] > 0 ) { $fixlist[] = array( 'post_id' => (int) $r['post_id'], 'name' => html_entity_decode( $r['post_title'], ENT_QUOTES ), 'fee' => $r['green_fee_from'], 'http' => $c, 'url' => $u ); }
 	if ( $fl ) { fputcsv( $f, array( $r['post_id'], html_entity_decode( $r['post_title'], ENT_QUOTES ), $r['green_fee_from'], $d, implode( ' ', $fl ), $c, $u ), ',', '"', '\\' ); }
 }
 fclose( $f );
+// 0.3.58: the broken-link fix list for Tools > Fee re-check queue (fees keep showing). Not with seed rows.
+if ( $http && ! $seed ) { update_option( 'dirs_fee_fixlist', $fixlist, false ); }
 $sum1 = $wpdb->get_row( "CHECKSUM TABLE $t", ARRAY_A );
-printf( "fees %d | stale_days %d (before %s) | undated %d stale %d no_source %d broken %s | report %s\n", count( $rows ), $days, $cut, $n['undated'], $n['stale'], $n['no_source'], $http ? $n['broken'] : 'not checked', $out );
+printf( "fees %d | stale_days %d [PLACEHOLDER: Damon to set] (before %s) | undated %d stale %d no_source %d broken %s | report %s\n", count( $rows ), $days, $cut, $n['undated'], $n['stale'], $n['no_source'], $http ? $n['broken'] : 'not checked', $out );
 $ok = $sum0['Checksum'] === $sum1['Checksum'];
 echo 'listings unchanged: ' . ( $ok ? 'yes' : 'NO' ) . "\n";
 if ( $seed ) {

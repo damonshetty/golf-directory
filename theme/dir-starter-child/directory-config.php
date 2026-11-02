@@ -719,7 +719,7 @@ return array(
 	// County / town pages: factual questions and answers from our own data (inc/ai-search.php), with FAQPage JSON-LD that
 	// matches the visible text. None on thin pages (fewer than places.thin_page_min listings or fewer than min_questions).
 	// 0.3.53: fee freshness report (scripts/qa/fee-freshness.php, report only, never changes a listing). A fee is "stale"
-	// when its prices_checked date is older than stale_days. 183 days (about one season) is a first guess: Damon to set it.
+	// when its prices_checked date is older than stale_days. 183 days (about one season) is a PLACEHOLDER, not a decision: Damon to set it.
 	'fees'    => array(
 		'stale_days' => 183,
 	),
@@ -750,7 +750,7 @@ return array(
 		'templates'      => array(
 			'visitors' => array( 'per' => 'county', 'slug' => 'golf-courses-that-welcome-visitors-{area}', 'title' => 'Golf courses that welcome visitors in {area}', 'args' => array( 'kind' => array( 'golf' ), 'access' => 'welcome' ), 'sort' => 'price' ),
 			'payplay'  => array( 'per' => 'county', 'slug' => 'pay-and-play-golf-{area}', 'title' => 'Pay and play golf in {area}', 'args' => array( 'kind' => array( 'golf' ), 'access' => 'payplay' ), 'sort' => 'price' ),
-			'twilight' => array( 'per' => 'county', 'slug' => 'twilight-green-fees-{area}', 'title' => 'Twilight green fees in {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'fact', 'fact' => 'green_fee_twilight' ),
+			'twilight' => array( 'per' => 'county', 'slug' => 'twilight-green-fees-{area}', 'title' => 'Twilight green fees in {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'fact', 'fact' => 'green_fee_twilight', 'source_link' => true ), // 0.3.58: only twilight rates read on the club's own price list
 			'under30'  => array( 'per' => 'county', 'slug' => 'green-fees-under-30-{area}', 'title' => 'Green fees under £30 in {area}', 'args' => array( 'kind' => array( 'golf' ), 'fee' => 'u30' ), 'sort' => 'price' ),
 			// links (0.3.5, decided 8 Oct, Damon may object): the links course type AND fields.links_wording filled from the
 			// club's own site with the word "links". A name / description match only puts a club on the review list
@@ -760,10 +760,12 @@ return array(
 			// (guides.min listings, each with a dated official check and a published price; never live until guides.live).
 			'nine'     => array( 'per' => 'county', 'slug' => '9-hole-golf-courses-{area}', 'title' => '9-hole golf courses in {area}', 'args' => array( 'kind' => array( 'golf' ), 'holes' => '9' ), 'sort' => 'price' ),
 			'pitch'    => array( 'per' => 'county', 'slug' => 'par-3-pitch-and-putt-{area}', 'title' => 'Par 3 and pitch and putt in {area}', 'args' => array( 'kind' => array( 'pitch' ) ), 'sort' => 'price' ),
-			'footgolf' => array( 'per' => 'county', 'slug' => 'footgolf-{area}', 'title' => 'Footgolf in {area}', 'args' => array( 'kind' => array( 'footgolf' ) ), 'sort' => 'price' ),
+			// 0.3.58 (MR round 2): footgolf guides OFF (no county reaches the minimum; keep off until Damon says).
+			// 'footgolf' => array( 'per' => 'county', 'slug' => 'footgolf-{area}', 'title' => 'Footgolf in {area}', 'args' => array( 'kind' => array( 'footgolf' ) ), 'sort' => 'price' ),
 			// 0.3.55 (MR brief feature 3): county price guide, a DRAFT for Damon (off until guides.live, site noindex).
 			// Only dated green fees read on the club's own price list; every row links that price page.
 			'cheapest' => array( 'per' => 'county', 'slug' => 'cheapest-visitor-golf-{area}', 'title' => 'Cheapest visitor golf in {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'fact', 'fact' => 'green_fee_from', 'source_link' => true ),
+			'under20'  => array( 'per' => 'uk', 'slug' => 'golf-under-20', 'title' => 'Golf under £20', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'fact', 'fact' => 'green_fee_from', 'fact_max' => 19.99, 'source_link' => true ), // 0.3.58: national; dated fees read on the club's own price list only
 			'golfnear' => array( 'per' => 'city', 'slug' => 'golf-courses-near-{area}', 'title' => 'Golf courses near {area}', 'args' => array( 'kind' => array( 'golf' ) ), 'sort' => 'dist' ),
 			'rangenear'=> array( 'per' => 'city', 'slug' => 'driving-ranges-near-{area}', 'title' => 'Driving ranges near {area}', 'args' => array( 'kind' => array( 'range' ) ), 'sort' => 'dist' ),
 			'crazynear'=> array( 'per' => 'city', 'slug' => 'crazy-golf-near-{area}', 'title' => 'Crazy golf near {area}', 'args' => array( 'kind' => array( 'crazy' ) ), 'sort' => 'dist' ),
@@ -793,6 +795,7 @@ return array(
 			'Scotland'         => array( 'scotland', 'council areas' ),
 			'Northern Ireland' => array( 'northern-ireland', 'counties' ),
 		),
+		'category_min'    => 5,                       // 0.3.58 (MR round 2): category archives (/places/category/x/[place/]) need 5 open venues to be indexed / in the sitemap
 		'thin_page_min'   => 3,                       // county / filter pages with fewer listings than this are noindex
 		'town_index_min'  => 2,                       // 0.3.26 (Carp rule): town pages with fewer of their own venues are noindex, follow
 		'tag_place_min'   => 5,                       // 0.3.26 (Carp rule): tag or category x county/town pages under this are noindex + out of the sitemap

@@ -619,6 +619,7 @@ function dirs_area_sections( $loc, $ids, $first_num ) {
 	}
 	$types = dirs_location_types_html( dirs_location_category_counts( $loc, $ids ), $loc['label'] );
 	if ( 'region' === $loc['type'] ) {
+		$types .= function_exists( 'dirs_county_guides_html' ) ? dirs_county_guides_html( (string) $loc['region'] ) : ''; // 0.3.58: only while guides are on
 		$types .= dirs_area_towns_html( $loc ); // 0.3.34: every venue within 3 clicks of home (home > county > town > venue)
 	}
 	return array( $intro, $html, $types, $pins );

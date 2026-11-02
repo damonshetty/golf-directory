@@ -469,6 +469,24 @@ function dirs_venue_jsonld( $r ) {
 		$hi               = dirs_money( max( $pr ) );
 		$ld['priceRange'] = $lo === $hi ? $lo : $lo . '–' . $hi;
 	}
+	// 0.3.58 (MR round 2 nice-to-have): the visitor fee shown in Key facts, with the date we checked the club's own price
+	// list. Only when that date is a real checked date (same rule as the visible "checked" label).
+	$gf  = dirs_money( $r['green_fee_from'] ?? '' );
+	$pcd = (string) dirs_v( $r, 'prices_checked' );
+	if ( null !== $gf && preg_match( '/^\d{4}-\d\d-\d\d$/', $pcd ) ) {
+		$offer = array(
+			'@type'         => 'Offer',
+			'name'          => 'Visitor green fee (from)',
+			'price'         => number_format( (float) str_replace( array( ',', dirs_cfg( 'site.currency', '£' ) ), '', (string) $r['green_fee_from'] ), 2, '.', '' ),
+			'priceCurrency' => 'GBP',
+			'description'   => 'Lowest visitor green fee on the club\'s own price list, checked ' . $pcd . '.',
+		);
+		$pu = (string) dirs_v( $r, 'prices_url' );
+		if ( '' !== $pu ) {
+			$offer['url'] = esc_url_raw( $pu );
+		}
+		$ld['makesOffer'] = $offer;
+	}
 	$oh = dirs_opening_hours_ld( dirs_v( $r, 'open_hours' ) );
 	if ( $oh ) {
 		$ld['openingHours'] = $oh;
@@ -785,14 +803,20 @@ function dirs_render_venue() {
 		}
 	}
 	$ph = '' !== $ph ? '<table class="ds-pt"><caption class="ds-sr">Prices</caption><tbody>' . $ph . '</tbody></table>' : '<p class="ds-np">' . esc_html( (string) dirs_cfg( dirs_is_golf( $r ) ? 'copy.no_price' : 'copy.no_price_other', 'Prices: see website' ) ) . '</p>';
-	// Dated prices: "Green fees checked 8 October 2026 · 2026 summer rates" (config fields.prices_checked / price_season).
+	// 0.3.58 (MR round 2): ONE fee line: "From £30 · checked 1 November 2026 · price list on club.co.uk", and the
+	// season as its own label. The source link is the club's own price page (prices_url).
 	if ( dirs_venue_prices( $r ) ) {
-		$pc  = dirs_v( $r, 'prices_checked' );
-		$pcl = preg_match( '/^\d{4}-\d\d-\d\d$/', $pc ) ? wp_date( 'j F Y', strtotime( $pc . ' 12:00:00' ) ) : '';
-		$pss = dirs_v( $r, 'price_season' );
-		$pbits = array_filter( array( $pcl ? ( dirs_kind_prices( $r ) ? 'Prices checked ' : 'Green fees checked ' ) . $pcl : '', $pss ) ); // 0.3.0: "Prices" once activity prices show
-		if ( $pbits ) {
-			$ph .= '<p class="ds-meta ds-pdate">' . esc_html( implode( ' · ', $pbits ) ) . '</p>';
+		$pc   = dirs_v( $r, 'prices_checked' );
+		$pcl  = preg_match( '/^\d{4}-\d\d-\d\d$/', $pc ) ? wp_date( 'j F Y', strtotime( $pc . ' 12:00:00' ) ) : '';
+		$pss  = trim( (string) preg_replace( '/\s*\(([^()]*)\)/', ', $1', dirs_v( $r, 'price_season' ) ) );
+		$fp   = dirs_from_price( $r, array() );
+		$pu   = dirs_v( $r, 'prices_url' );
+		$bits = array();
+		if ( $fp ) { $bits[] = esc_html( 'From ' . dirs_money( $fp[0] ) ); }
+		if ( $pcl ) { $bits[] = '<span>checked <time datetime="' . esc_attr( $pc ) . '">' . esc_html( $pcl ) . '</time></span>'; }
+		if ( preg_match( '#^https?://#i', $pu ) ) { $bits[] = '<a href="' . esc_url( $pu ) . '" rel="noopener" target="_blank">price list on ' . esc_html( preg_replace( '/^www\./', '', (string) wp_parse_url( $pu, PHP_URL_HOST ) ) ) . '<span class="ds-sr"> (opens in a new tab)</span></a>'; }
+		if ( $pcl || $pss ) {
+			$ph .= '<p class="ds-meta ds-pdate">' . implode( ' · ', $bits ) . ( '' !== $pss ? ' <span class="ds-season">' . esc_html( $pss ) . '</span>' : '' ) . '</p>';
 		}
 	}
 	if ( '' !== dirs_book( $r ) ) {

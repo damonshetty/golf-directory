@@ -62,12 +62,12 @@ function dirs_canon_listing( $c ) {
 }
 /** Distinct, non-thin category + county lists for the sitemap. */
 function dirs_canon_catloc_sitemap() {
-	$c = get_transient( 'dirs_canon_catloc_v2' );
+	$c = get_transient( 'dirs_canon_catloc_v3' );
 	if ( is_array( $c ) ) {
 		return $c;
 	}
 	global $wpdb;
-	$min  = max( (int) dirs_cfg( 'places.thin_page_min', 3 ), (int) dirs_cfg( 'places.tag_place_min', 3 ) );
+	$min  = max( (int) dirs_cfg( 'places.thin_page_min', 3 ), (int) dirs_cfg( 'places.tag_place_min', 3 ), (int) dirs_cfg( 'places.category_min', 5 ) ); // 0.3.58
 	$out  = array();
 	$L    = GEODIR_LOCATIONS_TABLE;
 	$regs = $wpdb->get_results( "SELECT DISTINCT country, region, country_slug, region_slug FROM {$L}", ARRAY_A ); // phpcs:ignore
@@ -85,10 +85,10 @@ function dirs_canon_catloc_sitemap() {
 			}
 		}
 	}
-	set_transient( 'dirs_canon_catloc_v2', $out, 6 * HOUR_IN_SECONDS );
+	set_transient( 'dirs_canon_catloc_v3', $out, 6 * HOUR_IN_SECONDS );
 	return $out;
 }
-add_action( 'save_post_gd_place', function () { delete_transient( 'dirs_canon_catloc_v2' ); } );
+add_action( 'save_post_gd_place', function () { delete_transient( 'dirs_canon_catloc_v3' ); } );
 
 /* ---------- redirects ---------- */
 add_action( 'template_redirect', function () {

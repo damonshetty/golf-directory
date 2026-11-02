@@ -59,7 +59,7 @@ add_filter( 'wp_sitemaps_taxonomies_query_args', function ( $args, $taxonomy ) {
 		return $args;
 	}
 	global $wpdb;
-	$min  = max( 1, (int) dirs_cfg( 'places.thin_page_min', 3 ) );
+	$min  = max( 1, (int) dirs_cfg( 'places.thin_page_min', 3 ), (int) dirs_cfg( 'places.category_min', 5 ) ); // 0.3.58
 	$drop = array();
 	foreach ( get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => false, 'fields' => 'ids' ) ) as $tid ) {
 		$n = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . dirs_join() . ' WHERE FIND_IN_SET(' . (int) $tid . ', d.post_category)' ); // phpcs:ignore

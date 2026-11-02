@@ -42,6 +42,9 @@ prepares, drafts and checks, but never spends money, switches on indexing, pushe
 - [ ] Add the domain to Google Search Console and submit the ONE sitemap, /wp-sitemap.xml (0.3.26: /sitemap.xml and /sitemap_index.xml 301 to it; robots.txt has one Sitemap line). (owner)
 - [ ] Bing Webmaster Tools submission at launch: add the site (it can import from Search Console), submit /wp-sitemap.xml, check /robots.txt and /llms.txt load. Bing's index also feeds ChatGPT search and others. Only after Damon has reviewed the sitemap. (owner)
 
+- [ ] Domain in sitemap / canonicals (0.3.58 check): every sitemap, canonical, hreflang-free og:url and JSON-LD URL is built from `home_url()` (the WordPress Site Address), nothing hard-codes localhost (only inc/sitemap.php's test-host check names it). After setting Site Address + WordPress Address to the real https domain, run `wp search-replace` for the old test URL, then spot-check /wp-sitemap.xml, a venue and a county page: canonical and every <loc> must be on the real domain. (owner approves the domain)
+- [ ] Guides switch: set `guides.live` true only when Damon approves; that alone adds the /guides/ pages to the sitemap and the "Guides for {county}" links on county pages. Delete any `dirs_guides_preview` option first. (owner)
+
 ## Right after launch
 - [ ] Clear any test analytics / stats data.
 - [ ] Set a recurring check of official pages for closures and price changes (twice a month works well).

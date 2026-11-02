@@ -130,9 +130,13 @@ function dirs_design_round2( $html ) {
 		$mp = $r ? dirs_from_price( $r, array() ) : null;
 		if ( $mp ) {
 			list( $txt, $known ) = dirs_design_fee_cover( $r, $mp[2] );
+			// 0.3.58 (MR round 2): no date or season in the strip; the one dated fee line sits under the fee table.
+			$season = trim( (string) preg_replace( '/\s*\([^)]*\)/', '', (string) ( $r['price_season'] ?? '' ) ) );
+			$txt    = trim( (string) preg_replace( '/(^|,\s*|\s*·\s*)checked [A-Z][a-z]{2} \d{4}/', '', (string) $txt ), ' ,·' );
+			if ( '' !== $season ) { $txt = trim( str_replace( $season, '', $txt ), ' ,·' ); }
 			$add = $known ? esc_html( $txt ) : implode( ' · ', array_filter( array( esc_html( $txt ), '<a href="#ds-kf-h">see fee table</a>' ) ) );
 			// venue strip: "Green fee from £95" -> "From £95 · 2026 season · see fee table"
-			$html = preg_replace( '#(<p class="ds-strip"><span>)(?:Green fee from|From) (£[\d.,]+)(?: \([^)<]*\))?(</span>)#', '$1From $2 <small class="dz-fc">· ' . $add . '</small>$3', $html, 1 );
+			$html = preg_replace( '#(<p class="ds-strip"><span>)(?:Green fee from|From) (£[\d.,]+)(?: \([^)<]*\))?(</span>)#', '$1From $2' . ( '' !== $add ? ' <small class="dz-fc">· ' . $add . '</small>' : '' ) . '$3', $html, 1 );
 		}
 		// the one-line summary: its "green fee from £X" links to the fee table (text unchanged)
 		$html = preg_replace( '#(<p class="ds-summary">[^<]*?)((?:green fee|prices) from £[\d.,]+)#i', '$1<a class="dz-feel" href="#ds-kf-h">$2</a>', $html, 1 );

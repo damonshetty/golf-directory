@@ -54,6 +54,8 @@ function dirs_guide_areas( $per ) {
 		foreach ( $rows as $r ) {
 			$out[] = array( 'name' => (string) $r['a'], 'args' => array( 'county' => (string) $r['a'] ), 'crumb' => (string) $r['n'] );
 		}
+	} elseif ( 'uk' === $per ) { // 0.3.58: one national guide (no area filter)
+		$out[] = array( 'name' => 'the UK', 'args' => array(), 'crumb' => '' );
 	} elseif ( 'nation' === $per ) {
 		foreach ( dirs_countries() as $slug => $name ) {
 			$out[] = array( 'name' => $name, 'args' => array( 'nation' => $slug ), 'crumb' => '' );
@@ -148,6 +150,9 @@ function dirs_guide_rows( $def ) {
 			return array();
 		}
 		$pc     = dirs_field( 'prices_checked' );
+		if ( isset( $def['fact_max'] ) ) { // 0.3.58: e.g. "Golf under £20" (fact_max 19.99)
+			$max = min( $max, (float) $def['fact_max'] );
+		}
 		$where .= " AND {$t}.{$fact} REGEXP '^[0-9]+([.][0-9]+)?$' AND {$t}.{$fact} > 0 AND {$t}.{$fact} <= {$max}";
 		$where .= dirs_col( $pc ) ? " AND {$t}.{$pc} REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'" : ' AND 0';
 	}
@@ -283,8 +288,39 @@ function dirs_guide_basis( $def ) {
 	}
 	return 'Listed A to Z.';
 }
+/**
+ * 0.3.58 (MR round 2): for a county price draft, "X of Y golf courses in {area} have a dated visitor green fee" where
+ * Y = published golf listings in the county (open, same kind filter) and X = those with a fee > 0 and an ISO prices_checked.
+ */
+function dirs_guide_dated_counts( $def ) {
+	global $wpdb;
+	$f   = dirs_parse_filters( (array) ( $def['args'] ?? array() ) );
+	$sql = "SELECT COUNT(*) AS y, SUM( d.green_fee_from > 0 AND d.prices_checked REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' ) AS x FROM " . dirs_table() . " d JOIN {$wpdb->posts} p ON p.ID = d.post_id WHERE p.post_status = 'publish' AND p.post_type = 'gd_place'" . dirs_filter_sql( $f, 'd' ) . dirs_open_sql( 'd' );
+	$r   = $wpdb->get_row( $sql, ARRAY_A );
+	return array( (int) ( $r['x'] ?? 0 ), (int) ( $r['y'] ?? 0 ) );
+}
+/** 0.3.58: short intro for a price draft, only from stored facts (counts, lowest fee and its club, median). */
+function dirs_guide_price_intro( $def, $rows ) {
+	list( $x, $y ) = dirs_guide_dated_counts( $def );
+	$fact = (string) $def['fact'];
+	$fees = array();
+	foreach ( $rows as $r ) { $fees[] = (float) $r[ $fact ]; }
+	sort( $fees );
+	$n   = count( $fees );
+	$s   = $x . ' of ' . $y . ' golf ' . ( 1 === $y ? 'course' : 'courses' ) . ' we list in ' . $def['area'] . ' ' . ( 1 === $x ? 'has' : 'have' ) . ' a dated visitor green fee.';
+	if ( $n ) {
+		$low = $rows[0];
+		foreach ( $rows as $r ) { if ( (float) $r[ $fact ] < (float) $low[ $fact ] ) { $low = $r; } }
+		$med = 0 === $n % 2 ? ( $fees[ $n / 2 - 1 ] + $fees[ $n / 2 ] ) / 2 : $fees[ ( $n - 1 ) / 2 ];
+		$s  .= ' Of the ' . $n . ' below with a link to the club’s own price list, the lowest is ' . dirs_money( $fees[0] ) . ' at ' . html_entity_decode( (string) $low['post_title'], ENT_QUOTES ) . ( $n >= 3 ? ' and half are ' . dirs_money( $med ) . ' or less' : '' ) . '.';
+	}
+	return $s;
+}
 /** Short factual intro: how many, where, when last checked. */
 function dirs_guide_intro( $def, $rows ) {
+	if ( ! empty( $def['source_link'] ) && 'county' === ( $def['per'] ?? '' ) && '' !== (string) ( $def['fact'] ?? '' ) && ! empty( $def['area'] ) ) {
+		$pre = dirs_guide_price_intro( $def, $rows ) . ' ';
+	}
 	$latest = '';
 	$pf     = '' !== (string) ( $def['fact'] ?? '' ) ? 'prices_checked' : 'last_checked'; // 0.3.55: a price guide dates its prices
 	foreach ( $rows as $r ) {
@@ -295,7 +331,7 @@ function dirs_guide_intro( $def, $rows ) {
 	$near = dirs_guide_near( $def );
 	$s    = $n . ' ' . ( 1 === $n ? 'listing matches' : 'listings match' ) . ' the rules below' . ( $near ? ( 1 === $n ? ' (the nearest within ' : ' (the nearest ' . $n . ' within ' ) . dirs_miles_n( (int) $near[2] ) . ')' : '' )
 		. ( 'prices_checked' === $pf ? ', each price read on the club’s own price list' : ', each checked on the venue’s own website' ) . ( $latest ? ' (most recently on ' . wp_date( 'j F Y', strtotime( $latest . ' 12:00:00' ) ) . ')' : '' ) . '.';
-	return trim( ( ! empty( $def['intro'] ) ? wp_strip_all_tags( (string) $def['intro'] ) . ' ' : '' ) . $s );
+	return trim( ( $pre ?? '' ) . ( ! empty( $def['intro'] ) ? wp_strip_all_tags( (string) $def['intro'] ) . ' ' : '' ) . $s );
 }
 /** The "How this list is made" rules, generated from the definition (plain text lines). */
 function dirs_guide_rules( $def ) {
@@ -491,3 +527,21 @@ add_action( 'template_redirect', function () {
 	$html .= '</div></div>';
 	dirs_guide_page( $title, $intro, $url, $ld, $html );
 }, 5 );
+
+/**
+ * 0.3.58 (MR round 2): links from a county page to that county's guides. Nothing is shown unless guides are on
+ * (guides.live, or the test preview), and only guides that pass guides.min (dirs_guides_live_list).
+ */
+function dirs_county_guides_html( $county ) {
+	if ( '' === $county || ! dirs_guides_on() ) {
+		return '';
+	}
+	$all = dirs_guides_all();
+	$li  = '';
+	foreach ( dirs_guides_live_list() as $slug => $x ) {
+		if ( isset( $all[ $slug ] ) && 'county' === ( $all[ $slug ]['per'] ?? '' ) && 0 === strcasecmp( (string) ( $all[ $slug ]['area'] ?? '' ), $county ) ) {
+			$li .= '<li><a href="' . esc_url( dirs_guide_url( $slug ) ) . '">' . esc_html( $x[0] ) . '</a></li>';
+		}
+	}
+	return '' === $li ? '' : '<section class="ds-cguides" aria-labelledby="ds-cguides-h"><h2 id="ds-cguides-h">' . esc_html( 'Guides for ' . $county ) . '</h2><ul>' . $li . '</ul></section>';
+}

@@ -329,6 +329,9 @@ function dirs_listing_indexable( $c ) {
 function dirs_listing_index_min( $c ) {
 	$thin = max( 1, (int) dirs_cfg( 'places.thin_page_min', 1 ) );
 	$locv = '' !== (string) get_query_var( 'region' ) || '' !== (string) get_query_var( 'city' );
+	if ( $c['term'] && is_tax( 'gd_placecategory' ) ) { // 0.3.58: category archives, plain or narrowed to a place
+		$thin = max( $thin, (int) dirs_cfg( 'places.category_min', 5 ) );
+	}
 	if ( $c['term'] && $locv ) {
 		return max( $thin, (int) dirs_cfg( 'places.tag_place_min', 3 ) );
 	}
