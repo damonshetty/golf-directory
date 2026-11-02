@@ -632,7 +632,7 @@ function dirs_card_checked( $r ) {
 	if ( ! preg_match( '/^\d{4}-\d\d-\d\d$/', $d ) ) {
 		return '';
 	}
-	return '<p class="ds-lchk">Last checked <time datetime="' . esc_attr( $d ) . '">' . esc_html( wp_date( 'M Y', strtotime( $d . ' 12:00:00' ) ) ) . '</time></p>';
+	return '<p class="ds-lchk">Last checked <time datetime="' . esc_attr( $d ) . '">' . esc_html( wp_date( 'j M Y', strtotime( $d . ' 12:00:00' ) ) ) . '</time></p>';
 }
 
 /** Filter args as URL args (checks filters as "a,b"). */

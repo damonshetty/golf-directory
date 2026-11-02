@@ -36,6 +36,10 @@ function dirs_design_fee_cover( $r, $note ) {
 		$cover = $note; // activity prices already say what they buy ("60 balls", "adult, 18 holes")
 	}
 	$season = trim( (string) preg_replace( '/\s*\([^)]*\)/', '', (string) ( $r['price_season'] ?? '' ) ) );
+	if ( ! empty( $r['post_id'] ) && empty( $r['_old_fee'] ) && function_exists( 'dirs_season_ended' ) && dirs_season_ended( $r['post_id'] ) ) {
+		// MR round 5: the price stays on show (old official prices are never hidden), named as last season's rate
+		return array( implode( ', ', array_filter( array( $cover, dirs_season_ended_label( (string) ( $r['price_season'] ?? '' ), (int) ( $r['post_id'] ?? 0 ) ) ) ) ), '' !== $cover );
+	}
 	$pc     = (string) ( $r['prices_checked'] ?? '' );
 	$year   = preg_match( '/^(\d{4})-\d\d-\d\d$/', $pc, $m ) ? $m[1] : '';
 	if ( '' === $season && '' !== $year ) {
@@ -55,6 +59,13 @@ function dirs_design_fee_cover( $r, $note ) {
 function dirs_design_fee_dd( $dd, $r ) {
 	if ( ! $r || ! preg_match( '#^\s*(£[\d.,]+)\s*(?:<small>(.*?)</small>)?\s*$#s', $dd, $m ) ) {
 		return $dd;
+	}
+	$pid = (int) ( $r['post_id'] ?? 0 );
+	$cu  = $pid && function_exists( 'dirs_season_ended' ) && dirs_season_ended( $pid ) ? (string) get_post_meta( $pid, '_dirs_cur_fee', true ) : '';
+	if ( '' !== $cu && (float) str_replace( array( '£', ',' ), '', $m[1] ) === (float) $cu ) {
+		// MR round 5: a guide ranked this card on the club's current-season fee; say which season it is
+		$txt = implode( ', ', array_filter( array( trim( (string) preg_replace( array( '/£\s?[\d.,]+/', '/\s+/' ), array( '', ' ' ), (string) get_post_meta( $pid, '_dirs_cur_covers', true ) ), ' ,;/' ), dirs_cur_season_name( (string) get_post_meta( $pid, '_dirs_cur_season', true ) ) ) ) );
+		return $m[1] . ' <small class="dz-fc">· ' . esc_html( $txt ) . '</small>';
 	}
 	list( $txt, $known ) = dirs_design_fee_cover( $r, $m[2] ?? '' );
 	if ( ! $known ) {
@@ -110,10 +121,10 @@ function dirs_design_round2( $html ) {
 	/* 2. what the "from" price covers: result rows (data-id) and home cards (link) */
 	// 0.3.8: per row / card (split at each opening tag) instead of one tempered pattern over the whole page: with ~2,000
 	// real listings that pattern hit PCRE's backtrack limit, preg_replace_callback() returned null and /places/ was blank.
-	$html = dirs_design_each( $html, '<li class="ds-row"', '#^(<li class="ds-row"[^>]*data-id="(\d+)".*?<dt>(?:Green fee from|From)</dt><dd>)(.*?)(</dd>)#s', function ( $m ) {
+	$html = dirs_design_each( $html, '<li class="ds-row"', '#^(<li class="ds-row"[^>]*data-id="(\d+)".*?<dt>(?:Green fee from|Visitor green fee|From)</dt><dd>)(.*?)(</dd>)#s', function ( $m ) {
 		return $m[1] . dirs_design_fee_dd( $m[3], dirs_venue_row( (int) $m[2] ) ) . $m[4];
 	} );
-	$html = dirs_design_each( $html, '<a class="ds-card"', '#^(<a class="ds-card" href="([^"]+)">.*?<dt>(?:Green fee from|From)</dt><dd>)(.*?)(</dd>)#s', function ( $m ) {
+	$html = dirs_design_each( $html, '<a class="ds-card"', '#^(<a class="ds-card" href="([^"]+)">.*?<dt>(?:Green fee from|Visitor green fee|From)</dt><dd>)(.*?)(</dd>)#s', function ( $m ) {
 		$id = dirs_design_url_id( $m[2] );
 		return $m[1] . ( $id ? dirs_design_fee_dd( $m[3], dirs_venue_row( $id ) ) : $m[3] ) . $m[4];
 	} );
@@ -138,6 +149,10 @@ function dirs_design_round2( $html ) {
 			$season = trim( (string) preg_replace( '/\s*\([^)]*\)/', '', (string) ( $r['price_season'] ?? '' ) ) );
 			$txt    = trim( (string) preg_replace( '/(^|,\s*|\s*·\s*)checked [A-Z][a-z]{2} \d{4}/', '', (string) $txt ), ' ,·' );
 			if ( '' !== $season ) { $txt = trim( str_replace( $season, '', $txt ), ' ,·' ); }
+			if ( function_exists( 'dirs_season_ended' ) && dirs_season_ended( $r['post_id'] ?? 0 ) ) {
+				$lab = dirs_season_ended_label( (string) ( $r['price_season'] ?? '' ), (int) ( $r['post_id'] ?? 0 ) );
+				$txt = implode( ', ', array_filter( array( trim( str_replace( array( $lab, 'rate, season ended' ), '', $txt ), ' ,·' ), $lab ) ) );
+			}
 			$add = $known ? esc_html( $txt ) : implode( ' · ', array_filter( array( esc_html( $txt ), '<a href="#ds-kf-h">see fee table</a>' ) ) );
 			// venue strip: "Green fee from £95" -> "From £95 · 2026 season · see fee table"
 			$html = preg_replace( '#(<p class="ds-strip"><span>)(?:Green fee from|From) (£[\d.,]+)(?: \([^)<]*\))?(</span>)#', '$1From $2' . ( '' !== $add ? ' <small class="dz-fc">· ' . $add . '</small>' : '' ) . '$3', $html, 1 );

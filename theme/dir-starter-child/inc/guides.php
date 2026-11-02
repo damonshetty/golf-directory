@@ -181,8 +181,22 @@ function dirs_guide_rows( $def ) {
 	// MR round 3: a 'basis' guide ranks one kind of fee only. The club's own wording of what the stored fee covers
 	// (green_fee_from_covers) must say 18 holes AND weekday, and must not name another basis. Anything else is left out
 	// and logged (scripts/qa/guide-basis-log.php), never guessed.
-	if ( 'adult_weekday_18' === ( $def['basis'] ?? '' ) ) {
-		$where .= dirs_col( 'green_fee_from_covers' ) ? ' AND ' . dirs_basis_sql( $t ) : ' AND 0';
+	$join  = '';
+	$basis = 'adult_weekday_18' === ( $def['basis'] ?? '' );
+	if ( $basis ) {
+		// MR round 5 (PENDING Damon): a fee whose stated season has ended ranks only through the club's current-season
+		// fee from its own price list (_dirs_cur_*, scripts/qa/season-current.php); without one it is left out and queued.
+		global $wpdb;
+		foreach ( array( 'se' => '_dirs_season_ended', 'cu' => '_dirs_cur_fee', 'cc' => '_dirs_cur_covers', 'cs' => '_dirs_cur_season' ) as $al => $mk ) {
+			$join .= " LEFT JOIN {$wpdb->postmeta} {$al} ON {$al}.post_id = {$t}.post_id AND {$al}.meta_key = '{$mk}'";
+		}
+		$where .= ' AND ( se.meta_value IS NULL OR cu.meta_value IS NOT NULL )';
+		$cov    = "LOWER(COALESCE(IF(se.meta_value IS NULL, {$t}.green_fee_from_covers, cc.meta_value), ''))";
+		$where .= dirs_col( 'green_fee_from_covers' ) ? ' AND ' . dirs_basis_sql( $t, $cov ) : ' AND 0';
+		if ( '' !== $fact ) {
+			$fx    = "IF(se.meta_value IS NULL, {$t}.{$fact}, cu.meta_value)";
+			$where = str_replace( array( "{$t}.{$fact} REGEXP", "{$t}.{$fact} > 0", "{$t}.{$fact} <= " ), array( "{$fx} REGEXP", "{$fx} > 0", "{$fx} <= " ), $where );
+		}
 	}
 	// 0.3.55: a 'source_link' guide only takes rows whose price page (prices_url) is stored, so every row can link it.
 	if ( ! empty( $def['source_link'] ) ) {
@@ -197,7 +211,7 @@ function dirs_guide_rows( $def ) {
 		$re     = '\\b' . preg_quote( strtolower( $claim ), '' ) . '\\b';
 		$where .= dirs_col( $wf ) ? $wpdb->prepare( " AND {$t}.{$wf} REGEXP %s", $re ) : ' AND 0';
 	}
-	$sel  = "{$t}.*, p.post_title, p.post_content, p.post_modified";
+	$sel  = "{$t}.*, p.post_title, p.post_content, p.post_modified" . ( $basis ? ', se.meta_value AS _se, cu.meta_value AS _cu, cc.meta_value AS _cc, cs.meta_value AS _cs' : '' );
 	$near = dirs_guide_near( $def );
 	if ( $near ) {
 		$sel .= $wpdb->prepare( ", ( 3958.8 * 2 * ASIN( SQRT( POWER( SIN( RADIANS( {$t}.latitude - %f ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( {$t}.latitude ) ) * POWER( SIN( RADIANS( {$t}.longitude - %f ) / 2 ), 2 ) ) ) ) AS mi", (float) $near[0], (float) $near[0], (float) $near[1] );
@@ -207,7 +221,7 @@ function dirs_guide_rows( $def ) {
 	}
 	$sort = (string) ( $def['sort'] ?? ( $near ? 'dist' : 'az' ) );
 	if ( 'fact' === $sort && '' !== $fact ) {
-		$order = "{$t}.{$fact} + 0 ASC, p.post_title ASC";
+		$order = ( $basis ? "IF(se.meta_value IS NULL, {$t}.{$fact}, cu.meta_value)" : "{$t}.{$fact}" ) . ' + 0 ASC, p.post_title ASC';
 	} elseif ( 'price' === $sort ) {
 		$order = "{$pmin} ASC, p.post_title ASC";
 	} elseif ( 'dist' === $sort && $near ) {
@@ -216,7 +230,19 @@ function dirs_guide_rows( $def ) {
 		$order = 'p.post_title ASC';
 	}
 	$sql  = "SELECT {$sel} FROM " . dirs_table() . " {$t} JOIN {$wpdb->posts} p ON p.ID = {$t}.post_id WHERE {$t}.post_status = 'publish' AND p.post_status = 'publish' AND p.post_type = 'gd_place'{$where}";
+	$sql  = str_replace( " JOIN {$wpdb->posts} p ON p.ID = {$t}.post_id WHERE", " JOIN {$wpdb->posts} p ON p.ID = {$t}.post_id{$join} WHERE", $sql );
 	$rows = (array) $wpdb->get_results( $sql . " ORDER BY {$order}", ARRAY_A ); // phpcs:ignore -- built from config + prepared parts
+	if ( $basis ) {
+		foreach ( $rows as &$rw ) {
+			if ( ! empty( $rw['_se'] ) && '' !== (string) $rw['_cu'] ) { // show the current-season fee the guide ranked on
+				$rw['_old_fee']              = $rw['green_fee_from'];
+				$rw['green_fee_from']        = $rw['_cu'];
+				$rw['green_fee_from_covers'] = $rw['_cc'];
+				$rw['price_season']          = dirs_cur_season_name( (string) $rw['_cs'] );
+			}
+		}
+		unset( $rw );
+	}
 	if ( $near ) {
 		$rows = array_values( array_filter( $rows, function ( $r ) use ( $near ) { return (float) $r['mi'] <= (float) $near[2]; } ) );
 	}
@@ -340,14 +366,15 @@ function dirs_guide_price_intro( $def, $rows ) {
 		$low = $rows[0];
 		foreach ( $rows as $r ) { if ( (float) $r[ $fact ] < (float) $low[ $fact ] ) { $low = $r; } }
 		$med = 0 === $n % 2 ? ( $fees[ $n / 2 - 1 ] + $fees[ $n / 2 ] ) / 2 : $fees[ ( $n - 1 ) / 2 ];
-		$s  .= 'Of the ' . $n . ' below with a link to the club’s own price list, the lowest is ' . dirs_money( $fees[0] ) . ' at ' . html_entity_decode( (string) $low['post_title'], ENT_QUOTES ) . ( $n >= 3 ? ' and half are ' . dirs_money( $med ) . ' or less' : '' ) . '.';
+		// MR round 5: one data line, computed from the ranked fees
+		$s  .= 'Lowest is ' . dirs_money( $fees[0] ) . ' at ' . html_entity_decode( (string) $low['post_title'], ENT_QUOTES ) . ( $n >= 3 ? '; half are ' . dirs_money( $med ) . ' or less' : '' ) . '.';
 	}
 	return $s;
 }
 /** Short factual intro: how many, where, when last checked. */
 function dirs_guide_intro( $def, $rows ) {
-	if ( ! empty( $def['source_link'] ) && 'county' === ( $def['per'] ?? '' ) && '' !== (string) ( $def['fact'] ?? '' ) && ! empty( $def['area'] ) ) {
-		$pre = dirs_guide_price_intro( $def, $rows ) . ' ';
+	if ( ! empty( $def['source_link'] ) && '' !== (string) ( $def['fact'] ?? '' ) ) {
+		return dirs_guide_price_intro( $def, $rows ); // MR round 5: replaces the two repeated lines
 	}
 	$latest = '';
 	$pf     = '' !== (string) ( $def['fact'] ?? '' ) ? 'prices_checked' : 'last_checked'; // 0.3.55: a price guide dates its prices
@@ -432,7 +459,11 @@ function dirs_guide_card_line( $def, $r ) {
 	}
 	if ( '' !== $fact && null !== dirs_money( $r[ $fact ] ?? '' ) ) { // 0.3.25: never "Twilight: " with no or £0 value
 		$pd     = dirs_v( $r, 'prices_checked' );
-		$bits[] = '<b>' . esc_html( dirs_price_label( $fact ) ?: $fact ) . ':</b> ' . esc_html( (string) dirs_money( $r[ $fact ] ) ) . ' <small>(' . esc_html( implode( ', ', array_filter( array( dirs_v( $r, 'price_season' ), 'read ' . wp_date( 'j M Y', strtotime( $pd . ' 12:00:00' ) ) ) ) ) ) . ')</small>';
+		if ( ! empty( $r['_old_fee'] ) && preg_match( '/^recheck (\d{4}-\d\d-\d\d)/', (string) get_post_meta( (int) $r['post_id'], '_dirs_cur_src', true ), $rc ) ) {
+			$pd = $rc[1]; // MR round 5: current-season fee read on the club's site on this date
+		}
+		$flab   = 'adult_weekday_18' === ( $def['basis'] ?? '' ) ? 'Visitor green fee' : ( dirs_price_label( $fact ) ?: $fact );
+		$bits[] = '<b>' . esc_html( $flab ) . ':</b> ' . esc_html( (string) dirs_money( $r[ $fact ] ) ) . ' <small>(' . esc_html( implode( ', ', array_filter( array( dirs_v( $r, 'price_season' ), 'read ' . wp_date( 'j M Y', strtotime( $pd . ' 12:00:00' ) ) ) ) ) ) . ')</small>';
 	}
 	// 0.3.55: 'source_link' guides link the club's own price page next to the fee (every row: fee, date, source).
 	if ( ! empty( $def['source_link'] ) ) {
@@ -443,7 +474,8 @@ function dirs_guide_card_line( $def, $r ) {
 		}
 	}
 	// the card's own price line (dirs_price_rows) is always there: a guide only takes listings with a published price
-	$ck = dirs_month_label( substr( dirs_v( $r, 'last_checked' ), 0, 10 ) );
+	$ckd = substr( (string) dirs_v( $r, 'last_checked' ), 0, 10 );
+	$ck  = preg_match( '/^\d{4}-\d\d-\d\d$/', $ckd ) ? wp_date( 'j M Y', strtotime( $ckd . ' 12:00:00' ) ) : ''; // MR round 5: exact date
 	if ( '' !== $ck ) {
 		$bits[] = esc_html( 'Details checked ' . $ck );
 	}
@@ -548,7 +580,11 @@ add_action( 'template_redirect', function () {
 	$ctx  = array( 'f' => dirs_parse_filters( (array) ( $def['args'] ?? array() ) ), 'loc' => (bool) $near, 'lat' => $near ? (float) $near[0] : null, 'lon' => $near ? (float) $near[1] : null, 'dist' => $near ? (float) $near[2] : 0 );
 	$li   = '';
 	foreach ( $rows as $i => $r ) {
-		$li .= preg_replace( '#</li>$#', dirs_guide_card_line( $def, $r ) . '</li>', dirs_result_card( $r, $i + 1, $ctx ) );
+		$card = dirs_result_card( $r, $i + 1, $ctx );
+		if ( 'adult_weekday_18' === ( $def['basis'] ?? '' ) ) { // MR round 5: the ranked fee is named for what it is
+			$card = str_replace( '<dt>Green fee from</dt>', '<dt>Visitor green fee</dt>', $card );
+		}
+		$li .= preg_replace( '#</li>$#', dirs_guide_card_line( $def, $r ) . '</li>', $card );
 	}
 	$rules = '';
 	foreach ( dirs_guide_rules( $def ) as $x ) {
@@ -586,12 +622,12 @@ function dirs_county_guides_html( $county, $skip = '' ) {
 }
 
 /** MR round 3: SQL test for "adult visitor, weekday, 18 holes" from the club's own wording of the stored fee. */
-function dirs_basis_sql( $t ) {
+function dirs_basis_sql( $t, $c = null ) {
 	// MR round 4 (blended, PENDING Damon: research/decisions-pending.md):
 	//  - never another basis (junior, twilight, 9/12/27 holes, winter, society, with member, group / per pair ...)
 	//  - day: weekday stated, or no day named at all ("day not stated" on the page); a weekend or named-day rate is out
 	//  - holes: 18 stated, or our data shows ONE 18-hole course and no other layout (holes_inferred, data only)
-	$c = "LOWER(COALESCE({$t}.green_fee_from_covers, ''))";
+	$c = $c ? $c : "LOWER(COALESCE({$t}.green_fee_from_covers, ''))";
 	return "( {$c} NOT REGEXP '" . dirs_basis_excl_re() . "'"
 		. " AND ( {$c} REGEXP '" . dirs_basis_wd_re() . "' OR {$c} NOT REGEXP '" . dirs_basis_day_re() . "' )"
 		. " AND ( {$c} REGEXP '18[- ]?holes?' OR " . dirs_single18_sql( $t ) . ' ) )';
@@ -630,7 +666,7 @@ function dirs_guide_dated_line( $def, $rows ) {
 		list( $x, $y ) = dirs_guide_dated_counts( array( 'args' => $ga ) );
 		$s = $x . ' of ' . $y . ' golf ' . ( 1 === $y ? 'course' : 'courses' ) . ' in ' . (string) ( $def['area'] ?? 'the UK' ) . ' ' . ( 1 === $x ? 'has' : 'have' ) . ' a dated fee.';
 	}
-	return $s . ( $latest ? ' Last updated ' . wp_date( 'j F Y', strtotime( $latest . ' 12:00:00' ) ) . '.' : '' );
+	return $s . ( $latest ? ' Last checked ' . wp_date( 'j M Y', strtotime( $latest . ' 12:00:00' ) ) . '.' : '' );
 }
 /** MR round 3: "More golf in [county]" on a guide: that county's other live guides. */
 function dirs_guide_more_html( $def, $slug ) {
