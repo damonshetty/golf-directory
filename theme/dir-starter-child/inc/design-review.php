@@ -43,6 +43,10 @@ function dirs_design_fee_cover( $r, $note ) {
 	} elseif ( '' !== $season && '' !== $year && ! preg_match( '/\b(19|20)\d\d\b/', $season ) ) {
 		$season .= ' ' . $year;
 	}
+	if ( '' !== $cover && '' !== $season && ( false !== stripos( $cover, $season ) || false !== stripos( $season, $cover ) ) ) { // MR round 4: no "Summer rates …, Summer rates …"
+		$text = strlen( $cover ) >= strlen( $season ) ? $cover : $season;
+		return array( $text, true );
+	}
 	$text = implode( ', ', array_filter( array( $cover, $season ) ) );
 	return array( $text, '' !== $cover );
 }

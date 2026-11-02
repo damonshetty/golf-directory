@@ -424,6 +424,9 @@ function dirs_guide_same_url( $def ) {
 function dirs_guide_card_line( $def, $r ) {
 	$fact = (string) ( $def['fact'] ?? '' );
 	$bits = array();
+	if ( 'adult_weekday_18' === ( $def['basis'] ?? '' ) && ! dirs_basis_day_stated( $r['green_fee_from_covers'] ?? '' ) ) {
+		$bits[] = '<small class="ds-dayns">Day not stated</small>'; // MR round 4: never "any day"
+	}
 	if ( ! empty( $r['_why'] ) ) {
 		$bits[] = '<b>Why it is here:</b> ' . esc_html( (string) $r['_why'] );
 	}
@@ -584,11 +587,27 @@ function dirs_county_guides_html( $county, $skip = '' ) {
 
 /** MR round 3: SQL test for "adult visitor, weekday, 18 holes" from the club's own wording of the stored fee. */
 function dirs_basis_sql( $t ) {
+	// MR round 4 (blended, PENDING Damon: research/decisions-pending.md):
+	//  - never another basis (junior, twilight, 9/12/27 holes, winter, society, with member, group / per pair ...)
+	//  - day: weekday stated, or no day named at all ("day not stated" on the page); a weekend or named-day rate is out
+	//  - holes: 18 stated, or our data shows ONE 18-hole course and no other layout (holes_inferred, data only)
 	$c = "LOWER(COALESCE({$t}.green_fee_from_covers, ''))";
-	return "( {$c} REGEXP '18[- ]?holes?' AND {$c} REGEXP 'weekday|week day|midweek|mon(day)?[ ]*(to|-|–)[ ]*(thu|fri)' AND {$c} NOT REGEXP 'junior|senior|student|under [0-9]|twilight|after [0-9]|9[- ]?holes?|winter|society|county card|with (a )?member|member.s guest|group|2[- ]?ball|two[- ]ball|4[- ]?ball|per pair|couple' )";
+	return "( {$c} NOT REGEXP '" . dirs_basis_excl_re() . "'"
+		. " AND ( {$c} REGEXP '" . dirs_basis_wd_re() . "' OR {$c} NOT REGEXP '" . dirs_basis_day_re() . "' )"
+		. " AND ( {$c} REGEXP '18[- ]?holes?' OR " . dirs_single18_sql( $t ) . ' ) )';
+}
+function dirs_single18_sql( $t ) {
+	return "( {$t}.holes = '18' AND {$t}.course_count = '1' AND COALESCE({$t}.par3_course, '') <> 'yes' AND COALESCE({$t}.course_fees, '') NOT LIKE '%\n%' )";
+}
+function dirs_basis_excl_re() { return 'junior|senior|student|under [0-9]|twilight|after [0-9]|[^0-9]9[- ]?holes?|^9[- ]?holes?|12[- ]?holes?|27[- ]?holes?|36[- ]?holes?|winter|society|county card|with (a )?member|member.s guest|group|2[- ]?ball|two[- ]ball|4[- ]?ball|per pair|couple|day ticket|all day|early bird|dawn|off[- ]?peak|midday|noon|[0-9] ?(am|pm)|[0-9][:.][0-9]{2}'; } // MR round 4: time-band rates (early bird, from 2pm, 10am-12pm) are a different basis
+function dirs_basis_wd_re() { return 'weekday|week day|midweek|mon(day)?[ ]*(to|-|–)[ ]*(thu|fri)'; }
+function dirs_basis_day_re() { return 'weekend|saturday|sunday|bank holiday|monday|tuesday|wednesday|thursday|friday|[[:<:]](mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[[:>:]]'; }
+/** true when the club's wording names the weekday basis; false = "day not stated" */
+function dirs_basis_day_stated( $covers ) {
+	return (bool) preg_match( '/' . str_replace( '/', '\/', dirs_basis_wd_re() ) . '/iu', (string) $covers );
 }
 function dirs_basis_label( $def ) {
-	return 'adult_weekday_18' === ( $def['basis'] ?? '' ) ? 'Ranked on one basis: the adult visitor weekday green fee for 18 holes, as worded on each club’s own price list. 9-hole and twilight fees are not ranked here; courses whose price list does not make the basis clear are left out.' : '';
+	return 'adult_weekday_18' === ( $def['basis'] ?? '' ) ? 'Ranked on adult visitor 18-hole green fees (weekday, or day not stated) from each club’s own site.' : '';
 }
 /** MR round 3: "X of Y courses in [area] have a dated fee" + last updated, for every guide. */
 function dirs_guide_dated_line( $def, $rows ) {
