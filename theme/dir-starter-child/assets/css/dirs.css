@@ -1410,3 +1410,9 @@ body.ds-vacts-on .ds-cbar{bottom:calc(16px + env(safe-area-inset-bottom))!import
 @media (max-width:760px){body.ds-mapview .ds-qchips{display:none!important}body.ds-mapview .ds-mapcol{min-height:55dvh}}
 /* 0.3.50: room under the list/FAQ on phones so the floating Map button never covers the last line */
 @media (max-width:760px){body:has(.ds-maptog) .ds-list-page{padding-bottom:calc(88px + env(safe-area-inset-bottom))}body.ds-mapview:has(.ds-maptog) .ds-list-page{padding-bottom:0}}
+/* 0.3.57 supply pages */
+.ds-claimln{font-size:.9em}
+.ds-stick .ds-chk label{font-weight:400}
+.ds-spriv{margin:.6em 0 1em}
+.ds-badge-prev{padding:12px;background:#f6f7f7;border-radius:8px}
+#ds-badge-code{width:100%;font-family:monospace;font-size:13px}

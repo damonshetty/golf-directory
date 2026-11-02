@@ -825,7 +825,7 @@ function dirs_render_venue() {
 		$gw  = (array) dirs_cfg( 'nouns.group', array( 'owner', 'owners' ) );
 		$kl .= dirs_kl_item( 'club', dirs_ucfirst( $gw[0] ) . ' or owner', esc_html( $grp ) );
 	}
-	$kl  .= dirs_kl_item( 'rules', $trust ? 'Last checked' : 'Something out of date?', ( $trust ? esc_html( (string) dirs_venue_checked_parts( $r )['date'] ) . '<br>' : '' ) . '<a class="ds-rlink2" href="' . esc_url( dirs_report_url( $id ) ) . '">Report a change</a>' );
+	$kl  .= dirs_kl_item( 'rules', $trust ? 'Last checked' : 'Something out of date?', ( $trust ? esc_html( (string) dirs_venue_checked_parts( $r )['date'] ) . '<br>' : '' ) . '<a class="ds-rlink2" href="' . esc_url( dirs_report_url( $id ) ) . '">Report a change</a>' . ( function_exists( 'dirs_claim_url' ) ? '<br><span class="ds-claimln">Run this club? <a href="' . esc_url( dirs_claim_url( $id ) ) . '">Claim this listing</a> · <a href="' . esc_url( dirs_badge_url( $id ) ) . '">Get a badge</a></span>' : '' ) );
 	$kfh  = '<section class="ds-box ds-kf" data-ds="key-facts" aria-labelledby="ds-kf-h"><h2 id="ds-kf-h">' . dirs_icon( 'ticket' ) . 'Key facts</h2><div class="ds-kfin">' . $ph . '</div><dl class="ds-kl">' . $kl . '</dl></section>';
 
 	/* contact */

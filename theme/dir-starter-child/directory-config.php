@@ -831,4 +831,19 @@ return array(
 		// Footer links show only when the page exists AND is published. Placeholders in templates/ say "draft".
 		'pages' => array( 'about' => 'About', 'contact' => 'Contact', 'privacy-policy' => 'Privacy', 'terms-and-conditions' => 'Terms' ),
 	),
+
+	/* ---------------------------------------------------------------- 0.3.57 supply side (Venue Growth builder-ideas.md) */
+	// Placeholders until Damon decides: site name for the badge / forms / email templates, sign-off, privacy notice.
+	'supply'  => array(
+		'name'     => '[GOLF NAME TBC]',
+		'signoff'  => '[SIGN-OFF TBC]',
+		'privacy'  => '[PRIVACY NOTICE TBC]',
+		// Claim / suggest / photo emails are NEVER sent: they are appended to this log (outside the web root).
+		'mail_log' => dirname( ABSPATH ) . '/mail/supply-mail.log',
+		'claim_hours' => 48,         // verification link lifetime
+		'photos'   => false,         // photo upload OFF by default (Damon: licence wording + whether clubs may upload pre-launch)
+		'photo_max_mb' => 5,
+		'photo_licence' => 'I confirm the club owns this photo or has the photographer\'s permission, and I give [GOLF NAME TBC] a free, non-exclusive licence to show it on the club\'s listing, credited as below. The club can ask for it to be removed at any time. [LICENCE WORDING TBC]',
+		'free_mail' => array( 'gmail.com', 'googlemail.com', 'hotmail.com', 'hotmail.co.uk', 'outlook.com', 'live.com', 'live.co.uk', 'yahoo.com', 'yahoo.co.uk', 'icloud.com', 'me.com', 'aol.com', 'btinternet.com', 'sky.com', 'talktalk.net', 'virginmedia.com', 'gmx.com', 'protonmail.com', 'proton.me' ),
+	),
 );
