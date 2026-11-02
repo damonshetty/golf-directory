@@ -187,10 +187,10 @@ function dirs_guide_rows( $def ) {
 		// MR round 5 (PENDING Damon): a fee whose stated season has ended ranks only through the club's current-season
 		// fee from its own price list (_dirs_cur_*, scripts/qa/season-current.php); without one it is left out and queued.
 		global $wpdb;
-		foreach ( array( 'se' => '_dirs_season_ended', 'cu' => '_dirs_cur_fee', 'cc' => '_dirs_cur_covers', 'cs' => '_dirs_cur_season' ) as $al => $mk ) {
+		foreach ( array( 'se' => '_dirs_season_ended', 'cu' => '_dirs_cur_fee', 'cc' => '_dirs_cur_covers', 'cs' => '_dirs_cur_season', 'cr' => '_dirs_cur_src' ) as $al => $mk ) {
 			$join .= " LEFT JOIN {$wpdb->postmeta} {$al} ON {$al}.post_id = {$t}.post_id AND {$al}.meta_key = '{$mk}'";
 		}
-		$where .= ' AND ( se.meta_value IS NULL OR cu.meta_value IS NOT NULL )';
+		$where .= ' AND ( se.meta_value IS NULL OR ( cu.meta_value IS NOT NULL' . ( empty( $GLOBALS['dirs_guide_sim_notes'] ) ? " AND cr.meta_value LIKE 'recheck %'" : '' ) . ' ) )'; // sim flag: QA scripts only // MR round 6: only re-checked current fees rank
 		$cov    = "LOWER(COALESCE(IF(se.meta_value IS NULL, {$t}.green_fee_from_covers, cc.meta_value), ''))";
 		$where .= dirs_col( 'green_fee_from_covers' ) ? ' AND ' . dirs_basis_sql( $t, $cov ) : ' AND 0';
 		if ( '' !== $fact ) {

@@ -153,6 +153,16 @@ function dirs_design_round2( $html ) {
 				$lab = dirs_season_ended_label( (string) ( $r['price_season'] ?? '' ), (int) ( $r['post_id'] ?? 0 ) );
 				$txt = implode( ', ', array_filter( array( trim( str_replace( array( $lab, 'rate, season ended' ), '', $txt ), ' ,·' ), $lab ) ) );
 			}
+			// MR round 6: a current-season fee shows on the listing with its basis and the date we read it; only
+			// re-checked ones rank in guides (auto-read ones are labelled as read from the club's price notes)
+			$cf = (string) get_post_meta( (int) ( $r['post_id'] ?? 0 ), '_dirs_cur_fee', true );
+			if ( '' !== $cf && dirs_season_ended( $r['post_id'] ?? 0 ) ) {
+				$src = (string) get_post_meta( (int) $r['post_id'], '_dirs_cur_src', true );
+				$rd  = 0 === strpos( $src, 'recheck ' ) ? strtotime( substr( $src, 8 ) ) : ( preg_match( '/\d{4}-\d{2}-\d{2}/', (string) ( $r['prices_checked'] ?? '' ) . ' ' . (string) ( $r['last_checked'] ?? '' ), $dm ) ? strtotime( $dm[0] ) : 0 );
+				$cov = trim( (string) preg_replace( array( '/£\s?[\d.,]+/', '/\s+/' ), array( '', ' ' ), (string) get_post_meta( (int) $r['post_id'], '_dirs_cur_covers', true ) ), ' ,;/' );
+				$nm  = dirs_cur_season_name( (string) get_post_meta( (int) $r['post_id'], '_dirs_cur_season', true ) );
+				$txt .= ' · ' . trim( ( $nm ?: 'Current' ) . ' £' . ( floor( (float) $cf ) == (float) $cf ? (int) $cf : number_format( (float) $cf, 2 ) ) . ( '' !== $cov ? ' (' . $cov . ')' : '' ) ) . ( $rd ? ', ' . ( 0 === strpos( $src, 'recheck ' ) ? 're-checked ' : 'read from club price notes ' ) . gmdate( 'j M Y', $rd ) : '' );
+			}
 			$add = $known ? esc_html( $txt ) : implode( ' · ', array_filter( array( esc_html( $txt ), '<a href="#ds-kf-h">see fee table</a>' ) ) );
 			// venue strip: "Green fee from £95" -> "From £95 · 2026 season · see fee table"
 			$html = preg_replace( '#(<p class="ds-strip"><span>)(?:Green fee from|From) (£[\d.,]+)(?: \([^)<]*\))?(</span>)#', '$1From $2' . ( '' !== $add ? ' <small class="dz-fc">· ' . $add . '</small>' : '' ) . '$3', $html, 1 );

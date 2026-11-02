@@ -16,6 +16,10 @@ foreach ( $rows as $r ) {
 		if ( ! preg_match( '/\b(winter|low season|off[- ]season|off[- ]peak season|november|nov)\b/i', $sg ) ) { continue; }
 		if ( preg_match( '/junior|twilight|society|member|9 holes £|after \d|before \d/i', $sg ) && ! preg_match( '/18 holes/i', $sg ) ) { continue; }
 		if ( preg_match( '/\b2025\b|march 2026|mar 2026|feb(ruary)? 2026/i', $sg ) ) { continue; } // last winter's rate
+		// MR round 6 spot-check fixes: two-digit years of last winter ("25/26", "November 25 - March 26"), a list headed
+		// 2025-26 elsewhere in the notes, and a second course's price (par 3)
+		if ( preg_match( '/\b25\s*[\/-]\s*26\b|\b(nov|dec|oct)[a-z]*\.?\s+25\b|\b(jan|feb|mar)[a-z]*\.?\s+26\b|\'25\b|par[ -]?3/i', $sg ) ) { continue; }
+		if ( preg_match( '/2025\s*[\/-]\s*(20)?26/', $notes ) && ! preg_match( '/2026\s*[\/-]\s*(20)?27|\b2027\b|\b26\s*[\/-]\s*27\b/', $sg ) ) { continue; }
 		if ( preg_match_all( '/£\s?(\d+(?:\.\d\d)?)/', $sg, $pm, PREG_OFFSET_CAPTURE ) ) {
 			foreach ( $pm[1] as $p ) {
 				$before = strtolower( substr( $sg, max( 0, $p[1] - 28 ), 28 ) );
