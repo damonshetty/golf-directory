@@ -502,21 +502,26 @@ add_action( 'parse_request', function ( $wp ) {
 
 /**
  * 0.3.65 (MR round 8): the only fee a 9-hole guide card may show. A 9-hole visitor fee (green_fee_9) with a dated
- * re-check on the club's own site, stored as post meta _dirs_fee9_recheck = "YYYY-MM-DD https://club-site/page".
+ * re-check on the club's own site: post meta _dirs_fee9 (price), _dirs_fee9_season (the club's season wording) and
+ * _dirs_fee9_recheck = "YYYY-MM-DD https://club-site/page" (log: research/r8c/confirmed.tsv, excluded.csv).
  * Never the 18-hole headline price, never a fee whose season has ended. Returns array( money, date, url ) or null.
  */
 function dirs_nine_fee( $r ) {
 	$id = (int) ( $r['post_id'] ?? 0 );
-	$m  = dirs_money( $r['green_fee_9'] ?? '' );
-	if ( ! $id || null === $m || get_post_meta( $id, '_dirs_season_ended', true ) ) {
+	$m  = dirs_money( get_post_meta( $id, '_dirs_fee9', true ) ); // 0.3.66: re-checked 9-hole fee only (never green_fee_9 as imported)
+	if ( ! $id || null === $m || get_post_meta( $id, '_dirs_fee9_season_ended', true ) ) { // the 9-hole fee's own season (the headline fee's _dirs_season_ended is separate)
 		return null;
+	}
+	$end = (string) get_post_meta( $id, '_dirs_fee9_end', true ); // the club's stated season end, where it gives one
+	if ( preg_match( '/^\d{4}-\d\d-\d\d$/', $end ) && $end < wp_date( 'Y-m-d' ) ) {
+		return null; // season over: back to "check with the club" until re-checked
 	}
 	if ( ! preg_match( '#^(\d{4}-\d\d-\d\d) (https?://\S+)$#', trim( (string) get_post_meta( $id, '_dirs_fee9_recheck', true ) ), $x ) ) {
 		return null;
 	}
 	$hs = preg_replace( '/^www\./', '', strtolower( (string) wp_parse_url( (string) dirs_v( $r, 'website' ), PHP_URL_HOST ) ) );
 	$hp = preg_replace( '/^www\./', '', strtolower( (string) wp_parse_url( $x[2], PHP_URL_HOST ) ) );
-	return ( '' !== $hs && $hs === $hp ) ? array( (string) $m, $x[1], $x[2] ) : null;
+	return ( '' !== $hs && $hs === $hp ) ? array( (string) $m, $x[1], $x[2], (string) get_post_meta( $id, '_dirs_fee9_season', true ) ) : null;
 }
 /** 9-hole card: no number (A to Z, not a ranking) and only the re-checked 9-hole fee, else "not published". */
 function dirs_nine_card( $card, $r ) {
@@ -524,21 +529,33 @@ function dirs_nine_card( $card, $r ) {
 	$card = preg_replace( '#<span class="ds-sr">\d+\. </span>#', '', $card, 1 );
 	$f    = dirs_nine_fee( $r );
 	if ( $f ) {
-		$dd = esc_html( $f[0] ) . ' <small class="dz-fc">· read on <a href="' . esc_url( $f[2] ) . '" rel="nofollow noopener" target="_blank">the club’s site<span class="ds-sr"> (opens in a new tab)</span></a> ' . esc_html( wp_date( 'j M Y', strtotime( $f[1] . ' 12:00:00' ) ) ) . '</small>';
+		$dd = esc_html( $f[0] ) . ' <small class="dz-fc">· ' . esc_html( '' !== $f[3] ? $f[3] . ', ' : '' ) . 'read on <a href="' . esc_url( $f[2] ) . '" rel="nofollow noopener" target="_blank">the club’s site<span class="ds-sr"> (opens in a new tab)</span></a> ' . esc_html( wp_date( 'j M Y', strtotime( $f[1] . ' 12:00:00' ) ) ) . '</small>';
 		$GLOBALS['dirs_nine_counts']['fee'] = ( $GLOBALS['dirs_nine_counts']['fee'] ?? 0 ) + 1;
+		$new = '<div><dt>9-hole visitor fee</dt><dd>' . $dd . '</dd></div>';
 	} else {
-		$site = (string) dirs_v( $r, 'website' );
-		$dd   = '9-hole fee not published' . ( preg_match( '#^https?://#', $site ) ? ' <small class="dz-fc">· <a href="' . esc_url( $site ) . '" rel="nofollow noopener" target="_blank">See the club’s official site<span class="ds-sr"> (opens in a new tab)</span></a></small>' : '' );
+		// MR round 8b: small, muted line; the club's own green-fee page, else its home page
+		$pu   = (string) dirs_v( $r, 'prices_url' );
+		$site = preg_match( '#^https?://#', $pu ) ? $pu : (string) dirs_v( $r, 'website' );
+		$txt  = '9-hole fee: check with the club';
+		$new  = '<div class="ds-n9"><dt class="ds-sr">9-hole fee</dt><dd><small class="ds-n9-chk">' . ( preg_match( '#^https?://#', $site ) ? '<a href="' . esc_url( $site ) . '" rel="nofollow noopener" target="_blank">' . esc_html( $txt ) . '<span class="ds-sr"> (club’s own site, opens in a new tab)</span></a>' : esc_html( $txt ) ) . '</small></dd></div>';
 		$GLOBALS['dirs_nine_counts']['none'] = ( $GLOBALS['dirs_nine_counts']['none'] ?? 0 ) + 1;
 	}
-	$new  = '<div><dt>9-hole visitor fee</dt><dd>' . $dd . '</dd></div>';
 	$n    = 0;
-	$card = preg_replace( '#<div><dt>(?:Green fee from|Visitor green fee|From)</dt><dd>.*?</dd></div>#s', $new, $card, 1, $n );
+	if ( ! $f ) { // MR round 8b: the course name and holes lead; the muted "check with the club" line goes last
+		$card = preg_replace( '#<div><dt>(?:Green fee from|Visitor green fee|From)</dt><dd>.*?</dd></div>#s', '', $card, 1 );
+		$card = preg_replace( '#</dl>#', $new . '</dl>', $card, 1, $n );
+	}
+	$card = $n ? $card : preg_replace( '#<div><dt>(?:Green fee from|Visitor green fee|From)</dt><dd>.*?</dd></div>#s', $new, $card, 1, $n );
 	if ( ! $n ) {
 		$card = preg_replace( '#<dl class="ds-facts">#', '<dl class="ds-facts">' . $new, $card, 1 );
 	}
 	return $card;
 }
+add_action( 'wp_head', function () { // MR round 8b: small, muted "9-hole fee: check with the club"
+	if ( '' !== (string) get_query_var( 'dirs_guide' ) ) {
+		echo '<style>.ds-n9{background:none!important;padding:0!important;margin:2px 0 0!important;border:0!important}.ds-n9 dd{margin:0}.ds-n9-chk{font-size:.8rem;font-weight:400;color:#5b6660}.ds-n9-chk a{color:#5b6660;text-decoration:underline}</style>';
+	}
+}, 99 );
 /** 0.3.65 (MR round 8): a /9-hole-golf/ index only once guides.nine_index_min (25) county 9-hole pages are live. */
 function dirs_nine_pages() {
 	return array_filter( dirs_guides_live_list(), function ( $x ) { return 'nine' === ( $x[3] ?? '' ); } );
@@ -662,7 +679,7 @@ add_action( 'template_redirect', function () {
 	$html  = '<div class="ds ds-list-page ds-guide"><div class="ds-wrap">';
 	$html .= '<nav class="ds-crumb" aria-label="Breadcrumb">' . $crumb_home . '<a href="' . esc_url( dirs_guide_url() ) . '">Guides</a> <span aria-hidden="true">›</span> <span aria-current="page">' . esc_html( $title ) . '</span></nav>';
 	$basis = dirs_basis_label( $def );
-	$html .= '<div class="ds-ttl"><h1>' . esc_html( $title ) . '</h1></div>' . ( $basis ? '<p class="ds-basis">' . esc_html( $basis ) . '</p>' : '' ) . '<p class="ds-gdated">' . esc_html( dirs_guide_dated_line( $def, $rows ) ) . '</p><p class="ds-intro">' . esc_html( $intro ) . '</p>';
+	$html .= '<div class="ds-ttl"><h1>' . esc_html( $title ) . '</h1></div>' . ( $basis ? '<p class="ds-basis">' . esc_html( $basis ) . '</p>' : '' ) . ( '' !== ( $gdl = dirs_guide_dated_line( $def, $rows ) ) ? '<p class="ds-gdated">' . esc_html( $gdl ) . '</p>' : '' ) . '<p class="ds-intro">' . esc_html( $intro ) . '</p>';
 	$html .= '<p class="ds-count" id="ds-count"><b>' . esc_html( count( $rows ) ) . '</b> in this guide</p>';
 	$html .= 'nine' === ( $def['tpl'] ?? '' ) ? '<ul class="ds-list">' . $li . '</ul>' : '<ol class="ds-list">' . $li . '</ol>';
 	$html .= '<section class="ds-guidehow" aria-labelledby="ds-gh"><h2 id="ds-gh">How this list is made</h2><ul>' . $rules . '</ul>'
@@ -722,6 +739,11 @@ function dirs_guide_dated_line( $def, $rows ) {
 			$d = substr( (string) dirs_v( $r, $f ), 0, 10 );
 			$latest = preg_match( '/^\d{4}-\d\d-\d\d$/', $d ) && $d > $latest ? $d : $latest;
 		}
+	}
+	if ( 'nine' === ( $def['tpl'] ?? '' ) ) { // MR round 8b: no "X of Y have a dated fee" on 9-hole pages
+		$n = 0;
+		foreach ( $rows as $r ) { $n += dirs_nine_fee( $r ) ? 1 : 0; }
+		return $n ? $n . ' of ' . count( $rows ) . ' courses list a checked 9-hole fee.' . ( '' !== $latest ? ' Last checked ' . wp_date( 'j M Y', strtotime( $latest . ' 12:00:00' ) ) . '.' : '' ) : '';
 	}
 	if ( dirs_guide_near( $def ) ) {
 		$x = 0;
