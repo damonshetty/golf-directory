@@ -742,6 +742,7 @@ return array(
 		'min'            => 5,
 		'live'           => true, // 0.3.64 TEST site only: Damon's go-ahead via MR, 3 Nov 00:02 GMT (site stays noindex)
 		'live_templates' => array( 'nine', 'cheapest' ), // only 9-hole pages and county cheapest guides
+		'nine_index_min' => 25, // 0.3.65 (MR round 8): /9-hole-golf/ index only once 25+ county 9-hole pages are live
 		'items'          => array(),
 		'exclude_access' => array( 'members_only', 'members_guests', 'guests_only' ), // never in a guide
 		'near_miles'     => 25,  // city guides: straight line from the town centre (OSM place node) to exact pins only

@@ -126,6 +126,9 @@ add_filter( 'wp_sitemaps_posts_pre_url_list', function ( $list, $post_type, $pag
 		foreach ( $gl as $slug => $x ) {
 			$list[] = array( 'loc' => dirs_guide_url( $slug ), 'lastmod' => '' !== $x[1] ? $x[1] : gmdate( 'Y-m-d' ) );
 		}
+		if ( function_exists( 'dirs_nine_index_on' ) && dirs_nine_index_on() ) { // 0.3.65: only from 25 county pages
+			$list[] = array( 'loc' => dirs_nine_index_url(), 'lastmod' => gmdate( 'Y-m-d' ) );
+		}
 	}
 	// 0.3.37: quizzes, the daily game, the course finder and the /learn/ lessons.
 	if ( function_exists( 'dirs_quiz_url' ) ) {

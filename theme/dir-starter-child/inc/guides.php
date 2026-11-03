@@ -494,7 +494,61 @@ add_action( 'parse_request', function ( $wp ) {
 	if ( preg_match( '#^' . preg_quote( dirs_guides_path(), '#' ) . '(?:/([a-z0-9-]+))?/?$#', (string) $wp->request, $m ) ) {
 		$wp->query_vars = array( 'dirs_guide' => '' !== ( $m[1] ?? '' ) ? $m[1] : '_index' );
 	}
+	if ( preg_match( '#^9-hole-golf/?$#', (string) $wp->request ) && dirs_nine_index_on() ) {
+		$wp->query_vars = array( 'dirs_guide' => '_nine' );
+	}
 }, 5 );
+
+
+/**
+ * 0.3.65 (MR round 8): the only fee a 9-hole guide card may show. A 9-hole visitor fee (green_fee_9) with a dated
+ * re-check on the club's own site, stored as post meta _dirs_fee9_recheck = "YYYY-MM-DD https://club-site/page".
+ * Never the 18-hole headline price, never a fee whose season has ended. Returns array( money, date, url ) or null.
+ */
+function dirs_nine_fee( $r ) {
+	$id = (int) ( $r['post_id'] ?? 0 );
+	$m  = dirs_money( $r['green_fee_9'] ?? '' );
+	if ( ! $id || null === $m || get_post_meta( $id, '_dirs_season_ended', true ) ) {
+		return null;
+	}
+	if ( ! preg_match( '#^(\d{4}-\d\d-\d\d) (https?://\S+)$#', trim( (string) get_post_meta( $id, '_dirs_fee9_recheck', true ) ), $x ) ) {
+		return null;
+	}
+	$hs = preg_replace( '/^www\./', '', strtolower( (string) wp_parse_url( (string) dirs_v( $r, 'website' ), PHP_URL_HOST ) ) );
+	$hp = preg_replace( '/^www\./', '', strtolower( (string) wp_parse_url( $x[2], PHP_URL_HOST ) ) );
+	return ( '' !== $hs && $hs === $hp ) ? array( (string) $m, $x[1], $x[2] ) : null;
+}
+/** 9-hole card: no number (A to Z, not a ranking) and only the re-checked 9-hole fee, else "not published". */
+function dirs_nine_card( $card, $r ) {
+	$card = preg_replace( '#<span class="ds-num"[^>]*>\d+</span>#', '', $card, 1 );
+	$card = preg_replace( '#<span class="ds-sr">\d+\. </span>#', '', $card, 1 );
+	$f    = dirs_nine_fee( $r );
+	if ( $f ) {
+		$dd = esc_html( $f[0] ) . ' <small class="dz-fc">· read on <a href="' . esc_url( $f[2] ) . '" rel="nofollow noopener" target="_blank">the club’s site<span class="ds-sr"> (opens in a new tab)</span></a> ' . esc_html( wp_date( 'j M Y', strtotime( $f[1] . ' 12:00:00' ) ) ) . '</small>';
+		$GLOBALS['dirs_nine_counts']['fee'] = ( $GLOBALS['dirs_nine_counts']['fee'] ?? 0 ) + 1;
+	} else {
+		$site = (string) dirs_v( $r, 'website' );
+		$dd   = '9-hole fee not published' . ( preg_match( '#^https?://#', $site ) ? ' <small class="dz-fc">· <a href="' . esc_url( $site ) . '" rel="nofollow noopener" target="_blank">See the club’s official site<span class="ds-sr"> (opens in a new tab)</span></a></small>' : '' );
+		$GLOBALS['dirs_nine_counts']['none'] = ( $GLOBALS['dirs_nine_counts']['none'] ?? 0 ) + 1;
+	}
+	$new  = '<div><dt>9-hole visitor fee</dt><dd>' . $dd . '</dd></div>';
+	$n    = 0;
+	$card = preg_replace( '#<div><dt>(?:Green fee from|Visitor green fee|From)</dt><dd>.*?</dd></div>#s', $new, $card, 1, $n );
+	if ( ! $n ) {
+		$card = preg_replace( '#<dl class="ds-facts">#', '<dl class="ds-facts">' . $new, $card, 1 );
+	}
+	return $card;
+}
+/** 0.3.65 (MR round 8): a /9-hole-golf/ index only once guides.nine_index_min (25) county 9-hole pages are live. */
+function dirs_nine_pages() {
+	return array_filter( dirs_guides_live_list(), function ( $x ) { return 'nine' === ( $x[3] ?? '' ); } );
+}
+function dirs_nine_index_on() {
+	return count( dirs_nine_pages() ) >= (int) dirs_cfg( 'guides.nine_index_min', 25 );
+}
+function dirs_nine_index_url() {
+	return home_url( user_trailingslashit( '9-hole-golf' ) );
+}
 
 /** Print a full page (header, main, footer) with the given head extras. */
 function dirs_guide_page( $title, $desc, $url, $ld, $html ) {
@@ -533,6 +587,14 @@ add_action( 'template_redirect', function () {
 		return;
 	}
 	$crumb_home = '<a href="' . esc_url( home_url( '/' ) ) . '">Home</a> <span aria-hidden="true">›</span> ';
+	if ( '_nine' === $slug && dirs_nine_index_on() ) {
+		$t  = '9-hole golf courses by county';
+		$h  = '<div class="ds ds-list-page ds-guide"><div class="ds-wrap"><nav class="ds-crumb" aria-label="Breadcrumb">' . $crumb_home . '<span aria-current="page">' . esc_html( $t ) . '</span></nav><div class="ds-ttl"><h1>' . esc_html( $t ) . '</h1></div><ul>';
+		foreach ( dirs_nine_pages() as $s9 => $x ) {
+			$h .= '<li><a href="' . esc_url( dirs_guide_url( $s9 ) ) . '">' . esc_html( $x[0] ) . '</a> (' . (int) $x[2] . ')</li>';
+		}
+		dirs_guide_page( $t, 'County guides to 9-hole golf courses, each fact checked on the club’s own site.', dirs_nine_index_url(), array(), $h . '</ul></div></div>' );
+	}
 	$g          = '_index' === $slug ? null : dirs_guide_live( $slug );
 	$live       = '_index' === $slug ? dirs_guides_live_list() : array();
 	if ( ( '_index' === $slug && ! $live ) || ( '_index' !== $slug && ! $g ) ) {
@@ -588,6 +650,9 @@ add_action( 'template_redirect', function () {
 		if ( 'adult_weekday_18' === ( $def['basis'] ?? '' ) ) { // MR round 5: the ranked fee is named for what it is
 			$card = str_replace( '<dt>Green fee from</dt>', '<dt>Visitor green fee</dt>', $card );
 		}
+		if ( 'nine' === ( $def['tpl'] ?? '' ) ) {
+			$card = dirs_nine_card( $card, $r );
+		}
 		$li .= preg_replace( '#</li>$#', dirs_guide_card_line( $def, $r ) . '</li>', $card );
 	}
 	$rules = '';
@@ -599,7 +664,7 @@ add_action( 'template_redirect', function () {
 	$basis = dirs_basis_label( $def );
 	$html .= '<div class="ds-ttl"><h1>' . esc_html( $title ) . '</h1></div>' . ( $basis ? '<p class="ds-basis">' . esc_html( $basis ) . '</p>' : '' ) . '<p class="ds-gdated">' . esc_html( dirs_guide_dated_line( $def, $rows ) ) . '</p><p class="ds-intro">' . esc_html( $intro ) . '</p>';
 	$html .= '<p class="ds-count" id="ds-count"><b>' . esc_html( count( $rows ) ) . '</b> in this guide</p>';
-	$html .= '<ol class="ds-list">' . $li . '</ol>';
+	$html .= 'nine' === ( $def['tpl'] ?? '' ) ? '<ul class="ds-list">' . $li . '</ul>' : '<ol class="ds-list">' . $li . '</ol>';
 	$html .= '<section class="ds-guidehow" aria-labelledby="ds-gh"><h2 id="ds-gh">How this list is made</h2><ul>' . $rules . '</ul>'
 		. '<p>Prices change, so check with the venue before you travel. <a href="' . esc_url( dirs_guide_same_url( $def ) ) . '">See the same search with all filters</a>.</p></section>';
 	$html .= dirs_guide_more_html( $def, $slug );
