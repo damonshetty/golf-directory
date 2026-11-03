@@ -84,7 +84,11 @@ function dirs_guides_all() {
 	$x = get_option( 'dirs_guides_extra', array() );
 	$g = is_array( $x ) ? array_merge( $g, $x ) : $g;
 	if ( dirs_guides_on() ) {
+		$lt = (array) dirs_cfg( 'guides.live_templates', array() ); // 0.3.64: only the guide types Damon switched on
 		foreach ( (array) dirs_cfg( 'guides.templates', array() ) as $tk => $t ) {
+			if ( $lt && ! in_array( $tk, $lt, true ) ) {
+				continue;
+			}
 			foreach ( dirs_guide_areas( (string) ( $t['per'] ?? '' ) ) as $a ) {
 				$slug = sanitize_title( str_replace( '{area}', $a['name'], (string) $t['slug'] ) );
 				if ( '' === $slug || isset( $g[ $slug ] ) ) {

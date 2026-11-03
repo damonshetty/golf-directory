@@ -740,7 +740,8 @@ return array(
 	'guides'  => array(
 		'path'           => 'guides',
 		'min'            => 5,
-		'live'           => false,
+		'live'           => true, // 0.3.64 TEST site only: Damon's go-ahead via MR, 3 Nov 00:02 GMT (site stays noindex)
+		'live_templates' => array( 'nine', 'cheapest' ), // only 9-hole pages and county cheapest guides
 		'items'          => array(),
 		'exclude_access' => array( 'members_only', 'members_guests', 'guests_only' ), // never in a guide
 		'near_miles'     => 25,  // city guides: straight line from the town centre (OSM place node) to exact pins only
@@ -758,7 +759,7 @@ return array(
 			'links'    => array( 'per' => 'nation', 'slug' => 'links-golf-courses-{area}', 'title' => 'Links golf courses in {area}', 'args' => array( 'type' => 'links' ), 'sort' => 'price', 'claim' => 'links' ),
 			// 0.3.54 (MR brief feature 2): filter landing pages for casual / beginner golfers, same rules as above
 			// (guides.min listings, each with a dated official check and a published price; never live until guides.live).
-			'nine'     => array( 'per' => 'county', 'slug' => '9-hole-golf-courses-{area}', 'title' => '9-hole golf courses in {area}', 'args' => array( 'kind' => array( 'golf' ), 'holes' => '9' ), 'sort' => 'price' ),
+			'nine'     => array( 'per' => 'county', 'slug' => '9-hole-golf-courses-{area}', 'title' => '9-hole golf courses in {area}', 'args' => array( 'kind' => array( 'golf' ), 'holes' => '9' ), 'sort' => 'az' ), // 0.3.64: A to Z, not price order (no 9-hole fee basis is re-checked, so nothing is ranked)
 			'pitch'    => array( 'per' => 'county', 'slug' => 'par-3-pitch-and-putt-{area}', 'title' => 'Par 3 and pitch and putt in {area}', 'args' => array( 'kind' => array( 'pitch' ) ), 'sort' => 'price' ),
 			// 0.3.58 (MR round 2): footgolf guides OFF (no county reaches the minimum; keep off until Damon says).
 			// 'footgolf' => array( 'per' => 'county', 'slug' => 'footgolf-{area}', 'title' => 'Footgolf in {area}', 'args' => array( 'kind' => array( 'footgolf' ) ), 'sort' => 'price' ),
