@@ -156,6 +156,8 @@ function dirs_guide_rows( $def ) {
 	}
 	$where  = " AND {$t}.{$lc} REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}' AND {$t}.{$st} IN ('official_site','official_pdf','official_body','owner')";
 	$where .= dirs_filter_sql( $f, $t ) . dirs_open_sql( $t );
+	$unc    = dirs_unclear_ids(); // 0.3.68: admin-only "unclear" flags stay out of rankings until checked
+	$where .= $unc ? " AND {$t}.post_id NOT IN (" . implode( ',', $unc ) . ')' : '';
 	// never members / guests only, whatever the filters say
 	$acc = dirs_field( 'access' );
 	$ex  = array_map( 'esc_sql', (array) dirs_cfg( 'guides.exclude_access', array() ) );

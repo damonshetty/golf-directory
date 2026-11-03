@@ -121,7 +121,7 @@ function dirs_venue_summary( $r ) {
 	// 2. Closed: that is all the visitor needs.
 	$ci = dirs_closure_info( $r );
 	if ( $ci && 'full' === $ci['scope'] ) {
-		$out[] = $ci['chip'] . ': check the ' . $own . '’s website before you travel.';
+		$out[] = dirs_reopen_pending( $r ) ? dirs_reopen_sentence( (int) $r['post_id'] ) : $ci['chip'] . ': check the ' . $own . '’s website before you travel.';
 		return implode( ' ', $out );
 	}
 

@@ -67,7 +67,7 @@ function dirs_closed_ids() {
 		}
 	}
 	sort( $ids );
-	set_transient( 'dirs_closed_ids', $ids, 12 * HOUR_IN_SECONDS );
+	set_transient( 'dirs_closed_ids', $ids, dirs_reopen_ttl( 12 * HOUR_IN_SECONDS ) ); // 0.3.68: expires by the next re-open date
 	return $mem = $ids;
 }
 /** 0.1.2: " AND {alias}.post_id NOT IN (closed)" ('' when nothing is closed). $keep: IDs to keep even when closed. */
@@ -521,6 +521,9 @@ function dirs_price_label( $k ) {
  * array( value, label ("Green fee from" / "From"), note (which fee / what it buys) ) or null.
  */
 function dirs_from_price( $r, $kinds = null ) {
+	if ( dirs_reopen_pending( $r ) ) {
+		return null; // 0.3.68: no price while temporarily closed with a stated re-open date
+	}
 	$kinds = null === $kinds ? dirs_ctx_kinds() : (array) $kinds;
 	$kp    = dirs_kind_prices( $r );
 	$kl    = (string) dirs_cfg( 'prices.kind_from_label', 'From' );
@@ -559,6 +562,9 @@ function dirs_price_rows( $r ) {
 /** Venue page price table: group heading => list of array( label, "£45" ). Empty groups left out. */
 function dirs_venue_prices( $r ) {
 	$out = array();
+	if ( dirs_reopen_pending( $r ) ) {
+		return $out; // 0.3.68
+	}
 	foreach ( (array) dirs_cfg( 'prices.groups', array() ) as $g => $rows ) {
 		foreach ( $rows as $k => $label ) {
 			$m = dirs_money( $r[ $k ] ?? '' );

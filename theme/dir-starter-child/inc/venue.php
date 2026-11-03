@@ -140,10 +140,14 @@ function dirs_closure_info( $r ) {
 	// An explicit status field (config fields.status + 'course_status' labels) wins over the text regex.
 	$sv = dirs_v( $r, 'status' );
 	$sl = (array) dirs_cfg( 'course_status', array() );
+	if ( 'temporarily_closed' === $sv && $key && dirs_reopen_passed( $key ) ) {
+		$sv = ''; // 0.3.68: the club's stated re-open date has come
+	}
 	if ( '' !== $sv && isset( $sl[ $sv ] ) ) {
 		$perm = 'permanently_closed' === $sv;
 		$from = ( preg_match( '/^\d{4}-\d\d-\d\d/', dirs_v( $r, 'last_checked' ) ) ) ? substr( dirs_v( $r, 'last_checked' ), 0, 10 ) : '';
-		$info = array( 'scope' => 'full', 'chip' => (string) $sl[ $sv ][0], 'sentences' => array_values( array_unique( array_merge( array( (string) $sl[ $sv ][1] ), array_column( $sent, 0 ) ) ) ), 'from' => $from, 'permanent' => $perm );
+		$rs   = ( 'temporarily_closed' === $sv && $key ) ? dirs_reopen_sentence( $key ) : '';
+		$info = array( 'scope' => 'full', 'chip' => (string) $sl[ $sv ][0], 'sentences' => array_values( array_unique( array_merge( array( '' !== $rs ? $rs : (string) $sl[ $sv ][1] ), array_column( $sent, 0 ) ) ) ), 'from' => $from, 'permanent' => $perm );
 		if ( $key ) {
 			$cache[ $key ] = $info;
 		}
@@ -314,6 +318,7 @@ function dirs_venue_description() {
 	$ci    = dirs_closure_info( $r );
 	if ( $ci ) {
 		$s = $name . ( $where ? ', ' . $where : '' ) . ': ' . dirs_closure_lc( $ci['chip'] ) . '. Check the ' . dirs_n( 'one' ) . '’s website before you travel.';
+		if ( dirs_reopen_pending( $r ) ) { $s = $name . ( $where ? ', ' . $where : '' ) . ': ' . lcfirst( dirs_reopen_sentence( (int) $r['post_id'] ) ); }
 	}
 	$mp = dirs_from_price( $r, array() );
 	if ( $mp ) {
@@ -464,7 +469,7 @@ function dirs_venue_jsonld( $r ) {
 	foreach ( dirs_kind_prices( $r ) as $kp ) { // 0.3.0: driving range / crazy golf "from" prices
 		$pr[] = (float) $kp[4];
 	}
-	if ( $pr ) {
+	if ( $pr && ! dirs_reopen_pending( $r ) ) { // 0.3.68: no priceRange while temporarily closed
 		$lo               = dirs_money( min( $pr ) );
 		$hi               = dirs_money( max( $pr ) );
 		$ld['priceRange'] = $lo === $hi ? $lo : $lo . '–' . $hi;

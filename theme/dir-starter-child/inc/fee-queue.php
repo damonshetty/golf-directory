@@ -60,5 +60,16 @@ function dirs_fee_queue_page() {
 	foreach ( $fix as $r ) {
 		echo '<tr><td><a href="' . esc_url( get_permalink( (int) $r['post_id'] ) ) . '" target="_blank" rel="noopener">' . $e( (string) $r['name'] ) . '</a></td><td>£' . $e( (string) $r['fee'] ) . '</td><td>' . $e( (string) ( $r['http'] ?: 'no answer' ) ) . '</td><td>' . $e( (string) $r['url'] ) . '</td></tr>';
 	}
+	echo '</tbody></table>';
+	// 0.3.68: re-open re-checks and admin-only "unclear" flags
+	$rq = (array) get_option( 'dirs_reopen_queue', array() );
+	echo '<h2>Re-check on re-open (' . count( $rq ) . ')</h2><table class="widefat striped"><thead><tr><th scope="col">Course</th><th scope="col">Re-check due</th><th scope="col">Re-opened</th><th scope="col">Source</th></tr></thead><tbody>';
+	foreach ( $rq as $id => $x ) {
+		echo '<tr><td><a href="' . esc_url( get_permalink( (int) $id ) ) . '">' . $e( get_the_title( (int) $id ) ) . '</a></td><td>' . $e( (string) ( $x['due'] ?? '' ) ) . '</td><td>' . $e( (string) ( $x['reopened'] ?? '–' ) ) . '</td><td>' . $e( (string) ( $x['src'] ?? '' ) ) . '</td></tr>';
+	}
+	echo '</tbody></table><h2>Unclear flags, kept out of rankings</h2><table class="widefat striped"><thead><tr><th scope="col">Course</th><th scope="col">Flag</th><th scope="col">Note</th></tr></thead><tbody>';
+	foreach ( dirs_unclear_ids() as $id ) {
+		echo '<tr><td><a href="' . esc_url( get_permalink( $id ) ) . '">' . $e( get_the_title( $id ) ) . '</a></td><td>unclear: ' . $e( (string) get_post_meta( $id, '_dirs_unclear', true ) ) . '</td><td>' . $e( (string) get_post_meta( $id, '_dirs_unclear_note', true ) ) . '</td></tr>';
+	}
 	echo '</tbody></table></div>';
 }
