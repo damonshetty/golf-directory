@@ -18,12 +18,20 @@ add_filter( 'pre_get_document_title', function ( $t ) {
  * open or closed alike, has been checked on its own site (last_checked set) and is not a test fixture ("(TEST)" in the title).
  * Anything else stays noindex, follow and out of the sitemap. WP core pages the sitemap at 2,000 URLs per file (< 50k limit).
  */
+/* 0.3.69: when the launch index gate is ON, this set is the wave-1 allowlist only (inc/index-gate.php). */
 function dirs_indexable_venue_ids() {
 	static $m = null;
-	if ( null === $m ) {
-		global $wpdb;
-		$ids = $wpdb->get_col( 'SELECT d.post_id FROM ' . dirs_join( true ) . " WHERE d.last_checked IS NOT NULL AND d.last_checked <> '' AND p.post_title NOT LIKE '%(TEST)%' ORDER BY d.post_id" ); // phpcs:ignore
-		$m   = array_flip( array_map( 'intval', (array) $ids ) );
+	static $on = null;
+	$gate = function_exists( 'dirs_index_gate_on' ) && dirs_index_gate_on();
+	if ( null === $m || $on !== $gate ) {
+		$on = $gate;
+		if ( $gate && function_exists( 'dirs_gate_wave1_ids' ) ) {
+			$m = dirs_gate_wave1_ids();
+		} else {
+			global $wpdb;
+			$ids = $wpdb->get_col( 'SELECT d.post_id FROM ' . dirs_join( true ) . " WHERE d.last_checked IS NOT NULL AND d.last_checked <> '' AND p.post_title NOT LIKE '%(TEST)%' ORDER BY d.post_id" ); // phpcs:ignore
+			$m   = array_flip( array_map( 'intval', (array) $ids ) );
+		}
 	}
 	return $m;
 }

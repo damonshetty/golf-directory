@@ -713,6 +713,14 @@ return array(
 		// 0.3.26 (Carp lessons 18 Oct): the ONE sitemap (WordPress core, inc/indexing.php). robots.txt gets a single
 		// "Sitemap:" line built from the current home URL + this path, so it follows the live domain after the switch-on.
 		'sitemap_path' => '/wp-sitemap.xml',
+		// 0.3.69: launch index gate (research/index-waves). OFF = every page noindex, as now. ON = wave-1
+		// allowlist + home/country/county hubs with at least hub_min allowlisted courses + guides that already
+		// pass guides.min. The QA script uses a localhost-only override; the committed switch stays false.
+		'index_gate' => array(
+			'enabled'   => false,
+			'wave_file' => 'inc/data/wave1.csv',
+			'hub_min'   => 5,
+		),
 	),
 
 	/* ---------------------------------------------------------------- AI search readiness (0.3.2) */

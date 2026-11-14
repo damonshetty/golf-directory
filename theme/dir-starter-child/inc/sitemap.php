@@ -99,6 +99,9 @@ add_filter( 'wp_sitemaps_posts_pre_url_list', function ( $list, $post_type, $pag
 	if ( 'page' !== $post_type || 1 !== (int) $page ) {
 		return $list;
 	}
+	if ( function_exists( 'dirs_index_gate_on' ) && dirs_index_gate_on() && function_exists( 'dirs_gate_pages_sitemap' ) ) {
+		return dirs_gate_pages_sitemap();
+	}
 	remove_all_filters( 'wp_sitemaps_posts_pre_url_list' );
 	$provider = wp_sitemaps_get_server()->registry->get_provider( 'posts' );
 	$list     = $provider->get_url_list( 1, 'page' );
