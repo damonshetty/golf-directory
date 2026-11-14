@@ -1,152 +1,101 @@
-# Directory Starter
+# [GOLF NAME TBC]
 
-A tested starting point for a UK listings directory on WordPress + GeoDirectory, generalised from the first finished
-directory (a UK fishing-venue site). It ships **no listing data and no personal data**: just the theme, one config
-file, setup and QA scripts, open data files with their credits, tracker templates and the house rules.
+A UK golf course directory for people who want to visit a club and play: visitor welcome, green fees, course type, and the practical facts, taken from each club's own official site.
 
-The worked example throughout is a **UK golf course directory**. Another topic (campsites, gyms, climbing walls...)
-changes the config, the fields JSON and the categories CSV; the code stays the same.
+The public name and the live domain are still to be decided, so this repository uses the placeholder **[GOLF NAME TBC]**. The site is built and reviewed on a local test stack only. Nothing is pushed to GitHub or opened to search engines until the owner says so.
 
-```
-directory-starter/
-├── theme/dir-starter-child/      child theme of BlockStrap (GPL). directory-config.php is the ONE file to edit
-│   ├── directory-config.php      site name, nouns, field roles, filters, labels, copy, search words, badges, booking...
-│   ├── inc/                      search, filters, listings, location pages, SEO, reports, accounts, weather, groups
-│   ├── inc/data/                 GB postcode centres (OGL) + Wales/Scotland/NI places (ODbL)
-│   └── assets/                   CSS/JS (+ .min built by scripts/build-assets.sh), Leaflet, fonts, logo.svg
-├── mu-plugins/                   OSM https tiles fix; local mail log (remove on a live server)
-├── setup/                        fields-golf.json, categories-golf.csv, home page blocks, legal page DRAFTS
-├── scripts/
-│   ├── dirs.env.example          copy to scripts/dirs.env (git-ignored) and edit
-│   ├── setup/                    install-local-site.sh, remove-local-site.sh, make-fields/categories/pages.php
-│   ├── db/                       backup.sh, restore.sh
-│   ├── qa/                       search-test.py (+ example CSV), location-crawl.py, linkcheck.py, speed-check.sh,
-│   │                             sample-listings.php (clearly FAKE listings for a throwaway test site)
-│   ├── data/                     build-postcode-centroids.py
-│   └── build-assets.sh           minify CSS/JS (npx csso-cli, esbuild)
-├── trackers/                     manual-add tracker, leads, changes log, launch-day checklist, post-launch ideas
-├── docs/skills/directory-listing-fact-check/SKILL.md   the research rules for every listing
-├── DATA-LICENCES.md              every dataset, its licence, the credit and how to rebuild it
-└── README.md
-```
+This write-up is for a portfolio: the work sits behind a senior C# / .NET background and is aimed at HMCTS Forward Deployed Software Engineer roles. It is a production-shaped directory with an official-source data pipeline, cautious indexing, automated QA, and a self-contained stack that can be started, backed up and restored without touching any other site on the same machine.
 
-## What you get (all tested on the first directory, then again here)
-- **Search that forgives typos**: fuzzy names (client + server use the same matcher), aliases (Welsh/Gaelic place
-  names, "Ynys Môn" → Isle of Anglesey), postcode district/sector search from a local table (no outside call),
-  "near me", sub-unit names ("Academy course" finds the club), and intent words: "cheap links golf near Leeds" turns
-  into place + type + price filters. All the words live in `directory-config.php` → `search`.
-- **Filters** from config: category, equals, in, find-in-set (multiselect), like, non-empty, yes/no facilities, price
-  bands, max price, bookable. Pages with more than one filter are noindex; one "indexable" filter + a place can index.
-- **Location pages** (country / county / town, via Location Manager) with titles, intro, map, breadcrumbs from config.
-  **Thin pages** (fewer than `places.thin_page_min` listings) are `noindex, follow`.
-- **Listing page**: key facts, prices table, on-site yes/no list, visitor rules, status badge (from the access field, a
-  closure regex wins), Open-Meteo 3-day weather (cached 3 h), directions only when the pin is confirmed, report a change.
-- **Status badges**: Visitors welcome / Pay and play / Some days / Members and guests / Closed.
-- **Booking**: "Book online" shows only for listings in `booking.allowlist` (exact URL checked on the club's own site),
-  otherwise the club's own prices/website link.
-- **Links are checked with the simple `dirs_url_ok()` rule** (scheme + host format). Do **not** switch it to
-  `wp_http_validate_url()`: that does a DNS lookup and rejects good URLs when DNS is slow or blocked.
-- **Save (favourites) and Compare (up to 3)** in the visitor's browser (no cookie, no account). Compare rows from config.
-- **Group hubs** (`/club/{slug}/`): listings sharing an owner name + official website host get a hub page. Review lists
-  (`groups.skip_posts`, `aliases`...) ship empty and are filled by hand only.
-- **Report a change** form (honeypot + time trap, optional Turnstile), stored as a private post and emailed.
-- **Accounts**: register / sign in / account pages (email confirmation, password rules).
-- **Speed, accessibility, mobile**: small deferred JS, lean AUI CSS, minified assets, lazy-loaded map, cached queries,
-  skip link, real labels, 44 px targets, visible focus, tested at 390 px. Typical local server time ~0.07 s per page.
-- **SEO**: owner-review noindex (below), sitemaps for listings + location levels, JSON-LD (`venue.jsonld_type`),
-  canonical URLs, clean titles from config.
-- **Legal placeholders**: About, Contact, Privacy (with the data credits), Terms, created as **drafts** with
-  `[bracketed]` fields. They appear in the footer only once published. Footer data credits come from config `credits`.
+## The problem and the users
 
-## Start a new directory (local, on the box)
-1. Copy the repo: `cp -a directory-starter my-dir && cd my-dir` (or clone it). Never push it anywhere without the
-   owner's yes.
-2. `cp scripts/dirs.env.example scripts/dirs.env` and edit: `SITE_SLUG`, `SITE_TITLE`, `PORT` (one port per site, e.g.
-   8081), `WP_PATH` (e.g. `/var/www/golfdir`, never `/var/www/html` – the installer refuses it), `DB_NAME`, `DB_USER`,
-   `WP_VERSION`/`WP_LOCALE` (core from wordpress.org) plus `PLUGIN_BUNDLE` (a site-owned tar of plugins/, mu-plugins/,
-   themes/blockstrap), or `LM_ZIP` / `WP_SOURCE_DIR` (never another site's folder: the installer refuses /var/www/html),
-   `DEFAULT_*` location. Leave the passwords empty: they are generated and saved to `$BACKUP_DIR/secrets-<slug>.txt`
-   (mode 600, never printed, never committed).
-3. Edit `theme/dir-starter-child/directory-config.php` (site, nouns, copy, fields, types, prices, filters, status,
-   venue, compare, search words, home tiles), `setup/fields-<topic>.json` and `setup/categories-<topic>.csv`.
-4. `bash scripts/setup/install-local-site.sh` – creates the DB and user, WordPress, plugins, theme, GeoDirectory
-   settings (OSM maps, UK split into nations, multi-location), fields, categories, pages, an Apache vhost on `PORT`,
-   and leaves the site **hidden from search engines**. `--force` rebuilds it from scratch; `--theme-only` just syncs
-   the theme and mu-plugins after edits. `bash scripts/setup/remove-local-site.sh --yes` deletes the site again.
-5. Optional: `sudo -u www-data wp --path=$WP_PATH eval-file scripts/qa/sample-listings.php` adds 5 clearly FAKE "(TEST)" listings to see the layout
-   (`... delete` removes them). Never on a real site.
-6. Add real listings one at a time with the fact-check skill (below). Back up first: `bash scripts/db/backup.sh`.
-6b. Bulk preview import (local only): `python3 scripts/data/import-snapshot.py` builds a read-only snapshot of the checked
-   batch rows in `/workspace/golf/import/snapshot-<time>/` (with `skipped.csv` and the reasons), then
-   `sudo -u www-data wp --path=$WP_PATH eval-file scripts/data/import-listings.php <snapshot>/venues.jsonl` loads it
-   (`... import-listings.php delete` removes exactly those posts). Booking links go to option `dirs_preview_booking_vetted`, read by the theme (config `booking.vetted_option`; approved hosts in `booking.hosts`). The old local mu-plugin `dirs-local-preview.php` is retired (0.3.9).
-7. After any theme change: `bash scripts/build-assets.sh`, `--theme-only` sync, then the QA scripts.
+The UK has a large, uneven set of places to play: 18-hole and 9-hole clubs, parkland and links, driving ranges, par-3 and crazy golf. A visitor needs a current weekday fee, whether visitors are welcome, and how to reach the club's own booking or prices page. Directory sites often mix stale prices, guessed hole counts and unofficial write-ups.
 
-### QA scripts (all read-only against the site; run them after every batch of changes)
-| Command | What it checks |
+[GOLF NAME TBC] is built so that:
+
+- **Visitors** can search and filter by place, course type, facilities and price, then open a listing that shows what was checked on the club's site and when.
+- **Clubs** are represented from their own official pages, not from a scraped or rewritten summary. Booking links are only shown when the exact URL has been checked on the club's site.
+- **The operator** can keep the public index small and accurate, and can turn indexing off in one place.
+
+Reviews, ratings and visitor comments are switched off (undecided) and are not on the site.
+
+## The self-contained stack
+
+The test site is a portable stack in `stack/`. It does not use system PHP or MariaDB, and it does not share ports or data with any other directory on the machine.
+
+| Piece | What it is |
 |---|---|
-| `python3 scripts/qa/search-test.py my-tests.csv --base $SITE_URL` | CSV `query,near,expect,expect_text,notes`; expect is `N`, `>=N`, `<=N`; exits 1 on any fail. Start from `search-tests.example.csv`; add every search a real visitor got wrong. |
-| `python3 scripts/qa/location-crawl.py --base $SITE_URL --db $DB_NAME` | every Location Manager sitemap URL vs the DB: status, counts, thin-page noindex, broken internal links |
-| `python3 scripts/qa/linkcheck.py --base $SITE_URL [--external]` | crawl the sitemaps; internal links; outbound URL format with the same rule as `dirs_url_ok()`; `--external` makes polite real requests |
-| `bash scripts/qa/speed-check.sh [--lighthouse]` | median of 5 server times per key page; optional Lighthouse mobile runs |
-| `bash scripts/db/backup.sh [--files]` / `restore.sh <file> --yes` | gzip dump (mode 600, rotation); restore takes a safety dump first |
+| MariaDB 11.4.4 | Portable server on **127.0.0.1:3307**, socket `stack/run/mysql.sock` |
+| PHP 8.3.14 | Static CLI build, built-in server on **127.0.0.1:8083** with `router.php` for pretty permalinks |
+| WordPress 7.1.4 | English (UK) core in `stack/www/` |
+| GeoDirectory | Listings, Location Manager (country / county / town), categories and tags |
+| Child theme | `theme/dir-starter-child`, a BlockStrap child. Site-specific names, fields, filters and copy live in one file: `directory-config.php` |
 
-## Worked example: a UK golf directory
-Fields (`setup/fields-golf.json`, 39 fields; create more with the same JSON):
-- **Green fee bands**: `green_fee_weekday`, `green_fee_weekend`, `green_fee_9`, `green_fee_twilight`, `green_fee_junior`
-  (numbers, £) + `price_notes`. Filter `fee`: under £30 / £30–60 / £60–100 / over £100 on the cheapest headline fee.
-- **Visitors welcome**: `access_type` = visitors_welcome / pay_and_play / visitors_some_days / members_guests →
-  status badge + filter `access=welcome|payplay`; `visitor_times`, `visitor_rules`, `dress_code`.
-- **Handicap certificate**: `handicap_certificate` = not_required / required / weekends → chip + filter `nocert=yes`.
-- **Holes 9/18**: `holes` (multiselect "9,18") + `par`, `yardage`, `course_count`, `course_names` (sub-units:
-  "Championship; Academy") → filter `holes=9|18`.
-- **Course type**: GeoDirectory categories parkland, links, heathland, moorland, downland, par-3 → `type=links,...`.
-- **Driving range, buggy hire** and 8 more yes/no facilities → filter `fac[]=driving_range&fac[]=buggy_hire`.
-- **Twilight**: `green_fee_twilight` non-empty → filter `twilight=yes`.
-- Contact + provenance: `website`, `booking_url`, `prices_url`, `phone`, `email`, `open_hours`, `last_checked`,
-  `source_url`, `source_type` (official_site / official_pdf / official_body / owner), `pin_source`, `research_notes`
-  (admin only).
-Search words in config: "links", "seaside", "pay and play", "9 hole", "cheap", "twilight", "driving range", "buggy",
-"no handicap", "near me"... Each maps to a filter, so "cheap links golf in Fife" is a filtered location search.
+Start it with `stack/start.sh`. Deploy a theme change with `stack/deploy-theme.sh` (copies the repo theme into `www`, then flushes caches and transients). WP-CLI is `stack/wp`. The carp site's ports (3306, 8081, 8092) are never used.
 
-## The rules (non-negotiable, for every directory)
-1. **Official sources only.** Every visible fact comes from the venue's own website/PDF/official page, its owning or
-   governing body, or the owner – checked with the **'Directory listing fact check'** skill
-   (`docs/skills/directory-listing-fact-check/SKILL.md`). Other directories, aggregators, review and booking sites are
-   leads only (`trackers/leads.csv`); never copy their text, photos, prices or reviews. Unknown = blank, never guessed.
-   `last_checked` is the date of the official-source check, not the edit date.
-2. **Noindex until the owner reviews.** New listings stay `noindex` and out of the sitemap until the owner
-   ticks **Owner reviewed** in the listing's sidebar (`_dirs_owner_reviewed`, config `seo.noindex_unreviewed`); untick it
-   while a big change waits for review. The
-   whole site stays "Discourage search engines" until the owner says go.
-3. **Never push, spend or contact anyone without the owner's yes.** No git push, no purchases or sign-ups, no emails,
-   social posts, messages or calls to venues/people. Draft them and ask. Keep secrets out of git and out of chat.
-4. No personal data in listings or trackers (business contacts only). The legal pages stay drafts until the owner
-   fills them in.
+The older starter-template notes (how to stand up a new topic directory from this theme) are in `docs/directory-starter.md`. Operational history for this golf build is in `GOLF-SITE.md`. Dataset licences are in `DATA-LICENCES.md`.
 
-## Gotchas (learnt the hard way)
-- **`wp_http_validate_url()` does DNS lookups**: on a box with slow/blocked DNS it rejects valid sites. Keep `dirs_url_ok()`.
-- **The box can be moved or rebuilt**: `/var/www`, Apache config and MariaDB can be wiped. Keep this repo, the env file
-  and regular `backup.sh --files` dumps under `/workspace` (and off the box). Re-install with the installer + restore.
-- **WP-CLI can hang** on a loaded box: the scripts wrap it in `timeout`. If it still hangs, read/write with
-  `sudo mariadb` directly (read-only on anything that is not yours), and be patient.
-- **Location Manager is paid**: not in the repo, never redistribute the zip. Without it `/location/` pages don't exist.
-- **Northern Ireland postcodes are not OGL** (LPS). The GB table excludes BT; add NI only with a licence (DATA-LICENCES.md).
-- **Open-Meteo free tier is non-commercial.** Ads, paid listings or affiliate links = paid plan or another source
-  (or `weather.enabled` false). Keep the CC BY credit.
-- **OSM tiles**: the public tile server is not for heavy traffic; choose a tile provider before launch. Keep attribution.
-- **`county` is a custom text field** (GeoDirectory's `region` is the county/council area). Fill both the same way.
-- **GeoDirectory option values** are `value : Label` lines; multiselect stores `9,18`. Prices are FLOAT text fields.
-- WordPress (`privacy-policy`) and GeoDirectory (`terms-and-conditions`) create their own pages on install: the
-  installer replaces them with the drafts (only on a fresh install).
-- GeoDirectory's default location is Philadelphia, US: the installer sets `DEFAULT_*` from `dirs.env`.
-- WP-CLI can't detect mod_rewrite, so the installer writes `.htaccess` itself.
-- `blog_public = 0` adds `nofollow` to every page; that is expected while hidden.
-- A harmless GeoDirectory core notice ("Undefined array key snear") can appear in debug.log for `?near=` URLs.
-- Search index and vocab are cached (transients). After bulk edits: `wp transient delete --all`.
-- Remove `mu-plugins/dirs-local-mail-log.php` on a real server and set `DIRS_REPORT_EMAIL` in wp-config.php.
+## Official-source fact-check pipeline
 
-## Licences
-Theme code: GPLv2 or later. Data: GB postcodes OGL v3 (ONS/OS/Royal Mail); places and maps © OpenStreetMap contributors
-(ODbL); weather Open-Meteo (CC BY 4.0, non-commercial free tier); NI postcodes LPS (not shipped). Leaflet BSD-2,
-markercluster MIT, fonts SIL OFL. Full details, credits and rebuild steps: **DATA-LICENCES.md**.
+Visible facts on a listing have to come from the venue's own official source. The working rules are in `docs/skills/directory-listing-fact-check/SKILL.md`. In short:
+
+- The club's official website (or another official page it publishes) is the source of record.
+- Each listing carries a checked date (`last_checked`, and a dated `prices_checked` note when a fee has been seen on the club's site).
+- Open-data sets (OS Open Greenspace, OpenStreetMap, GeoNames, OSNI / LPS, postcode centroids) are used as leads or for geography, with credits in `DATA-LICENCES.md`. They are not treated as a substitute for the club's own page.
+- Closed and temporarily closed clubs are marked from the club's own wording, with a stated re-open date where the club gives one.
+- Contradictions (a closed club that still looks bookable, a members-only course with a visitor price, a hole-count that does not match the official site) are flagged and kept out of rankings until they are checked.
+
+New or thin listings can stay on the site for search, but they do not have to enter the public index (see the noindex gate below).
+
+## Fee ranking rules
+
+Price rankings (the cheapest-golf county guides, and any other "cheapest first" list) use **only fees that have been re-checked by hand on the club's own site**.
+
+A 2 November 2026 spot-check of 20 auto-read winter fees found **6 wrong (a 30% error rate)** and 1 unverifiable PDF. The failures were last winter's list read as current, a par-3 price taken for the main course, the wrong column of a two-column season table, and a price the club had raised after the notes were taken (`research/r5/decisions-pending.md`).
+
+Because of that:
+
+- Auto-read fees may still be shown on a listing, clearly labelled as a reading of the club's price notes, with the date they were read.
+- They do **not** enter a ranking. A ranked fee needs a dated official-site re-check (stored as post meta such as `_dirs_cur_fee` / `_dirs_fee9` with the re-check date and the club-site URL).
+- A 9-hole card never shows an 18-hole headline price or a fee whose season has ended. If there is no checked 9-hole fee, the card says to check with the club and links to the club's own page.
+
+## The noindex gate and the indexing waves
+
+The whole test site stays `noindex` until the owner switches indexing on (`blog_public` remains 0, and the theme also forces noindex while the launch gate is off).
+
+The launch gate (`inc/index-gate.php`, theme 0.3.69) is a second, stricter control. Its master switch, `seo.index_gate.enabled`, is **committed off**. A localhost-only override exists so QA can turn the gate on without changing that setting.
+
+The indexable-listing rule (drafted 6 November 2026 in `research/index-waves/README.md`) says a published course counts as indexable only when it has an official website, a dated club-site check, and at least three fact kinds from that check (a fee or visitor policy; holes or a specific course type; and a facilities fact), and is not a `(TEST)` fixture. On that snapshot: **1,214 of 2,287** published listings passed (887 England, 215 Scotland, 69 Wales, 43 Northern Ireland). The usual miss was a missing fee or visitor policy.
+
+Wave 1 is the first public slice: the home page, country hubs, county pages that have at least **5** indexable courses, guides that already meet the 5-course minimum, and about **400** of the strongest passing courses (nation floors so the slice is not England-only). The allowlist is stored in the theme as `inc/data/wave1.csv`. Thin courses stay searchable on the site but are `noindex` and out of the sitemap. Town pages, category archives, tools and the rest stay `noindex` while the gate is on. The sitemap lists only the indexable URLs.
+
+A later wave can add the next strength band, or promote a listing once a fee or visitor fact has been filled from the club's site. Going live, and flipping the master switch, still needs the owner's yes.
+
+## QA
+
+Automated checks live in `scripts/qa/`. They include search tests, location crawls, link checks, canonical and title/sitemap audits, guide and fee-freshness checks, a robots preview, Lighthouse, and `index-gate-check.php`, which runs the launch gate with the switch both off and on (localhost override only) and checks:
+
+- Off: sampled pages are noindex, and the sitemap is restored exactly afterwards.
+- On: wave-1 courses are indexable, a sample of non-wave courses are noindex, the sitemap matches the expected set exactly, and canonical hrefs are unchanged.
+
+On 1 November 2026, Lighthouse mobile scored **performance 99** and **accessibility 100** on six page types (`research/session-1101-notes.md`, `research/ideas-1101.md`, results in `research/lh/check-1101-0347`). Those figures are from that run, not a claim about every later theme version.
+
+## Backups and versioning
+
+- Database backups: `stack/backup.sh <label>` writes `export/golf_dir-YYYYMMDD-HHMM-<label>.sql.gz`. A backup is taken before and after a theme or data change on the test site.
+- The child theme version is kept in agreement in `style.css` (`Version`) and `functions.php` (`DIRS_VER`). `scripts/qa/version-check.sh` checks the repo copy, the deployed copy and WordPress.
+- Changes are committed locally on `main`. Nothing is pushed, and the test site is not copied to a public host, until the owner says so.
+
+## Child safety and privacy
+
+Choices already in the theme and research, not slogans:
+
+- Age rules are the club's, not "the law". Listings link to the club's own junior policy where we have one (`research/age-rules-1027.md`).
+- Reviews and visitor comments are off, so the site is not running a user-to-user comments board.
+- Quiz, daily game and `/learn/` progress stay on the device; they are not stored as an account profile (`inc/quizzes.php`, `inc/learn.php`, `inc/played.php`).
+- Non-essential cookies and "recently viewed" browser storage are removed, so a cookie banner is not required for those features (`inc/privacy.php`). GeoDirectory's guest-author cookie is not set, because guests cannot submit listings.
+- Public REST access to WordPress usernames and to GeoDirectory's full data API is blocked; author archives 404 when signed out (`inc/hardening.php`).
+- Independent Analytics, if used, can be opted out of from the Privacy page. Legal page wording, the ICO fee and the public site name remain for the owner to confirm.
+
+## Licence and credits
+
+The child theme is GPLv2 or later. Open-data credits and rebuild steps are in `DATA-LICENCES.md`. This repository does not ship live secrets, personal contact details, or a paid-plugin bundle.
