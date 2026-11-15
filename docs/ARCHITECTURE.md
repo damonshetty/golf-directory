@@ -57,7 +57,7 @@ The theme version must agree in two places:
 - `style.css` header `Version`
 - `functions.php` constant `DIRS_VER`
 
-`scripts/qa/version-check.sh` compares the repo copy, the deployed copy under `stack/www`, and the version WordPress reports. This document describes 0.3.69, which adds the launch noindex gate.
+`scripts/qa/version-check.sh` compares the repo copy, the deployed copy under `stack/www`, and the version WordPress reports. This document describes 0.3.70, which adds utility-URL noindex hardening and the report-a-change admin queue (no email).
 
 Important modules:
 
@@ -69,7 +69,7 @@ Important modules:
 | `inc/location.php`, `inc/indexing.php` | Country / county / town hubs, canonical `/places/` county URLs, `/location/{country}/` country hubs |
 | `inc/venue.php` | Listing detail, prices, status, schema |
 | `inc/seo.php`, `inc/canonical.php`, `inc/sitemap.php` | Titles, robots, canonicals, the WordPress core sitemap (`/wp-sitemap.xml`) |
-| `inc/index-gate.php` | Launch noindex gate (0.3.69) |
+| `inc/index-gate.php` | Launch noindex gate (0.3.69); utility/faceted URLs always noindex (0.3.70) |
 | `inc/guides.php` | Rule-based guides; a guide 404s and stays out of the sitemap unless it has at least `guides.min` (5) qualifying listings |
 | `inc/season.php`, `inc/fee-queue.php` | Season end dates; admin re-check queue |
 | `inc/privacy.php`, `inc/hardening.php` | No non-essential cookies; lock down user and GeoDirectory REST |
@@ -125,7 +125,7 @@ A localhost-only override (`dirs_index_gate_override` or `DIRS_INDEX_GATE`, hono
 - `canonical-audit.py`, `title-sitemap-audit.py`, `seo-crawl.py`
 - `guides-check.php`, `fee-freshness.php`, `closure-test.php`, `landmass-check.php`
 - `lighthouse.sh`, `speed-check.sh`, `version-check.sh`
-- `index-gate-check.php` (0.3.69) — off: sampled pages noindex, sitemap restored exactly; on: wave-1 indexable, non-wave noindex, sitemap exact, canonicals unchanged
+- `index-gate-check.php` (0.3.70) — off: sampled pages noindex, sitemap restored exactly; on: wave-1 indexable, non-wave noindex, sitemap exact, canonicals of main pages unchanged; utility/faceted URLs noindex with a clean canonical and absent from the sitemap, gate on or off
 
 On 1 November 2026, Lighthouse mobile scored performance 99 and accessibility 100 on six page types (`research/session-1101-notes.md`, `research/ideas-1101.md`, `research/lh/check-1101-0347`). Quote those as the figures from that run.
 

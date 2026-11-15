@@ -15,7 +15,12 @@
  *    of those exist. The /9-hole-golf/ index stays behind its own 25-county gate.
  *  - Everything else is noindex. The sitemap lists only those indexable URLs.
  *
- * Canonical URLs are not changed by this file.
+ * Canonical URLs of main (clean) pages are not changed by this file.
+ *
+ * 0.3.70: faceted / utility URLs are always noindex, follow, with a canonical to the clean main
+ * page, and are never in the sitemap, whether the gate is ON or OFF: query-string URLs (filters,
+ * sort, s=, near/me, distance and any other query), archive page 2+, feeds, author/date/tag
+ * archives, attachment pages, and GeoDirectory category+location lists that duplicate a location list.
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -147,6 +152,9 @@ function dirs_gate_hub_ok( $country_slug, $region_slug = '' ) {
 /** True when the current front-end request may be indexed once the gate is ON. */
 function dirs_gate_current_indexable() {
 	if ( is_admin() || is_feed() || is_404() || is_search() || is_robots() || is_trackback() ) {
+		return false;
+	}
+	if ( function_exists( 'dirs_is_utility_url' ) && dirs_is_utility_url() ) {
 		return false;
 	}
 	if ( function_exists( 'geodir_is_page' ) && geodir_is_page( 'search' ) ) {
@@ -328,3 +336,183 @@ add_filter( 'geodir_location_sitemaps_locations_pre_url_list', function ( $list,
 	$max = (int) wp_sitemaps_get_max_urls( 'location' );
 	return array_slice( $out, max( 0, (int) $page - 1 ) * $max, $max );
 }, 20, 3 );
+
+
+/* ---------- 0.3.70: utility / faceted URLs (always, gate ON or OFF) ---------- */
+
+/**
+ * True when the current front-end request is a faceted or utility URL: it must be noindex, follow,
+ * canonicalise to the clean main page, and stay out of the sitemap.
+ */
+function dirs_is_utility_url() {
+	if ( is_admin() ) {
+		return false;
+	}
+	if ( is_feed() || is_author() || is_date() || is_attachment() || is_tag() ) {
+		return true;
+	}
+	if ( is_paged() || ( isset( $_GET['pg'] ) && (int) $_GET['pg'] > 1 ) ) { // phpcs:ignore
+		return true;
+	}
+	$path = (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ); // phpcs:ignore
+	if ( preg_match( '#/page/[0-9]+/?$#', $path ) ) {
+		return true;
+	}
+	if ( dirs_request_has_query_string() ) {
+		return true;
+	}
+	// GD category (or tag) + location lists that are a duplicate of the plain location list.
+	if ( function_exists( 'dirs_is_listing' ) && dirs_is_listing() && function_exists( 'dirs_canon_listing' ) && function_exists( 'dirs_listing_ctx' ) ) {
+		$c  = dirs_listing_ctx();
+		$cx = dirs_canon_listing( $c );
+		if ( '' !== $cx ) {
+			$cur = home_url( user_trailingslashit( $path ? $path : '/' ) );
+			if ( untrailingslashit( $cx ) !== untrailingslashit( $cur ) ) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+/** True when the requested URL itself carries a non-empty query string (not WP rewrite vars). */
+function dirs_request_has_query_string() {
+	$q = (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY ); // phpcs:ignore
+	if ( '' === $q ) {
+		return false;
+	}
+	parse_str( $q, $args );
+	foreach ( (array) $args as $v ) {
+		if ( '' !== $v && null !== $v && array() !== $v ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/** The clean main-page URL a utility request should point its canonical at. */
+function dirs_utility_canonical() {
+	if ( is_attachment() ) {
+		$parent = wp_get_post_parent_id( get_queried_object_id() );
+		$u      = $parent ? get_permalink( $parent ) : '';
+		return $u ? $u : home_url( '/' );
+	}
+	if ( is_feed() ) {
+		$path = (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ); // phpcs:ignore
+		$path = preg_replace( '#/(feed|rdf|rss|rss2|atom)/?$#', '/', $path );
+		$path = $path ? $path : '/';
+		return home_url( user_trailingslashit( $path ) );
+	}
+	if ( is_author() || is_date() || is_tag() ) {
+		return home_url( '/' );
+	}
+	if ( function_exists( 'dirs_is_location_hub' ) && dirs_is_location_hub() && function_exists( 'dirs_location_ctx' ) ) {
+		$loc = dirs_location_ctx();
+		if ( $loc && function_exists( 'dirs_location_canonical' ) ) {
+			return dirs_location_canonical( $loc );
+		}
+	}
+	if ( function_exists( 'dirs_is_listing' ) && dirs_is_listing() && function_exists( 'dirs_listing_ctx' ) ) {
+		$c           = dirs_listing_ctx();
+		$c['paged']  = 1;
+		$c['f']      = array();
+		if ( function_exists( 'dirs_canon_listing' ) && '' !== ( $cx = dirs_canon_listing( $c ) ) ) {
+			return $cx;
+		}
+		if ( is_singular() ) {
+			$u = get_permalink( get_queried_object_id() );
+			if ( $u ) {
+				return $u;
+			}
+		}
+	}
+	if ( is_singular() ) {
+		$u = get_permalink( get_queried_object_id() );
+		if ( $u ) {
+			return $u;
+		}
+	}
+	if ( is_front_page() && ! is_paged() && ! is_search() ) {
+		return home_url( '/' );
+	}
+	$path = (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ); // phpcs:ignore
+	$path = preg_replace( '#/page/[0-9]+/?$#', '/', $path );
+	$path = $path ? $path : '/';
+	return home_url( user_trailingslashit( $path ) );
+}
+
+/** True when a sitemap <loc> is a utility / faceted URL and must be dropped. */
+function dirs_sitemap_loc_is_utility( $url ) {
+	$p = wp_parse_url( (string) $url );
+	if ( ! empty( $p['query'] ) ) {
+		return true;
+	}
+	$path = trim( (string) ( $p['path'] ?? '' ), '/' );
+	if ( preg_match( '#(?:^|/)page/[0-9]+$#', $path ) ) {
+		return true;
+	}
+	if ( preg_match( '#(?:^|/)(feed|rdf|rss|rss2|atom)$#', $path ) ) {
+		return true;
+	}
+	if ( preg_match( '#^author/#', $path ) || preg_match( '#^[0-9]{4}(/[0-9]{2}){0,2}$#', $path ) ) {
+		return true;
+	}
+	if ( false !== strpos( $path, '/attachment/' ) || preg_match( '#(^|/)report-a-change$#', $path ) ) {
+		return true;
+	}
+	return false;
+}
+
+/* Robots: always noindex, follow (leave pre-launch nofollow from blog_public = 0 in place). */
+add_filter( 'wp_robots', function ( $r ) {
+	if ( is_admin() || ! dirs_is_utility_url() ) {
+		return $r;
+	}
+	$r['noindex'] = true;
+	unset( $r['index'] );
+	if ( empty( $r['nofollow'] ) ) {
+		$r['follow'] = true;
+	}
+	return $r;
+}, PHP_INT_MAX - 2 );
+
+add_filter( 'get_canonical_url', function ( $url ) {
+	if ( dirs_is_utility_url() ) {
+		$u = dirs_utility_canonical();
+		if ( $u ) {
+			return $u;
+		}
+	}
+	return $url;
+}, 100 );
+
+/* Feeds already send X-Robots-Tag; keep it, and add follow when the site is public. */
+add_action( 'template_redirect', function () {
+	if ( is_feed() && ! headers_sent() ) {
+		$tag = ( '0' === (string) get_option( 'blog_public' ) ) ? 'noindex, nofollow' : 'noindex, follow';
+		header( 'X-Robots-Tag: ' . $tag, true );
+	}
+}, 11 );
+
+/* Strip utility URLs from every sitemap urlset (core, Location Manager, extra lists). */
+add_action( 'template_redirect', function () {
+	$path = (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ); // phpcs:ignore
+	if ( ! preg_match( '#/wp-sitemap#', $path ) ) {
+		return;
+	}
+	ob_start( function ( $xml ) {
+		if ( false === strpos( (string) $xml, '<url>' ) ) {
+			return $xml;
+		}
+		return preg_replace_callback(
+			'#<url>.*?</url>#s',
+			function ( $m ) {
+				if ( preg_match( '#<loc>([^<]+)</loc>#', $m[0], $l ) && dirs_sitemap_loc_is_utility( html_entity_decode( $l[1], ENT_QUOTES, 'UTF-8' ) ) ) {
+					return '';
+				}
+				return $m[0];
+			},
+			(string) $xml
+		);
+	} );
+}, 0 );

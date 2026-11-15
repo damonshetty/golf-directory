@@ -744,6 +744,8 @@ body:has(.ds-acct){background:var(--ds-cream)}
 .ds-rvenue{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:#fff3c4;border:2.5px solid var(--ds-line);border-radius:14px;padding:10px 14px;font-size:17px}
 .ds-rv-l{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5b4a12}
 .ds-rv-loc{font-size:15px;font-weight:700;color:#4a5446}
+.ds-rv-url{flex:1 0 100%;font-size:13px;font-weight:600;color:#4a5446;word-break:break-all}
+.ds-rprivacy{font-size:13px;color:#5b6458;margin:8px 0 0}
 .ds-rfs{border:0;margin:0;padding:0;min-width:0}
 .ds-rfs legend{font-weight:800;font-size:16px;padding:0;margin-bottom:10px}
 .ds-req,.ds-opt{font-weight:600;color:var(--ds-muted);font-size:14px}

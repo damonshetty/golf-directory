@@ -9,15 +9,15 @@
  *   short-lived transient, never on the report), WordPress nonce. Cloudflare Turnstile switches on with the same
  *   DIRS_TURNSTILE_SITE / DIRS_TURNSTILE_SECRET constants as the sign-up form; extra checks can hook
  *   the 'dirs_report_spam_ok' filter and the 'dirs_report_form_extra' action.
- * - Each report emails dirs_report_recipient() (DIRS_REPORT_EMAIL in wp-config.php, else admin email; locally captured by mu-plugins/dirs-local-mail-log.php).
+ * - 0.3.70: submissions are stored in the admin queue only. Nothing is emailed or sent outside the site.
+ *   The form page is noindex, follow. An optional reply email is the only personal data accepted, and it
+ *   carries the privacy note from supply.privacy (currently the [PRIVACY NOTICE TBC] placeholder).
  */
 defined( 'ABSPATH' ) || exit;
 
 /**
- * 1.5.52: who receives report-a-change emails. Set it in wp-config.php on the live site, e.g.
- *   define( 'DIRS_REPORT_EMAIL', 'reports@example.co.uk' );
- * Falls back to the older DIRS_REPORT_TO constant, then the site admin email. Only ever used as the
- * wp_mail() recipient: never printed on a page, in markup, JSON, headers sent to the visitor or the report record.
+ * Kept for a later decision: who would receive report-a-change emails. 0.3.70 does not send mail.
+ * Not printed on a page, in markup, JSON, headers sent to the visitor, or the report record.
  */
 function dirs_report_recipient() {
 	foreach ( array( 'DIRS_REPORT_EMAIL', 'DIRS_REPORT_TO' ) as $c ) {
@@ -202,6 +202,10 @@ add_filter( 'wp_untrash_post_status', function ( $status, $post_id, $previous ) 
 add_filter( 'wp_robots', function ( $r ) {
 	if ( dirs_is_report_page() ) {
 		$r['noindex'] = true;
+		unset( $r['index'] );
+		if ( empty( $r['nofollow'] ) ) {
+			$r['follow'] = true;
+		}
 	}
 	return $r;
 } );
@@ -323,16 +327,7 @@ add_action( 'template_redirect', function () {
 		return;
 	}
 	dirs_report_rate_ok( true );
-	dirs_mail( dirs_report_recipient(), '[' . dirs_site_name() . '] Change reported: ' . html_entity_decode( get_the_title( $venue ), ENT_QUOTES ), array(
-		( 'Someone has reported a change on a ' . dirs_n( 'one' ) . ' page. Check it against the ' . dirs_n( 'one' ) . '\'s official website before changing anything.' ),
-		( dirs_n( 'One' ) . ': ' ) . html_entity_decode( get_the_title( $venue ), ENT_QUOTES ) . ' (#' . $vid . ")\n" . get_permalink( $venue ),
-		"What's changed: " . implode( ', ', $labels ),
-		"Details:\n" . $det,
-		'Official source: ' . ( $src ? $src : '(none given)' ),
-		'Owner or runs the club: ' . ( 'yes' === $own ? 'yes (not verified)' : 'no' ),
-		'Reply email: ' . ( $em ? $em : '(none given)' ),
-		"Open the report in wp-admin:\n" . admin_url( 'post.php?post=' . $rid . '&action=edit' ),
-	) );
+	// 0.3.70: do not email. The report is in the wp-admin queue only.
 	wp_safe_redirect( add_query_arg( array( 'venue' => $vid, 'sent' => 1 ), dirs_report_url() ) );
 	exit;
 }, 5 );
@@ -359,10 +354,10 @@ function dirs_render_report() {
 	$vurl  = get_permalink( $venue );
 	$row   = function_exists( 'dirs_venue_row' ) ? dirs_venue_row( $vid ) : null;
 	$vloc  = $row ? implode( ', ', array_filter( array( $row['city'] ?? '', $row['county'] ?? '' ) ) ) : '';
-	$vbox  = ( '<div class="ds-rvenue"><span class="ds-rv-l">' . dirs_n( 'One' ) . '</span><b>' ) . esc_html( $vname ) . '</b>' . ( $vloc ? '<span class="ds-rv-loc">' . esc_html( $vloc ) . '</span>' : '' ) . '</div>';
+	$vbox  = ( '<div class="ds-rvenue"><span class="ds-rv-l">' . dirs_n( 'One' ) . '</span><b>' ) . esc_html( $vname ) . '</b>' . ( $vloc ? '<span class="ds-rv-loc">' . esc_html( $vloc ) . '</span>' : '' ) . '<span class="ds-rv-url">' . esc_html( $vurl ) . '</span></div>';
 
 	if ( ! empty( $_GET['sent'] ) && 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
-		$h = '<div class="ds-acard ds-rthanks" role="status"><h2>Thank you</h2><p>Your report about <b>' . esc_html( $vname ) . ( '</b> has been sent. We check every report against the ' . dirs_n( 'one' ) . '\'s official website before changing anything, so it may take a little while to show on the site.</p>' )
+		$h = '<div class="ds-acard ds-rthanks" role="status"><h2>Thank you</h2><p>Your report about <b>' . esc_html( $vname ) . ( '</b> has been received. We check every report against the ' . dirs_n( 'one' ) . '\'s official website before changing anything, so it may take a little while to show on the site.</p>' )
 			. '<p class="ds-abtns"><a class="ds-btn green" href="' . esc_url( $vurl ) . '">Back to ' . esc_html( $vname ) . '</a><a class="ds-btn" href="' . esc_url( dirs_places_url() ) . ( '">Find another ' . dirs_n( 'one' ) . '</a></p></div>' );
 		return dirs_acct_shell( 'Report a change', $h, 'is-report' );
 	}
@@ -399,13 +394,14 @@ function dirs_render_report() {
 		. '<div class="ds-rrad"><span class="ds-chk"><input id="ds-r-own-yes" type="radio" name="owner" value="yes"' . checked( 'yes', $own, false ) . '><label for="ds-r-own-yes">Yes</label></span><span class="ds-chk"><input id="ds-r-own-no" type="radio" name="owner" value="no"' . checked( 'no', $own, false ) . '><label for="ds-r-own-no">No</label></span></div></fieldset>'
 		. '<p class="ds-fld' . ( isset( $err['email'] ) ? ' has-err' : '' ) . '"><label for="ds-r-email">Your email <span class="ds-opt">(optional)</span></label><span class="ds-help" id="ds-r-email-h">Only if you would like a reply. We don\'t use it for anything else.</span>' . dirs_report_ferr( 'email' )
 		. '<input id="ds-r-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="190" value="' . esc_attr( $v['em'] ?? '' ) . '"' . dirs_report_inv( 'email', 'ds-r-email-h' ) . '></p>'
+		. '<p class="ds-rprivacy">' . esc_html( (string) dirs_cfg( 'supply.privacy', '[PRIVACY NOTICE TBC]' ) ) . '</p>'
 		// Honeypot: hidden from people and screen readers; bots tend to fill it in.
 		. '<div class="ds-hp" aria-hidden="true"><label for="ds-r-website">Leave this empty</label><input id="ds-r-website" type="text" name="website" value="" tabindex="-1" autocomplete="off"></div>'
 		. ( dirs_turnstile_on() ? '<div class="cf-turnstile" data-sitekey="' . esc_attr( DIRS_TURNSTILE_SITE ) . '" data-appearance="interaction-only"></div>' : '' );
 	ob_start();
 	do_action( 'dirs_report_form_extra', $vid ); // e.g. a future Turnstile widget or other check
 	$h .= ob_get_clean()
-		. '<button type="submit" class="ds-btn green ds-abig">Send report</button>'
+		. '<button type="submit" class="ds-btn green ds-abig">Submit report</button>'
 		. '</form>'
 		. '<p class="ds-aalt"><a href="' . esc_url( $vurl ) . '">Back to ' . esc_html( $vname ) . '</a></p>';
 	if ( $err ) {

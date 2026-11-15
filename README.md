@@ -62,7 +62,7 @@ Because of that:
 
 The whole test site stays `noindex` until the owner switches indexing on (`blog_public` remains 0, and the theme also forces noindex while the launch gate is off).
 
-The launch gate (`inc/index-gate.php`, theme 0.3.69) is a second, stricter control. Its master switch, `seo.index_gate.enabled`, is **committed off**. A localhost-only override exists so QA can turn the gate on without changing that setting.
+The launch gate (`inc/index-gate.php`, theme 0.3.70) is a second, stricter control. Its master switch, `seo.index_gate.enabled`, is **committed off**. A localhost-only override exists so QA can turn the gate on without changing that setting. From 0.3.70, filter, sort, search, paged and other utility URLs are noindex, follow, with a canonical to the clean main page, and are left out of the sitemap, whether the gate is on or off.
 
 The indexable-listing rule (drafted 6 November 2026 in `research/index-waves/README.md`) says a published course counts as indexable only when it has an official website, a dated club-site check, and at least three fact kinds from that check (a fee or visitor policy; holes or a specific course type; and a facilities fact), and is not a `(TEST)` fixture. On that snapshot: **1,214 of 2,287** published listings passed (887 England, 215 Scotland, 69 Wales, 43 Northern Ireland). The usual miss was a missing fee or visitor policy.
 

@@ -12,7 +12,9 @@
  *  - OFF: every sampled page is noindex; sitemap is unchanged after the ON pass
  *  - ON:  wave-1 courses are indexable; a sample of non-wave courses are noindex
  *  - ON:  the sitemap matches the gate's expected URL set exactly
- *  - Canonical hrefs on the sample are unchanged between OFF and ON
+ *  - Canonical hrefs on the sample (main/clean pages) are unchanged between OFF and ON
+ *  - 0.3.70: filter/sort/search/paged/feed/author/duplicate URLs are noindex, follow, with a
+ *    canonical to the clean main page, and are absent from the sitemap, gate ON and OFF
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -193,6 +195,80 @@ if ( $guides ) {
 }
 $paths = array_values( array_unique( array_filter( $paths ) ) );
 
+// ---------- 0.3.70 utility / faceted URL cases ----------
+$util = array(); // each: array( request, expected_canonical )
+$wave_path = $sample_wave ? wp_parse_url( get_permalink( $sample_wave[0] ), PHP_URL_PATH ) : '';
+if ( $wave_path ) {
+	$util[] = array( $wave_path . '?utm_source=qa', $wave_path );
+	$util[] = array( add_query_arg( 'venue', (int) $sample_wave[0], '/report-a-change/' ), '/report-a-change/' );
+}
+if ( $thick ) {
+	$util[] = array( $thick . '?sort_by=az', $thick );
+	$util[] = array( $thick . '?utm_campaign=qa', $thick );
+	$util[] = array( $thick . 'page/2/', $thick );
+	$util[] = array( $thick . '?dist=10', $thick );
+	$loc_twin = preg_replace( '#^/places/#', '/location/', $thick );
+	$util[] = array( $loc_twin . '?pg=2', $thick ); // location page 2 canonicalises to the /places/ twin
+}
+$util[] = array( '/search/?s=leeds&geodir_search=1&stype=gd_place', '/search/' );
+$util[] = array( '/search/?snear=me&dist=10&geodir_search=1&stype=gd_place', '/search/' );
+$util[] = array( '/?s=leeds', '/' );
+$util[] = array( '/feed/', '/' );
+$util[] = array( '/author/admin/', '/' );
+$util[] = array( '/report-a-change/', '/report-a-change/' );
+
+// A GeoDirectory category + county list that is a duplicate of the plain county list.
+if ( function_exists( 'dirs_canon_counts' ) && defined( 'GEODIR_LOCATIONS_TABLE' ) ) {
+	global $wpdb;
+	$regs  = $wpdb->get_results( 'SELECT country, region, country_slug, region_slug FROM ' . GEODIR_LOCATIONS_TABLE . " WHERE region_slug <> '' LIMIT 80", ARRAY_A ); // phpcs:ignore
+	$terms = get_terms( array( 'taxonomy' => 'gd_placecategory', 'hide_empty' => true ) );
+	foreach ( (array) $regs as $g ) {
+		foreach ( (array) $terms as $term ) {
+			list( $all, $cat ) = dirs_canon_counts( (int) $term->term_id, $g['country'], $g['region'] );
+			if ( $all > 0 && $all === $cat ) {
+				$dup  = '/places/category/' . $term->slug . '/' . $g['country_slug'] . '/' . $g['region_slug'] . '/';
+				$want = function_exists( 'dirs_ix_places_url' ) ? wp_parse_url( dirs_ix_places_url( $g['country_slug'] . '/' . $g['region_slug'] ), PHP_URL_PATH ) : ( '/places/' . $g['country_slug'] . '/' . $g['region_slug'] . '/' );
+				$util[] = array( $dup, $want );
+				break 2;
+			}
+		}
+	}
+}
+$ck( count( $util ) >= 8, 'utility URL cases assembled (' . count( $util ) . ')' );
+
+$check_util = function ( $label, $sm ) use ( $util, $fetch, $norm, $ck, $base ) {
+	$sm_set = array_fill_keys( array_map( $norm, $sm ), true );
+	foreach ( $util as $pair ) {
+		list( $url, $expect ) = $pair;
+		list( $code, $html, $robots, $canon ) = $fetch( $url );
+		$nurl = $norm( 0 === strpos( $url, 'http' ) ? $url : $base . $url );
+		$ck( empty( $sm_set[ $nurl ] ), "{$label} sitemap omits {$url}" );
+		if ( $code >= 400 && $code !== 0 ) {
+			// Author archives etc. may 404; still noindex if a robots tag is printed.
+			if ( '' !== $robots ) {
+				$ck( false !== strpos( $robots, 'noindex' ), "{$label} noindex {$url} (status {$code}) [{$robots}]" );
+			} else {
+				$ck( true, "{$label} status {$code} for {$url} (allowed)" );
+			}
+			continue;
+		}
+		if ( $code < 200 ) {
+			$ck( false, "{$label} fetch {$url} status {$code}" );
+			continue;
+		}
+		// Feeds are not HTML: WordPress sends X-Robots-Tag instead of a meta robots / link canonical.
+		if ( preg_match( '#/feed/?$#', (string) wp_parse_url( $url, PHP_URL_PATH ) ) ) {
+			$res = wp_remote_get( 0 === strpos( $url, 'http' ) ? $url : $base . $url, array( 'timeout' => 60, 'headers' => array( 'User-Agent' => 'dirs-qa-index-gate' ) ) );
+			$xr  = is_wp_error( $res ) ? '' : strtolower( (string) wp_remote_retrieve_header( $res, 'x-robots-tag' ) );
+			$ck( false !== strpos( $xr, 'noindex' ), "{$label} feed X-Robots-Tag noindex {$url} [{$xr}]" );
+			continue;
+		}
+		$ck( false !== strpos( $robots, 'noindex' ), "{$label} noindex {$url} [{$robots}]" );
+		$exp = $norm( 0 === strpos( $expect, 'http' ) ? $expect : $base . $expect );
+		$ck( $norm( $canon ) === $exp, "{$label} canonical {$url} -> {$canon} (want {$expect})" );
+	}
+};
+
 // ---------- OFF ----------
 $set_gate( false );
 $ck( false === dirs_index_gate_on(), 'dirs_index_gate_on() is false with override off' );
@@ -212,6 +288,12 @@ foreach ( $paths as $path ) {
 list( $sm_code, $off_sm ) = $sitemap_urls();
 $ck( 200 === $sm_code, 'OFF sitemap fetched (' . count( $off_sm ) . ' URLs)' );
 $off_sm_set = array_fill_keys( $off_sm, true );
+$check_util( 'OFF', $off_sm );
+
+// Report-a-change page itself is noindex and out of the sitemap
+list( $code, $html, $robots ) = $fetch( '/report-a-change/' );
+$ck( $code >= 200 && $code < 400 && false !== strpos( $robots, 'noindex' ), "OFF report page noindex [{$robots}] status {$code}" );
+$ck( empty( $off_sm_set[ $norm( $base . '/report-a-change/' ) ] ), 'OFF sitemap omits /report-a-change/' );
 
 // A few extra sitemap URLs, still noindex
 $extra = array_slice( $off_sm, 0, 15 );
@@ -314,6 +396,11 @@ foreach ( $non as $id ) {
 	$u = $norm( get_permalink( $id ) );
 	$ck( empty( $on_set[ $u ] ), 'ON sitemap omits non-wave ' . ( wp_parse_url( get_permalink( $id ), PHP_URL_PATH ) ?: $id ) );
 }
+
+$check_util( 'ON', $on_sm );
+list( $code, $html, $robots ) = $fetch( '/report-a-change/' );
+$ck( $code >= 200 && $code < 400 && false !== strpos( $robots, 'noindex' ), "ON report page noindex [{$robots}] status {$code}" );
+$ck( empty( $on_set[ $norm( $base . '/report-a-change/' ) ] ), 'ON sitemap omits /report-a-change/' );
 
 // Canonicals unchanged (href present in OFF is the same in ON)
 $canon_checked = 0;
