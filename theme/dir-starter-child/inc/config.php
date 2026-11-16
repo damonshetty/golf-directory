@@ -12,8 +12,12 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-function dirs_config() {
+function dirs_config( $reset = false ) {
 	static $c = null;
+	if ( $reset ) {
+		$c = null;
+		return array();
+	}
 	if ( null === $c ) {
 		$c = include DIRS_DIR . '/directory-config.php';
 		$c = (array) apply_filters( 'dirs_config', is_array( $c ) ? $c : array() );
@@ -88,8 +92,36 @@ function dirs_col( $name ) {
 	return '' !== (string) $name && preg_match( '/^[a-z0-9_]+$/i', (string) $name ) && isset( dirs_cols()[ $name ] );
 }
 
-/** Site name: Settings > General, else the config. */
+/**
+ * 0.3.71 launch-day brand values (directory-config.php "brand"). One-place change for
+ * name, domain, sign-off, contact email and privacy notice. Placeholders contain TBC
+ * until Damon fills them; do not invent real values.
+ */
+function dirs_brand( $key, $default = '' ) {
+	return (string) dirs_cfg( 'brand.' . $key, $default );
+}
+function dirs_brand_name() {
+	$n = dirs_brand( 'name', '[GOLF NAME TBC]' );
+	return '' !== $n ? $n : '[GOLF NAME TBC]';
+}
+function dirs_brand_is_set( $key = 'name' ) {
+	$v = dirs_brand( $key );
+	return '' !== $v && false === stripos( $v, 'TBC' );
+}
+/** Replace the TBC tokens in a string with the current brand values (no-op while still TBC). */
+function dirs_brand_tokens( $text ) {
+	return str_replace(
+		array( '[GOLF NAME TBC]', '[SIGN-OFF TBC]', '[CONTACT EMAIL TBC]', '[PRIVACY NOTICE TBC]', '[DOMAIN TBC]', '[SITE NAME]' ),
+		array( dirs_brand_name(), dirs_brand( 'signoff', '[SIGN-OFF TBC]' ), dirs_brand( 'contact', '[CONTACT EMAIL TBC]' ), dirs_brand( 'privacy', '[PRIVACY NOTICE TBC]' ), dirs_brand( 'domain', '[DOMAIN TBC]' ), dirs_brand_name() ),
+		(string) $text
+	);
+}
+
+/** Site name: brand.name once Damon has set it, else Settings > General, else site.name. */
 function dirs_site_name() {
+	if ( dirs_brand_is_set( 'name' ) ) {
+		return dirs_brand_name();
+	}
 	$n = trim( wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ) );
 	return '' !== $n ? $n : (string) dirs_cfg( 'site.name', 'Directory' );
 }

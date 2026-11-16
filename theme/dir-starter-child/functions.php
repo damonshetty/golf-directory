@@ -13,7 +13,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'DIRS_VER', '0.3.70' );
+define( 'DIRS_VER', '0.3.71' );
 /**
  * 0.3.4 SECURITY: flags for every JSON printed inside a <script> (JSON-LD, map data). JSON_HEX_TAG stops "</script>"
  * in visitor text from closing the block; HEX_AMP/APOS/QUOT keep & ' " out of the markup too. Always use these (or
@@ -48,6 +48,7 @@ require_once DIRS_DIR . '/inc/reviews.php'; // 0.3.0: reviews / ratings / commen
 require_once DIRS_DIR . '/inc/clubs.php';
 require_once DIRS_DIR . '/inc/booking.php';
 require_once DIRS_DIR . '/inc/weather.php'; // weather box + status badges
+require_once DIRS_DIR . '/inc/maps.php'; // 0.3.71: osm-test / stadia / hidden map switch
 require_once DIRS_DIR . '/inc/account.php';
 require_once DIRS_DIR . '/inc/reports.php';
 require_once DIRS_DIR . '/inc/search.php';
@@ -89,7 +90,8 @@ add_action( 'wp_enqueue_scripts', function () {
 	list( $cu, $cv ) = dirs_asset( 'assets/css/dirs.css' );
 	wp_enqueue_style( 'dirs', $cu, array(), $cv );
 	dirs_enqueue_js( 'dirs', 'assets/js/dirs.js' );
-	wp_localize_script( 'dirs', 'DIRS', array(
+	$maps = function_exists( 'dirs_maps_js' ) ? dirs_maps_js() : array();
+	wp_localize_script( 'dirs', 'DIRS', array_merge( array(
 		'searchUrl' => dirs_search_url(),
 		'pointsUrl' => rest_url( 'dirs/v1/points' ),
 		'countUrl'  => rest_url( 'dirs/v1/count' ),
@@ -99,7 +101,7 @@ add_action( 'wp_enqueue_scripts', function () {
 		'compare'   => home_url( '/compare/' ),
 		'one'       => dirs_n( 'one' ),
 		'many'      => dirs_n( 'many' ),
-	) );
+	), $maps ) );
 }, 20 );
 
 /** Preload the two fonts and, on the homepage, the hero image */
@@ -254,3 +256,8 @@ add_filter( 'gettext', function ( $t, $text, $domain ) {
 	$map = array( 'Leave a Review.' => 'Leave a review', 'Leave a Reply' => 'Leave a reply', 'Post Review' => 'Post review', 'Leave a Review' => 'Leave a review' );
 	return $map[ $text ] ?? $t;
 }, 10, 3 );
+
+/** 0.3.71: legal and other pages can use the TBC tokens; they update from the brand block. */
+add_filter( 'the_content', function ( $c ) {
+	return function_exists( 'dirs_brand_tokens' ) ? dirs_brand_tokens( $c ) : $c;
+}, 12 );

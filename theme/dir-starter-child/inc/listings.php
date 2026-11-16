@@ -907,8 +907,10 @@ function dirs_render_listings() {
 		<p class="ds-count" id="ds-count"><?php echo $cnt; // phpcs:ignore ?></p>
 		<?php echo dirs_radius_links( $c ); // 0.3.38, escaped inside // phpcs:ignore ?>
 		<?php echo dirs_near_town_line( $c ); // 0.3.38, escaped inside // phpcs:ignore ?>
+		<?php if ( ! function_exists( 'dirs_maps_on' ) || dirs_maps_on() ) : ?>
 		<button type="button" class="ds-maptog" aria-pressed="false"><span class="im"><?php echo dirs_icon( 'map' ); // phpcs:ignore ?>Map</span><span class="il"><?php echo dirs_icon( 'list' ); // phpcs:ignore ?>List</span></button>
-		<div class="ds-lay">
+		<?php endif; ?>
+		<div class="ds-lay<?php echo ( function_exists( 'dirs_maps_on' ) && ! dirs_maps_on() ) ? ' ds-lay-nomap' : ''; ?>">
 			<div class="ds-listcol">
 				<?php echo ( $c['search'] && '' !== $c['kw'] && 1 === $c['paged'] && function_exists( 'dirs_club_search_html' ) ) ? dirs_club_search_html( $c['kw'] ) : ''; // group hubs first (escaped inside) // phpcs:ignore ?>
 				<?php echo ( 1 === $c['paged'] && function_exists( 'dirs_near_cards' ) ) ? dirs_near_cards() : ''; // 0.3.4 choice cards for a typed place that is more than one place (escaped inside) // phpcs:ignore ?>
@@ -928,6 +930,7 @@ function dirs_render_listings() {
 				<?php echo $pag; // phpcs:ignore ?>
 				<?php echo $area[1] . $area[2]; // 0.3.34 Near + What's here (escaped inside) // phpcs:ignore ?>
 			</div>
+			<?php if ( ! function_exists( 'dirs_maps_on' ) || dirs_maps_on() ) : ?>
 			<aside class="ds-mapcol" aria-label="Map of results">
 				<button type="button" class="ds-keyb" aria-expanded="false" aria-controls="ds-key">Key</button>
 				<div class="ds-key" id="ds-key" hidden><span><i class="k1"></i>Results on this page (numbered)</span><span><i class="k2"></i>Other results (all pages)</span><span><i class="k1 kk"></i>Numbered results close together – select to spread out</span><span><i class="k3"></i>Group of other results – select to zoom in</span><?php echo $area[3] ? '<span><i class="k2 kn"></i>Nearby, in other towns (lighter)</span>' : ''; ?><?php echo dirs_kind_key_html(); // escaped inside // phpcs:ignore ?></div>
@@ -935,9 +938,12 @@ function dirs_render_listings() {
 					<p class="ds-map-ph">Map of <?php echo esc_html( dirs_count_noun( $c['total'] ) ); ?> loads here.</p>
 				</div>
 			</aside>
+			<?php endif; ?>
 		</div>
 	</div>
+	<?php if ( ! function_exists( 'dirs_maps_on' ) || dirs_maps_on() ) : ?>
 	<script type="application/json" id="ds-mapdata"><?php echo dirs_json_script( $mapdata ); ?></script>
+	<?php endif; ?>
 </div>
 	<?php
 	return ob_get_clean();

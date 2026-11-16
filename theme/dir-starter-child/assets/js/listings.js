@@ -211,7 +211,7 @@
 		L.Marker.mergeOptions( { keyboard: false } ); /* pins and clusters are not tab stops; each numbered pin matches a result card, which is the keyboard route */
 		map = L.map( box, { scrollWheelZoom: false, zoomSnap: 0.25, keyboard: true } );
 		map.invalidateSize(); /* box may have just been sized (hubs) */
-		L.tileLayer( 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: 'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' } ).addTo( map );
+		L.tileLayer( C.tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: C.tileAttr || 'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' } ).addTo( map );
 		var others = L.markerClusterGroup( { showCoverageOnHover: false, maxClusterRadius: 50, iconCreateFunction: function ( c ) {
 			var n = c.getChildCount(), s = n < 10 ? 30 : ( n < 100 ? 36 : 44 );
 			return L.divIcon( { html: '<div class="ds-clu ds-clu-o" style="width:' + s + 'px;height:' + s + 'px">' + n + '</div>', className: '', iconSize: [ s, s ] } );

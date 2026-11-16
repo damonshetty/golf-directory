@@ -2,7 +2,7 @@
 
 A UK golf course directory for people who want to visit a club and play: visitor welcome, green fees, course type, and the practical facts, taken from each club's own official site.
 
-The public name and the live domain are still to be decided, so this repository uses the placeholder **[GOLF NAME TBC]**. The site is built and reviewed on a local test stack only. Nothing is pushed to GitHub or opened to search engines until the owner says so.
+The public name and the live domain are still to be decided, so this repository uses the placeholder **[GOLF NAME TBC]**. On launch day, set the name, domain, sign-off, contact email and privacy notice in the `brand` block of `theme/dir-starter-child/directory-config.php` — that is the one-place change. The site is built and reviewed on a local test stack only. Nothing is opened to search engines until the owner says so.
 
 This write-up is for a portfolio: the work sits behind a senior C# / .NET background and is aimed at HMCTS Forward Deployed Software Engineer roles. It is a production-shaped directory with an official-source data pipeline, cautious indexing, automated QA, and a self-contained stack that can be started, backed up and restored without touching any other site on the same machine.
 

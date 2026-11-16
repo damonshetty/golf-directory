@@ -242,10 +242,13 @@ add_action( 'template_redirect', function () {
 			$html = preg_replace_callback( '#<table class="ds-pt">.*?</table>#s', function ( $m ) {
 				return preg_replace( '#<td>([^<(]+?)\s*(\([^<)]*\))</td>#', '<td>$1 <small>$2</small></td>', $m[0] );
 			}, $html, 1 );
-			$ph   = '<section class="ds-box ds-wx ds-wx-ph" aria-labelledby="ds-wxp-h"><h2 id="ds-wxp-h">Weather</h2>'
-				. '<p><b>Placeholder:</b> a 3-day forecast will show here once we choose a weather service licensed for commercial use.</p>'
-				. '<p class="ds-meta">Not live data. Check the forecast before you travel.</p></section>';
-			$html = preg_replace( '#(<aside class="ds-vside"[^>]*>.*?)(</aside>)#s', '$1' . $ph . '$2', $html, 1 );
+			// 0.3.71: no weather placeholder when weather is off (launch default: no dead UI).
+			if ( dirs_cfg( 'weather.enabled', false ) ) {
+				$ph   = '<section class="ds-box ds-wx ds-wx-ph" aria-labelledby="ds-wxp-h"><h2 id="ds-wxp-h">Weather</h2>'
+					. '<p><b>Placeholder:</b> a 3-day forecast will show here once we choose a weather service licensed for commercial use.</p>'
+					. '<p class="ds-meta">Not live data. Check the forecast before you travel.</p></section>';
+				$html = preg_replace( '#(<aside class="ds-vside"[^>]*>.*?)(</aside>)#s', '$1' . $ph . '$2', $html, 1 );
+			}
 		}
 		$out = dirs_design_round2( $html );
 		if ( 'cartoon' === $k && is_string( $out ) && '' !== $out ) {

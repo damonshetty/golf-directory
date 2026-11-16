@@ -11,7 +11,7 @@
  *   the 'dirs_report_spam_ok' filter and the 'dirs_report_form_extra' action.
  * - 0.3.70: submissions are stored in the admin queue only. Nothing is emailed or sent outside the site.
  *   The form page is noindex, follow. An optional reply email is the only personal data accepted, and it
- *   carries the privacy note from supply.privacy (currently the [PRIVACY NOTICE TBC] placeholder).
+ *   carries the privacy note from brand.privacy (currently the [PRIVACY NOTICE TBC] placeholder).
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -394,7 +394,7 @@ function dirs_render_report() {
 		. '<div class="ds-rrad"><span class="ds-chk"><input id="ds-r-own-yes" type="radio" name="owner" value="yes"' . checked( 'yes', $own, false ) . '><label for="ds-r-own-yes">Yes</label></span><span class="ds-chk"><input id="ds-r-own-no" type="radio" name="owner" value="no"' . checked( 'no', $own, false ) . '><label for="ds-r-own-no">No</label></span></div></fieldset>'
 		. '<p class="ds-fld' . ( isset( $err['email'] ) ? ' has-err' : '' ) . '"><label for="ds-r-email">Your email <span class="ds-opt">(optional)</span></label><span class="ds-help" id="ds-r-email-h">Only if you would like a reply. We don\'t use it for anything else.</span>' . dirs_report_ferr( 'email' )
 		. '<input id="ds-r-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="190" value="' . esc_attr( $v['em'] ?? '' ) . '"' . dirs_report_inv( 'email', 'ds-r-email-h' ) . '></p>'
-		. '<p class="ds-rprivacy">' . esc_html( (string) dirs_cfg( 'supply.privacy', '[PRIVACY NOTICE TBC]' ) ) . '</p>'
+		. '<p class="ds-rprivacy">' . esc_html( function_exists( 'dirs_brand' ) ? dirs_brand( 'privacy', '[PRIVACY NOTICE TBC]' ) : (string) dirs_cfg( 'brand.privacy', '[PRIVACY NOTICE TBC]' ) ) . '</p>'
 		// Honeypot: hidden from people and screen readers; bots tend to fill it in.
 		. '<div class="ds-hp" aria-hidden="true"><label for="ds-r-website">Leave this empty</label><input id="ds-r-website" type="text" name="website" value="" tabindex="-1" autocomplete="off"></div>'
 		. ( dirs_turnstile_on() ? '<div class="cf-turnstile" data-sitekey="' . esc_attr( DIRS_TURNSTILE_SITE ) . '" data-appearance="interaction-only"></div>' : '' );

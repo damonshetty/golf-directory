@@ -35,6 +35,18 @@ return array(
 		'logo_text'     => 'UK Golf Directory',            // header wordmark when there is no logo image (assets/img/logo.svg)
 	),
 
+	/* ---------------------------------------------------------------- 0.3.71 brand (launch-day, one-place change) */
+	// Public name, domain, sign-off, contact email and privacy-notice text. Leave the TBC placeholders until
+	// Damon sets them. Filling these is the one edit that updates forms, badges, legal-page tokens and (once
+	// name no longer contains TBC) the visible site name. Do not put a real personal email here.
+	'brand'   => array(
+		'name'     => '[GOLF NAME TBC]',
+		'domain'   => '[DOMAIN TBC]',          // host only, e.g. example.co.uk — no scheme
+		'signoff'  => '[SIGN-OFF TBC]',
+		'contact'  => '[CONTACT EMAIL TBC]',
+		'privacy'  => '[PRIVACY NOTICE TBC]',
+	),
+
 	/* ---------------------------------------------------------------- nouns */
 	// How a listing is named in headings, counts and buttons. 'all' is the base phrase for listing headings
 	// ("Golf courses in Kent"); 'activity' starts "near" headings ("Golf near Leeds").
@@ -475,25 +487,38 @@ return array(
 	),
 
 	/* ---------------------------------------------------------------- weather */
-	// 0.3.3: live forecasts OFF. Open-Meteo's free API is non-commercial; switch on only after Damon approves a paid /
-	// commercial plan. While off, no weather service is called; listings show a plain link to the Met Office forecast
-	// for the pin instead ('fallback' => 'metoffice'; '' shows nothing).
+	// 0.3.71: OFF for launch (Damon: launch without weather; Met Office can be added later). When enabled is
+	// false, no forecast is fetched and no weather box, link or placeholder is shown on listings or the trip
+	// planner (no dead UI). 'fallback' => 'metoffice' would show a plain Met Office forecast link while live
+	// data is off; leave it '' so nothing is shown.
 	// 0.3.41 trip planner. events stays false until Damon approves an official organiser source.
 	'trip' => array( 'events' => false ),
 	// 0.3.45: provider 'metoffice' = Met Office Weather DataHub (free 360 calls/day, commercial use OK, credit
 	// "Powered by Met Office data"). Needs Damon's DataHub key in wp-config.php: define( 'DIRS_METOFFICE_KEY', '...' ).
-	// Stays OFF: flip 'enabled' => true only once the key is in place. 'openmeteo' is non-commercial only.
+	// Flip 'enabled' => true only once the key is in place and Damon says so. 'openmeteo' is non-commercial only.
 	'weather' => array(
 		'enabled'        => false,
 		'provider'       => 'metoffice',
 		'mo_daily_cap'   => 300,                      // stop outside calls below the 360/day free quota
-		'fallback'       => 'metoffice',
+		'fallback'       => '',
 		'fallback_text'  => 'Met Office forecast near %s',
 		'heading'        => 'Weather this week',
 		'show_pressure'  => false,                    // barometric trend (useful for some outdoor activities)
 		'show_wind'      => true,
 		'pressure_note'  => '',
 		'credit'         => 'Powered by Met Office data',
+	),
+
+	/* ---------------------------------------------------------------- maps (0.3.71) */
+	// mode: 'osm-test' = OpenStreetMap's own tile server (fine for the local test site, not for a busy live site);
+	//       'stadia'   = Stadia Maps (needs a key: define( 'DIRS_STADIA_KEY', '...' ) in wp-config.php, never commit it;
+	//                    maps.stadia_key stays empty). If the mode is stadia but no key is set, the maps are hidden.
+	//       'hidden'   = no map canvases; listing pages still show the address and a directions link.
+	// Local default is osm-test. On launch, set this to 'hidden' unless Damon has bought a tile licence.
+	'maps' => array(
+		'mode'       => 'osm-test',
+		'stadia_key' => '',
+		'stadia_style' => 'osm_bright',           // tiles.stadiamaps.com style slug
 	),
 
 	/* ---------------------------------------------------------------- search */
@@ -716,6 +741,9 @@ return array(
 		// 0.3.69: launch index gate (research/index-waves). OFF = every page noindex, as now. ON = wave-1
 		// allowlist + home/country/county hubs with at least hub_min allowlisted courses + guides that already
 		// pass guides.min. The QA script uses a localhost-only override; the committed switch stays false.
+		// 0.3.71 launch: keep enabled=false and blog_public=0 until Damon says. The one-step "wave 1 on"
+		// procedure (gate on + blog_public=1 + sitemap submit) is in /workspace/golf/launch/checklist.md
+		// and docs/go-live.md; do not run it on this test site.
 		'index_gate' => array(
 			'enabled'   => false,
 			'wave_file' => 'inc/data/wave1.csv',
@@ -849,12 +877,10 @@ return array(
 	),
 
 	/* ---------------------------------------------------------------- 0.3.57 supply side (Venue Growth builder-ideas.md) */
-	// Placeholders until Damon decides: site name for the badge / forms / email templates, sign-off, privacy notice.
+	// 0.3.71: name, contact, sign-off and privacy wording live in the brand block above (one-place launch change).
+	// Forms, badges and legal-page tokens read dirs_brand_*(). Photo licence text still uses the [GOLF NAME TBC]
+	// token, which is replaced with brand.name when rendered.
 	'supply'  => array(
-		'name'     => '[GOLF NAME TBC]',
-		'contact'      => '[CONTACT EMAIL TBC]', // VG round 1: claim fallback contact, Damon to set
-		'signoff'  => '[SIGN-OFF TBC]',
-		'privacy'  => '[PRIVACY NOTICE TBC]',
 		// Claim / suggest / photo emails are NEVER sent: they are appended to this log (outside the web root).
 		'mail_log' => dirname( ABSPATH ) . '/mail/supply-mail.log',
 		'claim_hours' => 48,         // verification link lifetime

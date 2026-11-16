@@ -446,7 +446,8 @@ function dirs_render_club_hub( $gi, $slug ) {
 		<p class="ds-club-off"><a class="ds-btn ds-btn-join" href="<?php echo esc_url( $cta_url ); ?>" rel="noopener" target="_blank"><?php echo dirs_icon( 'user' ); ?><?php echo esc_html( $cta_lab ); ?><span class="ds-sr"> (opens in a new tab)</span></a></p>
 		<?php endif; ?>
 		<p class="ds-count" id="ds-club-count"><b><?php echo esc_html( dirs_venues( $total ) ); ?></b></p>
-		<p class="ds-skipmap"><a href="#ds-club-list">Skip map · list</a></p>
+<?php if ( ! function_exists( 'dirs_maps_on' ) || dirs_maps_on() ) : ?>
+				<p class="ds-skipmap"><a href="#ds-club-list">Skip map · list</a></p>
 		<aside class="ds-loc-mapwrap" aria-label="Map">
 			<p class="ds-loc-mapcap">Map of <?php echo esc_html( dirs_n( 'many' ) ); ?> run by <?php echo esc_html( $name ); ?></p>
 			<button type="button" class="ds-keyb" aria-expanded="false" aria-controls="ds-key">Key</button>
@@ -455,6 +456,8 @@ function dirs_render_club_hub( $gi, $slug ) {
 				<p class="ds-map-ph">Map loads here.</p>
 			</div>
 		</aside>
+
+		<?php endif; ?>
 		<div id="ds-club-list" class="ds-loc-list" tabindex="-1">
 			<h2><?php echo esc_html( dirs_n( 'Many' ) ); ?> (<?php echo esc_html( number_format_i18n( $total ) ); ?>)</h2>
 			<?php if ( $cards ) : ?>
@@ -462,7 +465,9 @@ function dirs_render_club_hub( $gi, $slug ) {
 			<?php endif; ?>
 		</div>
 	</div>
+	<?php if ( ! function_exists( 'dirs_maps_on' ) || dirs_maps_on() ) : ?>
 	<script type="application/json" id="ds-mapdata"><?php echo dirs_json_script( $mapdata ); ?></script>
+	<?php endif; ?>
 </div>
 	<?php
 	return ob_get_clean();

@@ -80,7 +80,7 @@
 			box.innerHTML = '';
 			L.Marker.mergeOptions( { keyboard: false } ); /* pins and clusters are not tab stops; the venue list is the keyboard route */
 			var map = L.map( box, { scrollWheelZoom: false, zoomSnap: 0.25 } );
-			L.tileLayer( 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' } ).addTo( map );
+			L.tileLayer( C.tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: C.tileAttr || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' } ).addTo( map );
 			var group = L.markerClusterGroup( { showCoverageOnHover: false, maxClusterRadius: 60, iconCreateFunction: function ( c ) {
 				var n = c.getChildCount(), col = n < 40 ? '#f2b632' : ( n < 100 ? '#ff9a6b' : '#ff6b4a' ), s = n < 40 ? 34 : ( n < 100 ? 42 : 50 );
 				return L.divIcon( { html: '<div class="ds-clu" style="width:' + s + 'px;height:' + s + 'px;background:' + col + '">' + n + '</div>', className: '', iconSize: [ s, s ] } );

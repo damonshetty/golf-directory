@@ -121,8 +121,8 @@ function dirs_weather_box( $r ) {
 	if ( ! is_numeric( $r['latitude'] ?? '' ) || ! is_numeric( $r['longitude'] ?? '' ) ) {
 		return '';
 	}
-	if ( ! dirs_cfg( 'weather.enabled', false ) ) { // 0.3.3: off by default (no outside call); optional Met Office link
-		return dirs_weather_link_box( $r );
+	if ( ! dirs_cfg( 'weather.enabled', false ) ) { // 0.3.71: off = no box, no link, no placeholder (launch without weather)
+		return '';
 	}
 	$lat = (float) $r['latitude'];
 	$lon = (float) $r['longitude'];

@@ -1424,3 +1424,11 @@ body.ds-vacts-on .ds-cbar{bottom:calc(16px + env(safe-area-inset-bottom))!import
 .ds-lchk{display:inline-block;margin:4px 0 0;padding:1px 8px;border:1px solid var(--ds-line,#c3c4c7);border-radius:999px;font-size:13px;line-height:1.5;color:var(--ds-muted)}
 .ds-basis{font-weight:600;margin:.4em 0}.ds-gdated{margin:.3em 0;color:var(--ds-muted)}
 .ds-claimnext,.ds-claimalt{margin:.6em 0}.ds-spick[hidden]{display:none}
+
+/* 0.3.71: maps.mode=hidden — no empty map column or toggle; list is full width. */
+.ds-lay.ds-lay-nomap{grid-template-columns:1fr}
+.ds-mapstrip.ds-mapstrip-nomap{grid-template-columns:1fr}
+.ds-loc-addr{margin:0 0 .75rem;display:flex;gap:.4rem;align-items:flex-start}
+body.ds-nomap .ds-mapcol,body.ds-nomap .ds-maptog,body.ds-nomap .ds-loc-mapwrap,body.ds-nomap .ds-skipmap,body.ds-nomap .ds-vmap,body.ds-nomap .ds-mleg,body.ds-nomap .ds-map{display:none!important}
+body.ds-nomap .ds-lay{grid-template-columns:1fr}
+body.ds-nomap .ds-mapstrip{grid-template-columns:1fr}

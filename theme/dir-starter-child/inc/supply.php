@@ -6,7 +6,7 @@
  *  2. /suggest-a-course/: "suggest a missing course or report a change". Feeds the Listing reports queue
  *     (status New). Nothing publishes automatically. Honeypot, signed time trap, nonce, hashed-IP rate limit,
  *     optional Turnstile. Personal data: only an optional reply email. 18+ confirmation, privacy placeholder.
- *  3. /club-badge/?venue=ID: "Visitors welcome on [name]" HTML snippet + SVG (/?dirs_badge=svg). Name = supply.name.
+ *  3. /club-badge/?venue=ID: "Visitors welcome on [name]" HTML snippet + SVG (/?dirs_badge=svg). Name = brand.name.
  *  4. /claim-listing/?venue=ID: club proves control of an email address on the domain of its OWN website
  *     (the listing's official website). Proposed edits go to the Listing reports queue; the listing is never changed
  *     automatically. Claims are approved by hand in wp-admin (Listing claims). Emails are NEVER sent: dirs_supply_mail()
@@ -16,8 +16,8 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-function dirs_supply_name() { return (string) dirs_cfg( 'supply.name', '[GOLF NAME TBC]' ); }
-function dirs_supply_signoff() { return (string) dirs_cfg( 'supply.signoff', '[SIGN-OFF TBC]' ); }
+function dirs_supply_name() { return function_exists( 'dirs_brand_name' ) ? dirs_brand_name() : (string) dirs_cfg( 'brand.name', '[GOLF NAME TBC]' ); }
+function dirs_supply_signoff() { return function_exists( 'dirs_brand' ) ? dirs_brand( 'signoff', '[SIGN-OFF TBC]' ) : (string) dirs_cfg( 'brand.signoff', '[SIGN-OFF TBC]' ); }
 function dirs_supply_photos_on() { return (bool) dirs_cfg( 'supply.photos', false ); }
 function dirs_supply_pages() { return array( 'suggest-a-course', 'claim-listing', 'club-badge' ); }
 function dirs_is_supply_page( $slug = '' ) {
@@ -100,7 +100,7 @@ function dirs_supply_spam_gate( $nonce_action ) {
 function dirs_supply_privacy_line() {
 	$pp  = get_page_by_path( 'privacy-policy' );
 	$lnk = ( $pp && 'publish' === $pp->post_status ) ? '<a href="' . esc_url( get_permalink( $pp ) ) . '">privacy notice</a>' : 'privacy notice';
-	return '<p class="ds-help ds-spriv">You must be 18 or over to use this form. We keep only what you type here, and your email only if you give it, to reply about this. See our ' . $lnk . ': ' . esc_html( (string) dirs_cfg( 'supply.privacy', '[PRIVACY NOTICE TBC]' ) ) . '.</p>';
+	return '<p class="ds-help ds-spriv">You must be 18 or over to use this form. We keep only what you type here, and your email only if you give it, to reply about this. See our ' . $lnk . ': ' . esc_html( function_exists( 'dirs_brand' ) ? dirs_brand( 'privacy', '[PRIVACY NOTICE TBC]' ) : (string) dirs_cfg( 'brand.privacy', '[PRIVACY NOTICE TBC]' ) ) . '.</p>';
 }
 
 /* ================================================================ pages: setup */
@@ -492,7 +492,7 @@ function dirs_render_claim() {
 	$h = dirs_supply_errs_html( array( 'cemail' => 'Club email', 'role' => 'Your role', 'adult' => '18 or over' ) )
 		. '<p class="ds-lead">Run <b>' . esc_html( $name ) . '</b>? Claim the listing to send us updates to green fees, visitor times and booking links. It\'s free.</p>'
 		. '<p class="ds-claimnext"><b>What happens next:</b> we email a link to the club address you give. The link expires in ' . (int) dirs_cfg( 'supply.claim_hours', 48 ) . ' hours. Open it to send your changes, and we check every change by hand before it appears.</p>'
-		. '<p class="ds-claimalt">No club email? Contact us at ' . esc_html( (string) dirs_cfg( 'supply.contact', '[CONTACT EMAIL TBC]' ) ) . '.</p>';
+		. '<p class="ds-claimalt">No club email? Contact us at ' . esc_html( function_exists( 'dirs_brand' ) ? dirs_brand( 'contact', '[CONTACT EMAIL TBC]' ) : (string) dirs_cfg( 'brand.contact', '[CONTACT EMAIL TBC]' ) ) . '.</p>';
 	if ( '' === $host ) {
 		return dirs_acct_shell( $t, $h . dirs_notice( 'info', 'We don\'t have this club\'s website yet, so we can\'t check a club email address. Please <a href="' . esc_url( dirs_report_url( $vid ) ) . '">report a change</a> with a link to your website instead.' ), 'is-report' );
 	}

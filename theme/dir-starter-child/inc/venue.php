@@ -925,11 +925,18 @@ function dirs_render_venue() {
 	}
 	$loch = '';
 	if ( $has_geo ) {
+		$map_on  = ! function_exists( 'dirs_maps_on' ) || dirs_maps_on();
+		$map_h   = '';
+		if ( $map_on ) {
+			$map_h = '<div class="ds-vmap" data-ds-vmap role="region" aria-label="' . esc_attr( 'Map of ' . $name . ' and nearby ' . dirs_n( 'many' ) ) . '"><p class="ds-map-ph">Map loads here.</p></div>'
+				. '<div class="ds-mleg"><span><i class="m1"></i>' . esc_html( $name ) . '</span>' . ( $mnear ? '<span><i class="m2"></i>' . esc_html( 'Nearby ' . dirs_n( 'many' ) . ' (numbered as below)' ) . '</span>' : '' ) . '</div>'
+				. '<script type="application/json" id="ds-vmapdata">' . wp_json_encode( array( 'main' => array( (float) $r['latitude'], (float) $r['longitude'], $name ), 'near' => $mnear ), DIRS_JSON_SCRIPT ) . '</script>';
+		}
+		$addr_h = $addr ? '<p class="ds-loc-addr">' . dirs_icon( 'pin' ) . ' ' . esc_html( $addr ) . '</p>' : '';
 		$loch = '<section class="ds-box" aria-labelledby="ds-loc-h"><h2 id="ds-loc-h">' . dirs_icon( 'pin' ) . 'Location</h2>'
-			. '<div class="ds-vmap" data-ds-vmap role="region" aria-label="' . esc_attr( 'Map of ' . $name . ' and nearby ' . dirs_n( 'many' ) ) . '"><p class="ds-map-ph">Map loads here.</p></div>'
-			. '<div class="ds-mleg"><span><i class="m1"></i>' . esc_html( $name ) . '</span>' . ( $mnear ? '<span><i class="m2"></i>' . esc_html( 'Nearby ' . dirs_n( 'many' ) . ' (numbered as below)' ) . '</span>' : '' ) . '</div>'
+			. $addr_h . $map_h
 			. '<p class="ds-meta">' . esc_html( $pinnote ) . '</p>' . $pinlink . ( $dir ? '<a class="ds-btn" href="' . esc_url( $dir ) . '" rel="noopener" target="_blank">' . dirs_icon( 'pin' ) . 'Directions<span class="ds-sr"> (Google Maps, opens in a new tab)</span></a>' : '' )
-			. '<script type="application/json" id="ds-vmapdata">' . wp_json_encode( array( 'main' => array( (float) $r['latitude'], (float) $r['longitude'], $name ), 'near' => $mnear ), DIRS_JSON_SCRIPT ) . '</script></section>';
+			. '</section>';
 	}
 	if ( $has_lat && ! $has_geo ) { // 0.3.6: no map, no pin, no directions until the pin is checked
 		$loch = '<section class="ds-box" aria-labelledby="ds-loc-h"><h2 id="ds-loc-h">' . dirs_icon( 'pin' ) . 'Location</h2>'

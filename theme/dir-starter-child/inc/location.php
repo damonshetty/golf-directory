@@ -789,7 +789,8 @@ function dirs_render_location() {
 		<p class="ds-intro"><?php echo $intro; // phpcs:ignore ?></p>
 		<p class="ds-count" id="ds-loc-count"><b><?php echo esc_html( dirs_venues( $total ) ); ?></b> in <?php echo esc_html( $loc['label'] ); ?></p>
 
-		<p class="ds-skipmap"><a href="#ds-loc-list">Skip map · list</a></p>
+<?php if ( ! function_exists( 'dirs_maps_on' ) || dirs_maps_on() ) : ?>
+				<p class="ds-skipmap"><a href="#ds-loc-list">Skip map · list</a></p>
 		<aside class="ds-loc-mapwrap" aria-label="<?php echo esc_attr( $map_caption ); ?>">
 			<p class="ds-loc-mapcap"><?php echo esc_html( $map_caption ); ?></p>
 			<button type="button" class="ds-keyb" aria-expanded="false" aria-controls="ds-key">Key</button>
@@ -798,6 +799,8 @@ function dirs_render_location() {
 				<p class="ds-map-ph"><?php echo esc_html( $map_caption ); ?> loads here.</p>
 			</div>
 		</aside>
+
+		<?php endif; ?>
 
 		<div id="ds-loc-list" class="ds-loc-list" tabindex="-1">
 			<h2 id="ds-loc-h2"><?php echo esc_html( $h2 ); ?></h2>
@@ -814,7 +817,9 @@ function dirs_render_location() {
 		<?php echo $cat_html; // phpcs:ignore ?>
 		<?php // 0.3.50: FAQs only on the canonical /places/ copy (inc/listings.php), never on this /location/ hub. ?>
 	</div>
+	<?php if ( ! function_exists( 'dirs_maps_on' ) || dirs_maps_on() ) : ?>
 	<script type="application/json" id="ds-mapdata"><?php echo dirs_json_script( $mapdata ); ?></script>
+	<?php endif; ?>
 </div>
 	<?php
 	return ob_get_clean();
@@ -868,7 +873,8 @@ function dirs_render_location_country( $loc ) {
 		<?php echo dirs_country_switcher( $loc['country'] ); // 1.5.55: replaces "Wales, Scotland and Northern Ireland are coming soon" // phpcs:ignore ?>
 		<p class="ds-count" id="ds-loc-count"><b><?php echo esc_html( dirs_venues( $total ) ); ?></b> in <?php echo esc_html( $loc['country'] ); ?></p>
 
-		<p class="ds-skipmap"><a href="#ds-loc-list">Skip map · <?php echo esc_html( 'Scotland' === $loc['country'] ? 'council area' : 'county' ); ?> list</a></p>
+<?php if ( ! function_exists( 'dirs_maps_on' ) || dirs_maps_on() ) : ?>
+				<p class="ds-skipmap"><a href="#ds-loc-list">Skip map · <?php echo esc_html( 'Scotland' === $loc['country'] ? 'council area' : 'county' ); ?> list</a></p>
 		<aside class="ds-loc-mapwrap" aria-label="<?php echo esc_attr( $map_caption ); ?>">
 			<p class="ds-loc-mapcap"><?php echo esc_html( $map_caption ); ?></p>
 			<button type="button" class="ds-keyb" aria-expanded="false" aria-controls="ds-key">Key</button>
@@ -877,6 +883,8 @@ function dirs_render_location_country( $loc ) {
 				<p class="ds-map-ph"><?php echo esc_html( $map_caption ); ?> loads here.</p>
 			</div>
 		</aside>
+
+		<?php endif; ?>
 
 		<div id="ds-loc-list" class="ds-loc-list" tabindex="-1">
 			<h2 id="ds-loc-h2"><?php echo esc_html( sprintf( '%s in %s (%s)', ucfirst( $aw ), $loc['country'], number_format_i18n( count( $counties ) ) ) ); ?></h2>
@@ -887,7 +895,9 @@ function dirs_render_location_country( $loc ) {
 
 		<?php echo $cat_html; // phpcs:ignore ?>
 	</div>
+	<?php if ( ! function_exists( 'dirs_maps_on' ) || dirs_maps_on() ) : ?>
 	<script type="application/json" id="ds-mapdata"><?php echo dirs_json_script( $mapdata ); ?></script>
+	<?php endif; ?>
 </div>
 	<?php
 	return ob_get_clean();

@@ -19,7 +19,7 @@
 		var main = L.latLng( D.main[ 0 ], D.main[ 1 ] );
 		L.Marker.mergeOptions( { keyboard: false } ); /* pins are not tab stops; the nearby list below is the keyboard route */
 		var map = L.map( box, { scrollWheelZoom: false, zoomSnap: 0.25 } );
-		L.tileLayer( 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: 'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' } ).addTo( map );
+		L.tileLayer( C.tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: C.tileAttr || 'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' } ).addTo( map );
 		var pts = [ main ].concat( D.near.map( function ( n ) { return L.latLng( n[ 0 ], n[ 1 ] ); } ) );
 		map.fitBounds( L.latLngBounds( pts ), { paddingTopLeft: [ 64, 60 ], paddingBottomRight: [ 40, 30 ], maxZoom: 14 } ); // 1.5.45 (REVIEW-1544 NICE-5): clear of the zoom buttons (top left)
 		/* main listing: large pin with a white dot, drawn above the nearby pins */

@@ -84,6 +84,11 @@ function dirs_credits_html() {
 	if ( ! dirs_cfg( 'weather.enabled', false ) ) {
 		unset( $c['weather'] );
 	}
+	if ( function_exists( 'dirs_maps_on' ) && ! dirs_maps_on() ) {
+		unset( $c['map'] );
+	} elseif ( function_exists( 'dirs_maps_mode' ) && 'stadia' === dirs_maps_mode() ) {
+		$c['map'] = '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>, &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a>, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+	}
 	return $c ? '<p class="ds-osm">' . implode( ' · ', array_map( function ( $x ) { return wp_kses( $x, array( 'a' => array( 'href' => array(), 'rel' => array() ) ) ); }, $c ) ) . '</p>' : '';
 }
 function dirs_render_footer() {
@@ -235,24 +240,31 @@ function dirs_render_home_map() {
 	$d    = dirs_home_data();
 	$L    = dirs_links();
 	$many = dirs_n( 'many' );
+	$map  = ! function_exists( 'dirs_maps_on' ) || dirs_maps_on();
 	$top  = '';
 	foreach ( array_slice( $d['counties'], 0, 4 ) as $c ) {
 		$top .= sprintf( '<a href="%s"><span>%s<small>%s</small></span><b>%d</b></a>', esc_url( dirs_county_url( $c['name'] ) ), esc_html( $c['name'] ), esc_html( $many ), (int) $c['n'] );
 	}
 	ob_start();
 	?>
-<section class="ds ds-wrap ds-sec" id="map"><div class="ds-mapstrip">
+<section class="ds ds-wrap ds-sec" id="map"><div class="ds-mapstrip<?php echo $map ? '' : ' ds-mapstrip-nomap'; ?>">
 	<div>
-		<h2><?php echo dirs_icon( 'map' ); ?><?php echo esc_html( dirs_n( 'Many' ) ); ?> on the map</h2>
-		<p class="ds-t">Every <?php echo esc_html( dirs_n( 'one' ) ); ?> with a location is on the map. Zoom in, then select a pin to open it.</p>
+		<h2><?php echo dirs_icon( 'map' ); ?><?php echo $map ? esc_html( dirs_n( 'Many' ) . ' on the map' ) : esc_html( 'Browse by county' ); ?></h2>
+		<p class="ds-t"><?php echo $map
+			? esc_html( 'Every ' . dirs_n( 'one' ) . ' with a location is on the map. Zoom in, then select a pin to open it.' )
+			: esc_html( 'Pick a county, or see every ' . dirs_n( 'one' ) . ' as a list.' ); ?></p>
 		<div class="ds-topc"><?php echo $top; // phpcs:ignore ?></div>
 		<div class="ds-mrow"><a class="ds-btn green" href="<?php echo esc_url( $L['places'] ); ?>"><?php echo dirs_icon( 'pin' ); ?>See all <?php echo esc_html( $many ); ?></a>
+			<?php if ( $map ) : ?>
 			<div class="ds-legend" aria-hidden="true"><span><i style="background:#f2b632"></i>under 40</span><span><i style="background:#ff9a6b"></i>40–99</span><span><i style="background:#ff6b4a"></i>100+</span></div>
-			<div class="ds-legend ds-klegend" aria-hidden="true"><?php foreach ( array_keys( dirs_kind_term_ids() ) as $kk ) : if ( ! empty( $d['kinds'][ $kk ] ) ) : ?><span><i class="m-<?php echo esc_attr( (string) dirs_kind( $kk )['marker'] ); ?>"></i><?php echo esc_html( (string) dirs_kind( $kk )['label'] ); ?></span><?php endif; endforeach; ?></div></div>
+			<div class="ds-legend ds-klegend" aria-hidden="true"><?php foreach ( array_keys( dirs_kind_term_ids() ) as $kk ) : if ( ! empty( $d['kinds'][ $kk ] ) ) : ?><span><i class="m-<?php echo esc_attr( (string) dirs_kind( $kk )['marker'] ); ?>"></i><?php echo esc_html( (string) dirs_kind( $kk )['label'] ); ?></span><?php endif; endforeach; ?></div>
+			<?php endif; ?></div>
 	</div>
+	<?php if ( $map ) : ?>
 	<div class="ds-map" data-ds-map role="region" aria-label="Map of <?php echo esc_attr( dirs_count_noun( (int) $d['total'] ) ); ?>">
 		<p class="ds-map-ph">Map loads here. <a href="<?php echo esc_url( $L['places'] ); ?>">See all <?php echo esc_html( $many ); ?> as a list</a>.</p>
 	</div>
+	<?php endif; ?>
 </div></section>
 	<?php
 	return ob_get_clean();
