@@ -41,7 +41,7 @@ $t( 'titles: name never cut (' . count( $rows ) . ' venues)', 0 === $cut );
 $t( 'titles: <=60 unless bare long name', 0 === $long, json_encode( $tiers ) );
 
 // Crawl: no "1 courses" / "1 miles" style counts on sample pages.
-$urls = array( '/', '/places/', '/places/england/kent/', '/places/scotland/', '/places/mid-kent-golf-club/', '/search/?geodir_search=1&stype=gd_place&s=&snear=Gravesend', '/places/category/driving-ranges/', '/places/inverness-crazy-golf/' );
+$urls = array( '/', '/golf/', '/golf/england/kent/', '/golf/scotland/', '/golf/mid-kent-golf-club/', '/search/?geodir_search=1&stype=gd_place&s=&snear=Gravesend', '/golf/category/driving-ranges/', '/golf/inverness-crazy-golf/' );
 $re = '/(?<![\d.,])1(?:\.0)? (courses|venues|places|miles|results|listings|ranges|driving ranges|clubs|towns|reviews|bays)\b/';
 foreach ( $urls as $u ) {
 	$b = wp_remote_retrieve_body( wp_remote_get( 'http://localhost:8081' . $u, array( 'timeout' => 60 ) ) );

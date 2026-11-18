@@ -52,7 +52,7 @@ $ck( false !== strpos( $html, 'body' ) && false === strpos( $html, 'class="ds-no
 $venue = $GLOBALS['wpdb']->get_row( "SELECT p.post_name, d.latitude, d.longitude, d.street, d.city FROM " . dirs_join( true ) . " WHERE d.last_checked IS NOT NULL AND d.last_checked <> '' AND p.post_title NOT LIKE '%(TEST)%' AND d.latitude IS NOT NULL AND d.latitude <> 0 LIMIT 1", ARRAY_A ); // phpcs:ignore
 $ck( (bool) $venue, 'found a checked listing with a pin to fetch' );
 if ( $venue ) {
-	list( $code, $html, $url ) = $fetch( '/places/' . $venue['post_name'] . '/' );
+	list( $code, $html, $url ) = $fetch( '/golf/' . $venue['post_name'] . '/' );
 	$ck( 200 === $code, "listing $url is $code" );
 	$ck( false === strpos( $html, 'ds-wx' ) && false === strpos( $html, 'Weather this week' ) && false === strpos( $html, 'data-ds="weather-link"' ) && false === strpos( $html, 'ds-wx-ph' ), 'listing has no weather box, link or placeholder' );
 	$ck( false !== strpos( $html, 'data-ds-vmap' ), 'listing still has a map canvas in osm-test mode' );

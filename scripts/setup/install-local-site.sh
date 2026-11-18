@@ -155,7 +155,7 @@ fi
 wpt plugin activate geodirectory blockstrap-page-builder-blocks --quiet
 if [ ! -d "$WP_PATH/wp-content/plugins/geodir_location_manager" ]; then
   if [ -n "${LM_ZIP:-}" ] && [ -f "$LM_ZIP" ]; then wpt plugin install "$LM_ZIP" --quiet
-  else log "WARNING: no Location Manager (set LM_ZIP). Location pages (/location/...) will not work without it."; fi
+  else log "WARNING: no Location Manager (set LM_ZIP). Location pages (/golf/...) will not work without it."; fi
 fi
 [ -d "$WP_PATH/wp-content/plugins/geodir_location_manager" ] && wpt plugin activate geodir_location_manager --quiet
 sync_theme
@@ -225,5 +225,5 @@ flush
 # 10. quick check
 log "Checks"
 wpt core version
-for u in / /places/ /location/ ; do printf '%-12s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code} %{time_total}s' "$SITE_URL$u")"; done
+for u in / /golf/ /golf/england/ ; do printf '%-12s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code} %{time_total}s' "$SITE_URL$u")"; done
 log "Done. Admin: $SITE_URL/wp-admin/ (user $ADMIN_USER; password in $SECRETS). The site is noindex (Settings > Reading)."

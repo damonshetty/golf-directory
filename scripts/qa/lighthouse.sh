@@ -5,7 +5,7 @@ set -u
 OUT="${1:-/workspace/golf/research/lh/check-$(date +%m%d-%H%M)}"; BASE="${2:-http://localhost:8083}"
 LH="${LH:-$(command -v lighthouse || echo /home/box/.local/bin/lighthouse)}"
 mkdir -p "$OUT"; fail=0
-for pair in "home|/" "town|/places/england/kent/gravesend/" "venue|/places/royal-st-davids-golf-club/" "learn|/learn/" ${EXTRA:-}; do
+for pair in "home|/" "town|/golf/england/kent/gravesend/" "venue|/golf/royal-st-davids-golf-club/" "learn|/learn/" ${EXTRA:-}; do
   n="${pair%%|*}"; u="$BASE${pair#*|}"
   CHROME_PATH="${CHROME_PATH:-/usr/bin/google-chrome}" "$LH" "$u" --quiet --chrome-flags="--headless=new --no-sandbox" \
     --output=json --output-path="$OUT/$n.json" --only-categories=performance,accessibility,best-practices,seo || { echo "$n: lighthouse failed"; fail=1; continue; }

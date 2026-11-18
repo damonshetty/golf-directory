@@ -163,7 +163,7 @@ function dirs_kind_url( $k, $place = array() ) {
 	if ( ! $x ) {
 		return dirs_places_url();
 	}
-	$path = trim( (string) dirs_cfg( 'places.places_path', 'places' ), '/' ) . '/category/' . $x['slug'] . '/';
+	$path = dirs_places_path() . '/category/' . $x['slug'] . '/';
 	foreach ( array( 'country_slug', 'region_slug', 'city_slug' ) as $p ) {
 		if ( empty( $place[ $p ] ) ) {
 			break;

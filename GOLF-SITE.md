@@ -644,3 +644,10 @@ seo.php, sitemap.php, directory-config.php.
 - Every front-end page, including noindex ones, now prints `og:url` matching its canonical (or the clean main-page URL when no canonical is printed), a default `og:image` (1200×630 PNG built from our own cartoon crest on the theme green; no third-party photos), and `twitter:card` `summary_large_image`. Regenerated with `python3 scripts/build-og-share.py`.
 - A slashless `/page/N` 301s in one hop to the slashed URL, keeping any query string. Front-page `/page/N` goes straight to `/`; a slashless `/location/.../page/N` goes straight to `/places/.../page/N/`.
 - URL slugs, the `/places/` prefix, `/location/` twins and the index gate are unchanged.
+
+## 0.3.73 (18 Nov 2026): listing URLs under /golf/ (local only, still noindex)
+
+- Venue, area, category and listing-root URLs now use `/golf/` (`/golf/{slug}/`, `/golf/{country}/{county}/{town}/`, `/golf/category/{slug}/`, `/golf/`). Country hubs live at `/golf/england/` and so on: one URL per area.
+- `/location/...` and `/places/...` 301 in one hop to the matching `/golf/` URL (nation and county aliases, town-is-county and renamed venues resolved in that same hop). `/location/` goes to `/golf/england/`; `/location/uk/` (and the other UK aliases) still go to `/`.
+- WordPress 404 permalink guessing and old-slug guessing are off, so utility paths (`/badge/`, `/for-venues/badge/`, `/park/`, `/links/`, `/add-listing/foo/`) return a real 404 instead of a venue. Renamed venues under `/golf/{slug}/` still 301 via the theme map.
+- The index gate is unchanged (still off; `blog_public=0`).

@@ -114,7 +114,7 @@ return array(
 
 	/* ---------------------------------------------------------------- kinds (venue categories, 0.3.0) */
 	// What a visitor goes to play. Each kind is a GeoDirectory category (top level), so it has its own page
-	// (/places/category/driving-ranges/, also per place: /places/category/driving-ranges/england/west-yorkshire/leeds/).
+	// (/golf/category/driving-ranges/, also per place: /golf/category/driving-ranges/england/west-yorkshire/leeds/).
 	// Decision 8 Oct 2026: a multi-activity venue is ONE listing tagged into every kind it offers (golf + range + footgolf);
 	// the courses of a golf club stay as course rows under the club (fields.subunits). Order here = order on the site.
 	//   label / slug / plural (headings: "Driving ranges in Leeds") / icon / chip (one listing) / one + many (counts on a
@@ -838,14 +838,14 @@ return array(
 			'Scotland'         => array( 'scotland', 'council areas' ),
 			'Northern Ireland' => array( 'northern-ireland', 'counties' ),
 		),
-		'category_min'    => 5,                       // 0.3.58 (MR round 2): category archives (/places/category/x/[place/]) need 5 open venues to be indexed / in the sitemap
+		'category_min'    => 5,                       // 0.3.58 (MR round 2): category archives (/golf/category/x/[place/]) need 5 open venues to be indexed / in the sitemap
 		'thin_page_min'   => 3,                       // county / filter pages with fewer listings than this are noindex
 		'town_index_min'  => 2,                       // 0.3.26 (Carp rule): town pages with fewer of their own venues are noindex, follow
 		'tag_place_min'   => 5,                       // 0.3.26 (Carp rule): tag or category x county/town pages under this are noindex + out of the sitemap
 		'town_near_miles' => 10,                      // 0.3.10 (0.3.34: 10, Carp lesson 2): town pages also list venues filed under other towns within this many miles
 		'town_near_max'   => 0,                       // 0.3.34: 0 = count them all (intro)
 		'town_near_show'  => 24,                      // 0.3.34: cards shown in the Near section (nearest first)
-		'places_path'     => 'places',                // GeoDirectory archive slug (/places/)
+		'places_path'     => 'golf',                  // GeoDirectory archive slug (/golf/)
 		'group_path'      => 'club',                  // group hub base (/club/{slug}/)
 	),
 

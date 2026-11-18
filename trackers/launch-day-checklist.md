@@ -11,7 +11,7 @@ prepares, drafts and checks, but never spends money, switches on indexing, pushe
 - [ ] Fresh DB backup (`scripts/db/backup.sh --files`) copied off the box.
 - [ ] Booking allowlist (`directory-config.php` → `booking.allowlist`) only holds exact URLs found on each club's own site.
 - [ ] Website health pass run within the last month (`scripts/qa/site-health.py`, then `site-health-apply.php`): no "bad" site still linked; every "suspect" row checked by a person. Hacked sites never go on the owner's to-do list.
-- [ ] `scripts/qa/counts-check.py` passes (every count agrees: home, /places/, nation pages, llms.txt, database).
+- [ ] `scripts/qa/counts-check.py` passes (every count agrees: home, /golf/, nation pages, llms.txt, database).
 - [ ] No page shows £0 (price guard 0.3.25) and no listing shows two status badges.
 - [ ] Independent reviewer pass done on the last batch of changes (a fresh agent or person, not the one who made them).
 - [ ] **Live** DB backed up too: phpMyAdmin quick export (SQL, gzip) downloaded to the owner's PC, sha256 checked against the file on the box/host, before every deploy.

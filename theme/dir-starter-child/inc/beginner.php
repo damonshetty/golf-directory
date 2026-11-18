@@ -75,7 +75,7 @@ function dirs_begin_render() {
 			$h .= $near_l[ $k ] ? '<p class="gq-meta">Nearest to ' . esc_html( $near[2] ) . ' (within 25 miles):</p><ul class="bg-near">' . implode( '', array_map( 'dirs_begin_card', $near_l[ $k ] ) ) . '</ul>' : '<p class="gq-meta">None within 25 miles of ' . esc_html( $near[2] ) . ' in our checked listings yet.</p>';
 		}
 		$kd = 'nine' === $k ? null : dirs_kind( $k );
-		$h .= '<p><a href="' . esc_url( $kd ? dirs_term_url( $kd['slug'], 'gd_placecategory' ) : home_url( '/places/' ) ) . '">' . esc_html( 'nine' === $k ? 'Browse all courses ›' : 'All ' . $kd['plural'] . ' ›' ) . '</a></p></li>';
+		$h .= '<p><a href="' . esc_url( $kd ? dirs_term_url( $kd['slug'], 'gd_placecategory' ) : dirs_places_url() ) . '">' . esc_html( 'nine' === $k ? 'Browse all courses ›' : 'All ' . $kd['plural'] . ' ›' ) . '</a></p></li>';
 	}
 	$h .= '</ol><p class="gq-note">Always check opening times, club hire and prices with the venue before you go. Next: <a href="' . esc_url( home_url( '/played/' ) ) . '">tick off the courses you play</a>.</p>';
 	return $h . '</div></div>';

@@ -119,7 +119,7 @@ add_action( 'template_redirect', function () {
 	if ( is_admin() || ! is_404() ) {
 		return;
 	}
-	$base  = dirs_cfg( 'places.places_path', 'places' );
+	$base  = dirs_places_path();
 	$path  = trim( (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ), '/' ); // phpcs:ignore
 	$parts = explode( '/', $path );
 	if ( 2 !== count( $parts ) || $base !== $parts[0] ) {

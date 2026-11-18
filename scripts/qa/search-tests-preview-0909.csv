@@ -8,16 +8,16 @@ Royal County Down,,>=1,,,,Royal County Down Golf Club,,,,,club name first
 St Enodoc,,>=1,,,,St Enodoc Golf Club,,,,,club name first
 crazy golf Blackpool,,>=2,,,Crazy,,,,,,kind + town
 Kent,,>=30,,,Golf in Kent,,,,,,county search
-,,,,,,,/location/england/kent/,golf in kent,,,county page (Location Manager)
-,,,,,,,/location/england/rutland/,"noindex",,,thin county page (3 listings) is noindex
-,,,,,,,/places/royal-county-down-golf-club/,Pin from Sport NI open data && google.com/maps/dir,,,NI HIGH pin = sportni_checked: Directions
-,,,,,,,/places/royal-portrush-golf-club/,,google.com/maps/dir,,NI pin not checked: no Directions
-,,,,,,,/places/st-enodoc-golf-club/,ds-btn-book && intelligentgolf,,,approved booking host (club's own system)
-,,,,,,,/places/staverton-park-golf-club/,,golfnow.co.uk/tee-times,,GolfNow never linked (decisions 16/32)
-,,,,,,,/places/strokes-adventure-golf/,£7.50,,,crazy golf activity price
-,,,,,,,/places/st-enodoc-golf-club/,noindex,comment-form && write a review,,listing noindex; reviews off
+,,,,,,,/golf/england/kent/,golf in kent,,,county page (Location Manager)
+,,,,,,,/golf/england/rutland/,"noindex",,,thin county page (3 listings) is noindex
+,,,,,,,/golf/royal-county-down-golf-club/,Pin from Sport NI open data && google.com/maps/dir,,,NI HIGH pin = sportni_checked: Directions
+,,,,,,,/golf/royal-portrush-golf-club/,,google.com/maps/dir,,NI pin not checked: no Directions
+,,,,,,,/golf/st-enodoc-golf-club/,ds-btn-book && intelligentgolf,,,approved booking host (club's own system)
+,,,,,,,/golf/staverton-park-golf-club/,,golfnow.co.uk/tee-times,,GolfNow never linked (decisions 16/32)
+,,,,,,,/golf/strokes-adventure-golf/,£7.50,,,crazy golf activity price
+,,,,,,,/golf/st-enodoc-golf-club/,noindex,comment-form && write a review,,listing noindex; reviews off
 ,,,,,,,/guides/,noindex,,,guides preview stays noindex
-,,,,,,,/places/,ds-row && dz-fc,,,A+ default: /places/ not blank with ~1950 listings (0.3.8 per-row rewrite)
+,,,,,,,/golf/,ds-row && dz-fc,,,A+ default: /golf/ not blank with ~1950 listings (0.3.8 per-row rewrite)
 sycamore driving range,,>=1,,,,Sycamores Golf Centre,,,,,b26: singular + kind phrase finds Sycamores Golf Centre (Golborne range Damon knows as Sycamore Driving Range)
 sycamors golf,,>=1,,,,Sycamores Golf Centre,,,,,b26: misspelt name -> Sycamores first
 leigh driving range,,>=5,Sycamores Golf Centre,,Driving ranges near Leigh,,,,,,b26: kind + town

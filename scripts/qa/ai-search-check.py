@@ -2,7 +2,7 @@
 """0.3.2 AI-search / structured-data checks (no browser, no JavaScript: what a crawler gets from plain HTTP).
 
   python3 scripts/qa/ai-search-check.py --base http://localhost:8083 [--wp "sudo -u www-data wp --path=/var/www/golf"]
-         [--extra /location/england/west-yorkshire/leeds/ ...] [--guide slug=N ...] [--guide-missing slug ...]
+         [--extra /golf/england/west-yorkshire/leeds/ ...] [--guide slug=N ...] [--guide-missing slug ...]
 
 Checks
   every page fetched: each <script type="application/ld+json"> parses, has @context https://schema.org and known types;
@@ -191,7 +191,7 @@ def check_hub(url, b, min_listings):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--base', default='http://localhost:8083')
-    ap.add_argument('--wp', default='', help='wp-cli command to list listing URLs (else crawl /places/)')
+    ap.add_argument('--wp', default='', help='wp-cli command to list listing URLs (else crawl /golf/)')
     ap.add_argument('--extra', nargs='*', default=[], help='extra county / town hub paths')
     ap.add_argument('--guide', nargs='*', default=[], help='slug=N: guide must be live with N listings')
     ap.add_argument('--guide-missing', nargs='*', default=[], help='slug: guide must 404')
@@ -209,7 +209,7 @@ def main():
         out = subprocess.run(a.wp + ' post list --post_type=gd_place --post_status=publish --field=url', shell=True, capture_output=True, text=True).stdout
         urls = [u.strip() for u in out.split() if u.startswith('http')]
     else:
-        seen, todo = set(), [base + '/places/']
+        seen, todo = set(), [base + '/golf/']
         while todo:
             p = todo.pop()
             if p in seen:
@@ -217,7 +217,7 @@ def main():
             seen.add(p)
             _, _, b = fetch(p)
             urls += re.findall(r'class="ds-rlink" href="([^"]+)"', b)
-            todo += [u for u in re.findall(r'href="(' + re.escape(base) + r'/places/page/\d+/)"', b) if u not in seen]
+            todo += [u for u in re.findall(r'href="(' + re.escape(base) + r'/golf/page/\d+/)"', b) if u not in seen]
     urls = sorted(set(urls))
     print(f'{len(urls)} listing pages')
     for u in urls:
@@ -228,9 +228,9 @@ def main():
     # Hubs: every county of every nation + extras
     hubs = set(base + p if p.startswith('/') else p for p in a.extra)
     for c in ('england', 'wales', 'scotland', 'northern-ireland'):
-        st, _, b = fetch(f'{base}/location/{c}/')
-        check_ld_generic(f'{base}/location/{c}/', b)
-        hubs |= set(re.findall(r'href="(' + re.escape(base) + r'/location/' + c + r'/[^/"]+/)"', b))
+        st, _, b = fetch(f'{base}/golf/{c}/')
+        check_ld_generic(f'{base}/golf/{c}/', b)
+        hubs |= set(re.findall(r'href="(' + re.escape(base) + r'/golf/' + c + r'/[^/"]+/)"', b))
     nfaq = 0
     for h in sorted(hubs):
         st, _, b = fetch(h)
@@ -242,7 +242,7 @@ def main():
     print(f'{len(hubs)} county / town pages, {nfaq} with FAQs')
 
     # Other pages: JSON-LD sanity only
-    for p in ('/', '/places/', '/places/category/golf-courses/', '/places/category/driving-ranges/', '/places/category/crazy-mini-adventure-golf/'):
+    for p in ('/', '/golf/', '/golf/category/golf-courses/', '/golf/category/driving-ranges/', '/golf/category/crazy-mini-adventure-golf/'):
         st, _, b = fetch(base + p)
         check_ld_generic(base + p, b)
         if p == '/':
@@ -254,11 +254,11 @@ def main():
     rp = urllib.robotparser.RobotFileParser()
     rp.parse(rb.splitlines())
     for bot in ALLOWED_BOTS:
-        check(rp.can_fetch(bot, base + '/places/'), f'robots.txt blocks {bot}')
+        check(rp.can_fetch(bot, base + '/golf/'), f'robots.txt blocks {bot}')
         check(not rp.can_fetch(bot, base + '/wp-admin/'), f'robots.txt lets {bot} into /wp-admin/')
     for bot in BLOCKED_BOTS:
-        check(not rp.can_fetch(bot, base + '/places/'), f'robots.txt allows {bot}')
-    check(rp.can_fetch('SomeOtherBot', base + '/places/'), 'robots.txt blocks other bots (should only block the listed ones)')
+        check(not rp.can_fetch(bot, base + '/golf/'), f'robots.txt allows {bot}')
+    check(rp.can_fetch('SomeOtherBot', base + '/golf/'), 'robots.txt blocks other bots (should only block the listed ones)')
     lines = [l for l in rb.strip().splitlines() if l.strip()]
     check(lines and lines[-1].startswith('Sitemap: '), 'robots.txt: Sitemap line is not last')
 

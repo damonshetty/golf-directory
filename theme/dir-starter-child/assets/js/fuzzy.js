@@ -244,13 +244,13 @@
 	/* 1.5.48 town and county pages. Same rules as dirs_sp_area_match(). 1.5.55: all four nations (dirs_sp_js_index()):
 	   countries [name, -2, slug|0, venues]; counties [name, -1, slug|0, venues, country row (none = England)]; towns [name,
 	   county row, slug|0, venues]; places without a page [name, -3, parent, radius, lat, lon, country row]; aliases [alias, -4,
-	   target row]. idx.ab = '/location/', idx.su = the search page.
+	   target row]. idx.ab = '/golf/', idx.su = the search page.
 	   Returns [{ area: [name, county, path, venues, kind 0 county / 1 town / 2 country / 3 place, country, lat, lon, canonical], score }]. */
 	function areaRank( a ) { return [ 1, 2, 0, 3 ][ a[ 4 ] ]; }
 	function areaList( P ) {
 		var idx = P.idx;
 		if ( ! P.areas && idx.a ) {
-			var A = idx.a, ab = idx.ab || '/location/', pb = idx.pb || ab, eng = -1; /* 0.3.34: counties and towns on /places/ */
+			var A = idx.a, ab = idx.ab || '/golf/', pb = idx.pb || ab, eng = -1; /* 0.3.73: countries, counties and towns on /golf/ */
 			var sl = function ( a ) { return a[ 2 ] === 0 ? norm( a[ 0 ] ).replace( / /g, '-' ) : a[ 2 ]; }; /* slug 0 = name in lower case with hyphens */
 			A.forEach( function ( a, k ) { if ( a[ 1 ] === -2 && a[ 0 ] === 'England' ) { eng = k; } } );
 			var cty = function ( a ) { return a.length > 4 ? a[ 4 ] : eng; }; /* a county's country row */

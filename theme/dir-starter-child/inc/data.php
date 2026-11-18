@@ -242,11 +242,15 @@ function dirs_filtered_count( $req ) {
 }
 
 /* ---------- URLs ---------- */
+/** Listing archive path segment (`/golf/`). */
+function dirs_places_path() {
+	return trim( (string) dirs_cfg( 'places.places_path', 'golf' ), '/' );
+}
 function dirs_search_url() {
 	return function_exists( 'geodir_search_page_base_url' ) ? geodir_search_page_base_url() : home_url( '/search/' );
 }
 function dirs_places_url( $args = array() ) {
-	$base = function_exists( 'get_post_type_archive_link' ) ? get_post_type_archive_link( 'gd_place' ) : home_url( '/' . dirs_cfg( 'places.places_path', 'places' ) . '/' );
+	$base = function_exists( 'get_post_type_archive_link' ) ? get_post_type_archive_link( 'gd_place' ) : home_url( '/' . dirs_places_path() . '/' );
 	if ( ! $args ) {
 		return $base;
 	}
@@ -330,9 +334,9 @@ function dirs_country_counts() {
 	}
 	return $out;
 }
-/** Country hub URL (/location/{country}/). */
+/** Country hub URL (/golf/{country}/). */
 function dirs_country_url( $country ) {
-	return home_url( user_trailingslashit( 'location/' . dirs_country_slug( $country ) ) );
+	return home_url( user_trailingslashit( dirs_places_path() . '/' . dirs_country_slug( $country ) ) );
 }
 /** County / region page (0.3.34: /places/{country}/{region}/ via dirs_location_canonical()); falls back to the ?county= filter. */
 function dirs_county_url( $county, $country = '' ) {
@@ -603,3 +607,46 @@ function dirs_course_fees( $r ) {
 	}
 	return $out;
 }
+
+
+/**
+ * 0.3.73: keep GeoDirectory's CPT / category / tag rewrite slugs in line with places.places_path.
+ * Runs once when they drift (first request after a rename), then flush_rewrite_rules.
+ */
+function dirs_sync_gd_listing_slug( $flush = false ) {
+	if ( ! function_exists( 'geodir_get_option' ) ) {
+		return false;
+	}
+	$want = dirs_places_path();
+	$s    = get_option( 'geodir_settings', array() );
+	$cur  = $s['post_types']['gd_place']['rewrite']['slug'] ?? '';
+	if ( $cur === $want ) {
+		return false;
+	}
+	if ( isset( $s['post_types']['gd_place'] ) ) {
+		$s['post_types']['gd_place']['has_archive']     = $want;
+		$s['post_types']['gd_place']['rewrite']['slug'] = $want;
+	}
+	if ( isset( $s['taxonomies']['gd_placecategory'] ) ) {
+		$s['taxonomies']['gd_placecategory']['listing_slug']            = $want;
+		$s['taxonomies']['gd_placecategory']['args']['rewrite']['slug'] = $want;
+	}
+	if ( isset( $s['taxonomies']['gd_place_tags'] ) ) {
+		$s['taxonomies']['gd_place_tags']['listing_slug']            = $want . '/tags';
+		$s['taxonomies']['gd_place_tags']['args']['rewrite']['slug'] = $want . '/tags';
+	}
+	update_option( 'geodir_settings', $s );
+	if ( $flush ) {
+		flush_rewrite_rules( false );
+	}
+	return true;
+}
+// Update the option before GeoDirectory registers the CPT (init 10); flush after, once, if it drifted.
+add_action( 'plugins_loaded', function () {
+	$GLOBALS['dirs_listing_slug_flushed'] = dirs_sync_gd_listing_slug( false );
+}, 20 );
+add_action( 'init', function () {
+	if ( ! empty( $GLOBALS['dirs_listing_slug_flushed'] ) ) {
+		flush_rewrite_rules( false );
+	}
+}, 20 );

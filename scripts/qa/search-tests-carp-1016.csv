@@ -11,9 +11,9 @@ leygh driving range,,>=1,Sycamores,,,,,,,,0.3.25: close spelling of the town kep
 sycamore,,>=1,,,,Sycamores,,,,,0.3.25: close spelling of the name kept
 bangor,,1,,,,Bangor St Deiniol,,,,,0.3.25: one word: no nearby-town expansion (two Bangors -> choice cards)
 st andrews links,,>=1,,,,,,,,,0.3.25 smoke
-tehidy price page,,,,,,,/places/tehidy-park-golf-club/,priceRange,"""priceRange"":""£0",,0.3.25: never a £0 in schema
-no price listing,,,Prices,,,,/places/perranporth-golf-club/,,£0<,,0.3.25: no price -> 'see website' line not £0
+tehidy price page,,,,,,,/golf/tehidy-park-golf-club/,priceRange,"""priceRange"":""£0",,0.3.25: never a £0 in schema
+no price listing,,,Prices,,,,/golf/perranporth-golf-club/,,£0<,,0.3.25: no price -> 'see website' line not £0
 footer credit,,,,,,,/,GeoNames,,,0.3.25: CC BY 4.0 credit for nearby towns
 home title,,,,,UK courses,,/,,,,0.3.25: no repeated keywords in the home title
 search noindex follow,,,,,,,/search/?geodir_search=1&stype=gd_place&s=haydock+park+golf+club,"content='noindex",rel="canonical",,0.3.25: search pages noindex and no canonical
-listing canonical,,,,,,,/places/haydock-park-golf-club/,rel="canonical" && og:title,,,0.3.25: self canonical + og:title
+listing canonical,,,,,,,/golf/haydock-park-golf-club/,rel="canonical" && og:title,,,0.3.25: self canonical + og:title

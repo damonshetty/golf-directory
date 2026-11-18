@@ -12,6 +12,55 @@ function dirs_is_location_hub() {
 }
 
 /**
+ * 0.3.73: the country hub now lives on the listing archive /golf/{country}/ (page 1, no filters).
+ * That page is the county index (previously /location/{country}/), not the long venue list.
+ */
+function dirs_is_country_hub() {
+	if ( is_admin() || is_tax() || is_search() || ( function_exists( 'geodir_is_page' ) && geodir_is_page( 'search' ) ) ) {
+		return false;
+	}
+	if ( ! is_post_type_archive( 'gd_place' ) ) {
+		return false;
+	}
+	$co = (string) get_query_var( 'country' );
+	$re = (string) get_query_var( 'region' );
+	$ci = (string) get_query_var( 'city' );
+	if ( '' === $co || '' !== $re || '' !== $ci ) {
+		return false;
+	}
+	if ( ! isset( dirs_countries()[ $co ] ) ) {
+		return false;
+	}
+	if ( function_exists( 'dirs_active_filters' ) && dirs_active_filters() ) {
+		return false;
+	}
+	if ( (int) get_query_var( 'paged' ) > 1 ) {
+		return false;
+	}
+	return true;
+}
+
+/** Loc array for the current /golf/{country}/ hub, or null. */
+function dirs_country_hub_loc() {
+	$co = (string) get_query_var( 'country' );
+	if ( '' === $co || ! isset( dirs_countries()[ $co ] ) ) {
+		return null;
+	}
+	$name = dirs_countries()[ $co ];
+	return array(
+		'country'      => $name,
+		'region'       => '',
+		'city'         => '',
+		'country_slug' => $co,
+		'region_slug'  => '',
+		'city_slug'    => '',
+		'label'        => $name,
+		'places_url'   => dirs_ix_places_url( $co ),
+		'type'         => 'country',
+	);
+}
+
+/**
  * Current LM location as a structured array (or null).
  *
  * @return array{country:string,region:string,city:string,country_slug:string,region_slug:string,city_slug:string,label:string,places_url:string,type:string}|null
@@ -49,7 +98,7 @@ function dirs_location_ctx() {
 			'region_slug'  => '',
 			'city_slug'    => '',
 			'label'        => $country,
-			'places_url'   => home_url( user_trailingslashit( 'places/' . ( $l->country_slug ?? sanitize_title( $country ) ) ) ),
+			'places_url'   => dirs_ix_places_url( (string) ( $l->country_slug ?? sanitize_title( $country ) ) ),
 			'type'         => 'country',
 		);
 		return $ctx;
@@ -60,8 +109,8 @@ function dirs_location_ctx() {
 	$type   = '' !== $city ? 'city' : 'region';
 	$cslug  = (string) ( $l->country_slug ?? 'england' );
 	$places = '' !== $city
-		? home_url( user_trailingslashit( 'places/' . $cslug . '/' . $l->region_slug . '/' . $l->city_slug ) )
-		: home_url( user_trailingslashit( 'places/' . $cslug . '/' . $l->region_slug ) );
+		? dirs_ix_places_url( $cslug . '/' . $l->region_slug . '/' . $l->city_slug )
+		: dirs_ix_places_url( $cslug . '/' . $l->region_slug );
 	$cname  = trim( (string) ( $l->country ?? '' ) );
 	if ( '' === $cname ) {
 		$cname = dirs_countries()[ $cslug ] ?? 'England';
@@ -178,8 +227,8 @@ function dirs_location_category_counts( $loc, $ids ) {
 			continue;
 		}
 		$path = 'country' === $loc['type']
-			? 'places/category/' . $term->slug . '/' . $loc['country_slug'] . '/'
-			: 'places/category/' . $term->slug . '/' . $loc['country_slug'] . '/' . $loc['region_slug'] . '/';
+			? dirs_places_path() . '/category/' . $term->slug . '/' . $loc['country_slug'] . '/'
+			: dirs_places_path() . '/category/' . $term->slug . '/' . $loc['country_slug'] . '/' . $loc['region_slug'] . '/';
 		if ( 'city' === $loc['type'] && '' !== $loc['city_slug'] ) {
 			$path .= $loc['city_slug'] . '/';
 		}
@@ -262,7 +311,7 @@ function dirs_location_counties( $loc ) {
 /** Canonical URL of a location hub. */
 function dirs_location_canonical( $loc ) {
 	if ( 'country' === $loc['type'] ) {
-		return home_url( user_trailingslashit( 'location/' . $loc['country_slug'] ) ); // country hub: own content, self-canonical
+		return dirs_ix_places_url( $loc['country_slug'] ); // country hub: own content, self-canonical at /golf/{country}/
 	}
 	// 0.3.34 (indexing lessons #2/#7/#9): every county / town link goes to the /places/ copy (the canonical one), and a
 	// town that is the whole of its same-name county (Cardiff in Cardiff) links straight to the county.
@@ -325,10 +374,12 @@ function dirs_location_meta_description( $loc, $total ) {
 }
 
 add_action( 'wp', function () {
-	if ( ! dirs_is_location_hub() ) {
-		return;
+	$loc = null;
+	if ( dirs_is_country_hub() ) {
+		$loc = dirs_country_hub_loc();
+	} elseif ( dirs_is_location_hub() ) {
+		$loc = dirs_location_ctx();
 	}
-	$loc = dirs_location_ctx();
 	if ( ! $loc ) {
 		return;
 	}
@@ -377,7 +428,7 @@ add_action( 'wp', function () {
 
 		$crumbs = array(
 			array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ),
-			array( '@type' => 'ListItem', 'position' => 2, 'name' => dirs_n( 'Many' ), 'item' => home_url( '/places/' ) ) /* 1.5.55: all venues (the archive link carries the current location here) */,
+			array( '@type' => 'ListItem', 'position' => 2, 'name' => dirs_n( 'Many' ), 'item' => dirs_places_url() ) /* 1.5.55: all venues (the archive link carries the current location here) */,
 		);
 		$pos = 3;
 		if ( 'country' === $loc['type'] ) {
@@ -693,7 +744,7 @@ function dirs_render_location() {
 	// Breadcrumbs.
 	$bc = array(
 		'<a href="' . esc_url( home_url( '/' ) ) . '">Home</a>',
-		'<a href="' . esc_url( home_url( '/places/' ) ) . '">' . esc_html( dirs_n( 'Many' ) ) . '</a>',
+		'<a href="' . esc_url( dirs_places_url() ) . '">' . esc_html( dirs_n( 'Many' ) ) . '</a>',
 	);
 	$bc[] = '<a href="' . esc_url( dirs_country_url( $loc['country'] ) ) . '">' . esc_html( $loc['country'] ) . '</a>'; // 1.5.55
 	if ( 'city' === $loc['type'] ) {
@@ -732,7 +783,7 @@ function dirs_render_location() {
 		? sprintf( ( dirs_n( 'Many' ) . ' in %s (%s)' ), $loc['label'], number_format_i18n( $total ) )
 		: sprintf( ( dirs_n( 'Many' ) . ' in %s (%s–%s of %s)' ), $loc['label'], number_format_i18n( $from ), number_format_i18n( $to ), number_format_i18n( $total ) );
 
-	$base_url = 'country' === $loc['type'] ? dirs_location_canonical( $loc ) : home_url( user_trailingslashit( 'location/' . $loc['country_slug'] . '/' . $loc['region_slug'] . ( '' !== $loc['city_slug'] ? '/' . $loc['city_slug'] : '' ) ) ); // this hub's own ?pg= pages (noindex, follow)
+	$base_url = dirs_location_canonical( $loc ); // area URL under /golf/ (LM twins 301 here)
 
 	$pag = '';
 	if ( $pages > 1 ) {
@@ -836,7 +887,7 @@ function dirs_render_location_country( $loc ) {
 
 	$bc = array(
 		'<a href="' . esc_url( home_url( '/' ) ) . '">Home</a>',
-		'<a href="' . esc_url( home_url( '/places/' ) ) . '">' . esc_html( dirs_n( 'Many' ) ) . '</a>',
+		'<a href="' . esc_url( dirs_places_url() ) . '">' . esc_html( dirs_n( 'Many' ) ) . '</a>',
 		'<span aria-current="page">' . esc_html( $loc['country'] ) . '</span>',
 	);
 	$aw = dirs_area_word( $loc['country'], true, count( $counties ) );
@@ -890,7 +941,9 @@ function dirs_render_location_country( $loc ) {
 			<h2 id="ds-loc-h2"><?php echo esc_html( sprintf( '%s in %s (%s)', ucfirst( $aw ), $loc['country'], number_format_i18n( count( $counties ) ) ) ); ?></h2>
 			<ul class="ds-cty-list" aria-labelledby="ds-loc-h2"><?php echo $list; // phpcs:ignore ?></ul>
 			<?php // 1.5.55: /places/{country}/ (England is no longer every venue). ?>
+			<?php if ( untrailingslashit( $loc['places_url'] ) !== untrailingslashit( dirs_location_canonical( $loc ) ) ) : ?>
 			<p class="ds-loc-all"><a class="ds-btn green" href="<?php echo esc_url( $loc['places_url'] ); ?>">View all <?php echo esc_html( number_format_i18n( $total ) ); ?> venues, with filters</a></p>
+			<?php endif; ?>
 		</div>
 
 		<?php echo $cat_html; // phpcs:ignore ?>
@@ -1015,77 +1068,7 @@ function dirs_location_licence_note( $loc ) {
 	return '' !== $n ? ' ' . esc_html( $n ) : '';
 }
 
-/*
- * /location/ (no country) → the England hub; an unknown country → England; a removed or unknown town → its county hub.
- * 1.5.55: Wales, Scotland and Northern Ireland have their own hubs (they were redirected to England before).
- * Runs before Location Manager's own fallback redirect to /location/.
- */
-add_action( 'template_redirect', function () {
-	if ( is_admin() || ! defined( 'GEODIR_LOCATIONS_TABLE' ) ) {
-		return;
-	}
-	$path  = trim( (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ), '/' );
-	$parts = explode( '/', $path );
-	if ( 'location' !== ( $parts[0] ?? '' ) ) {
-		return;
-	}
-	global $wpdb;
-	$england = home_url( user_trailingslashit( 'location/england' ) );
-	if ( 1 === count( $parts ) ) {
-		wp_safe_redirect( $england, 301, 'DIRS' );
-		exit;
-	}
-	if ( in_array( $parts[1], array( 'near', 'me', 'page' ), true ) ) {
-		return;
-	}
-	$country = sanitize_title( $parts[1] );
-	$known   = array_map( 'strval', (array) $wpdb->get_col( 'SELECT DISTINCT country_slug FROM ' . GEODIR_LOCATIONS_TABLE ) );
-	if ( ! in_array( $country, $known, true ) ) {
-		// 1.5.59: /location/uk/ (and bare UK aliases) → home country browse, not England.
-		if ( in_array( $country, array( 'uk', 'united-kingdom', 'great-britain', 'gb' ), true ) ) {
-			wp_safe_redirect( home_url( '/' ), 301, 'DIRS' );
-			exit;
-		}
-		$calias = dirs_ix_country_aliases();
-		$to     = isset( $calias[ $country ] ) && in_array( $calias[ $country ], $known, true ) ? home_url( user_trailingslashit( 'location/' . $calias[ $country ] ) ) : $england;
-		wp_safe_redirect( $to, 301, 'DIRS' );
-		exit;
-	}
-	if ( count( $parts ) < 3 || '' === $parts[2] || 'page' === $parts[2] ) {
-		return;
-	}
-	$region = sanitize_title( $parts[2] );
-	$has_region = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT location_id FROM ' . GEODIR_LOCATIONS_TABLE . ' WHERE country_slug = %s AND region_slug = %s LIMIT 1', $country, $region ) );
-	if ( ! $has_region ) {
-		// 1.5.45 (REVIEW-1544 NICE-4): known aliases → the right county (one 301); anything else is a real 404.
-		// 0.3.26: alias table shared with the /places/ redirects (inc/indexing.php); only an existing target is used.
-		$real  = dirs_ix_region_resolve( $country, $region );
-		$alias = '' !== $real ? array( $region => $real ) : array();
-		if ( isset( $alias[ $region ] ) ) {
-			$tail = ( count( $parts ) >= 4 && '' !== $parts[3] && 'page' !== $parts[3] ) ? '/' . sanitize_title( $parts[3] ) : '';
-			$tgt  = 'location/' . $country . '/' . $alias[ $region ];
-			if ( $tail && ! $wpdb->get_var( $wpdb->prepare( 'SELECT location_id FROM ' . GEODIR_LOCATIONS_TABLE . ' WHERE country_slug = %s AND region_slug = %s AND city_slug = %s LIMIT 1', $country, $alias[ $region ], ltrim( $tail, '/' ) ) ) ) {
-				$tail = '';
-			}
-			wp_safe_redirect( home_url( user_trailingslashit( $tgt . $tail ) ), 301, 'DIRS' );
-			exit;
-		}
-		global $wp_query;
-		$wp_query->set_404();
-		status_header( 404 );
-		nocache_headers();
-		include get_query_template( '404' );
-		exit;
-	}
-	if ( count( $parts ) >= 4 && '' !== $parts[3] && 'page' !== $parts[3] ) {
-		$city = sanitize_title( $parts[3] );
-		$has_city = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT location_id FROM ' . GEODIR_LOCATIONS_TABLE . ' WHERE country_slug = %s AND region_slug = %s AND city_slug = %s LIMIT 1', $country, $region, $city ) );
-		if ( ! $has_city ) {
-			wp_safe_redirect( home_url( user_trailingslashit( 'location/' . $country . '/' . $region ) ), 301, 'DIRS' );
-			exit;
-		}
-	}
-}, 0 );
+/* 0.3.73: /location/... 301s to /golf/... are in inc/canonical.php (dirs_legacy_golf_target). */
 
 /**
  * 0.1.1: one spelling per county, as on the carp site (its 1.5.56 renamed the LM region "County Londonderry" to

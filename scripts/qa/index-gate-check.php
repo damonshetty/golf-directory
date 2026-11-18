@@ -154,7 +154,7 @@ $non = $wpdb->get_col( $wpdb->prepare(
 ) ); // phpcs:ignore
 $ck( count( $non ) >= 5, 'non-wave sample (' . count( $non ) . ')' );
 
-$paths = array( '/', '/places/', '/location/england/', '/location/scotland/', '/learn/', '/search/?s=leeds' );
+$paths = array( '/', '/golf/', '/golf/england/', '/golf/scotland/', '/learn/', '/search/?s=leeds' );
 foreach ( $sample_wave as $id ) {
 	$u = get_permalink( $id );
 	if ( $u ) {
@@ -175,10 +175,10 @@ foreach ( dirs_gate_hub_counts() as $k => $n ) {
 		continue;
 	}
 	if ( $n >= dirs_gate_hub_min() && '' === $thick ) {
-		$thick = '/places/' . $k . '/';
+		$thick = '/golf/' . $k . '/';
 	}
 	if ( $n > 0 && $n < dirs_gate_hub_min() && '' === $thin ) {
-		$thin = '/places/' . $k . '/';
+		$thin = '/golf/' . $k . '/';
 	}
 }
 if ( $thick ) {
@@ -187,7 +187,7 @@ if ( $thick ) {
 if ( $thin ) {
 	$paths[] = $thin;
 }
-$paths[] = '/places/england/greater-london/london/'; // town: always noindex when gate is on
+$paths[] = '/golf/england/greater-london/london/'; // town: always noindex when gate is on
 $guides  = function_exists( 'dirs_guides_live_list' ) ? dirs_guides_live_list() : array();
 if ( $guides ) {
 	$paths[] = wp_parse_url( dirs_guide_url(), PHP_URL_PATH );
@@ -207,8 +207,8 @@ if ( $thick ) {
 	$util[] = array( $thick . '?utm_campaign=qa', $thick );
 	$util[] = array( $thick . 'page/2/', $thick );
 	$util[] = array( $thick . '?dist=10', $thick );
-	$loc_twin = preg_replace( '#^/places/#', '/location/', $thick );
-	$util[] = array( $loc_twin . '?pg=2', $thick ); // location page 2 canonicalises to the /places/ twin
+	$loc_twin = preg_replace( '#^/golf/#', '/location/', $thick );
+	$util[] = array( $loc_twin . '?pg=2', $thick ); // legacy /location/?pg=2 301s to the /golf/ county
 }
 $util[] = array( '/search/?s=leeds&geodir_search=1&stype=gd_place', '/search/' );
 $util[] = array( '/search/?snear=me&dist=10&geodir_search=1&stype=gd_place', '/search/' );
@@ -226,8 +226,8 @@ if ( function_exists( 'dirs_canon_counts' ) && defined( 'GEODIR_LOCATIONS_TABLE'
 		foreach ( (array) $terms as $term ) {
 			list( $all, $cat ) = dirs_canon_counts( (int) $term->term_id, $g['country'], $g['region'] );
 			if ( $all > 0 && $all === $cat ) {
-				$dup  = '/places/category/' . $term->slug . '/' . $g['country_slug'] . '/' . $g['region_slug'] . '/';
-				$want = function_exists( 'dirs_ix_places_url' ) ? wp_parse_url( dirs_ix_places_url( $g['country_slug'] . '/' . $g['region_slug'] ), PHP_URL_PATH ) : ( '/places/' . $g['country_slug'] . '/' . $g['region_slug'] . '/' );
+				$dup  = '/golf/category/' . $term->slug . '/' . $g['country_slug'] . '/' . $g['region_slug'] . '/';
+				$want = function_exists( 'dirs_ix_places_url' ) ? wp_parse_url( dirs_ix_places_url( $g['country_slug'] . '/' . $g['region_slug'] ), PHP_URL_PATH ) : ( '/golf/' . $g['country_slug'] . '/' . $g['region_slug'] . '/' );
 				$util[] = array( $dup, $want );
 				break 2;
 			}
@@ -332,7 +332,7 @@ foreach ( $non as $id ) {
 // Hubs
 list( $code, $html, $robots ) = $fetch( '/' );
 $ck( 200 === $code && false === strpos( $robots, 'noindex' ), "ON home indexable [{$robots}]" );
-list( $code, $html, $robots ) = $fetch( '/location/england/' );
+list( $code, $html, $robots ) = $fetch( '/golf/england/' );
 $ck( $code >= 200 && $code < 400 && false === strpos( $robots, 'noindex' ), "ON England hub indexable [{$robots}] status {$code}" );
 if ( $thick ) {
 	list( $code, $html, $robots ) = $fetch( $thick );
@@ -342,9 +342,9 @@ if ( $thin ) {
 	list( $code, $html, $robots ) = $fetch( $thin );
 	$ck( $code >= 200 && $code < 400 && false !== strpos( $robots, 'noindex' ), "ON thin county noindex {$thin} [{$robots}]" );
 }
-list( $code, $html, $robots ) = $fetch( '/places/' );
-$ck( $code >= 200 && $code < 400 && false !== strpos( $robots, 'noindex' ), "ON /places/ archive noindex [{$robots}]" );
-list( $code, $html, $robots ) = $fetch( '/places/england/greater-london/london/' );
+list( $code, $html, $robots ) = $fetch( '/golf/' );
+$ck( $code >= 200 && $code < 400 && false !== strpos( $robots, 'noindex' ), "ON /golf/ archive noindex [{$robots}]" );
+list( $code, $html, $robots ) = $fetch( '/golf/england/greater-london/london/' );
 if ( $code >= 200 && $code < 400 ) {
 	$ck( false !== strpos( $robots, 'noindex' ), "ON town page noindex [{$robots}]" );
 }

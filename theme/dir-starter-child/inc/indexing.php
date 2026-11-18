@@ -117,9 +117,9 @@ function dirs_ix_town_is_county( $c, $r, $t ) {
 	$nt = dirs_ix_loc_count( "$c/$r/$t" );
 	return ( $nt > 0 && $nt === dirs_ix_loc_count( "$c/$r" ) ) ? dirs_ix_places_url( "$c/$r" ) : '';
 }
-/** /places/<path>/ URL. */
+/** /golf/<path>/ URL. */
 function dirs_ix_places_url( $path ) {
-	return home_url( user_trailingslashit( dirs_cfg( 'places.places_path', 'places' ) . '/' . trim( $path, '/' ) ) );
+	return home_url( user_trailingslashit( dirs_places_path() . '/' . trim( $path, '/' ) ) );
 }
 
 /* ---------- sitemap: one index ---------- */
@@ -146,7 +146,7 @@ add_filter( 'geodir_location_sitemaps_locations_pre_url_list', function ( $list,
 		$depth = substr_count( $k, '/' );
 		$lm    = '' !== $v[1] ? gmdate( 'c', strtotime( $v[1] . ' UTC' ) ) : '';
 		if ( 'country' === $type && 0 === $depth && $v[0] > 0 ) {
-			$out[] = array( 'loc' => home_url( user_trailingslashit( 'location/' . $k ) ), 'lastmod' => $lm ); // country hub (own content, self-canonical)
+			$out[] = array( 'loc' => dirs_ix_places_url( $k ), 'lastmod' => $lm ); // country hub (own content, self-canonical)
 		} elseif ( 'region' === $type && 1 === $depth && $v[0] >= $min_r ) {
 			$out[] = array( 'loc' => dirs_ix_places_url( $k ), 'lastmod' => $lm );
 		} elseif ( 'city' === $type && 2 === $depth && $v[0] >= $min_t && $v[0] !== (int) ( dirs_ix_loc_counts()[ dirname( $k ) ][0] ?? -1 ) ) {
@@ -219,7 +219,7 @@ add_action( 'template_redirect', function () {
 	if ( is_admin() || ! is_404() || ! defined( 'GEODIR_LOCATIONS_TABLE' ) ) {
 		return;
 	}
-	$base  = dirs_cfg( 'places.places_path', 'places' );
+	$base  = dirs_places_path();
 	$path  = trim( (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ), '/' ); // phpcs:ignore
 	$parts = array_map( 'sanitize_title', explode( '/', $path ) );
 	if ( $base !== ( $parts[0] ?? '' ) || count( $parts ) < 2 || array_intersect( $parts, array( 'page', 'feed', 'category', 'tags' ) ) ) {
@@ -271,7 +271,7 @@ add_action( 'template_redirect', function () {
 	}
 	$path  = trim( (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ), '/' ); // phpcs:ignore
 	$parts = explode( '/', $path );
-	$base  = trim( (string) dirs_cfg( 'places.places_path', 'places' ), '/' );
+	$base  = trim( (string) dirs_places_path(), '/' );
 	if ( ! in_array( $parts[0] ?? '', array( $base, 'location' ), true ) || count( $parts ) < 4 || in_array( $parts[1], array( 'category', 'tags', 'page' ), true ) || 'page' === $parts[3] ) {
 		return;
 	}

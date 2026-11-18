@@ -265,7 +265,7 @@ function dirs_gate_expected_sitemap_urls() {
 		if ( $n < $min || false !== strpos( $k, '/' ) ) {
 			continue;
 		}
-		$out[] = home_url( user_trailingslashit( 'location/' . $k ) );
+		$out[] = dirs_ix_places_url( $k );
 	}
 	$norm = array();
 	foreach ( $out as $u ) {
@@ -327,7 +327,7 @@ add_filter( 'geodir_location_sitemaps_locations_pre_url_list', function ( $list,
 		}
 		$depth = substr_count( $k, '/' );
 		if ( 'country' === $type && 0 === $depth ) {
-			$out[] = array( 'loc' => home_url( user_trailingslashit( 'location/' . $k ) ) );
+			$out[] = array( 'loc' => dirs_ix_places_url( $k ) );
 		} elseif ( 'region' === $type && 1 === $depth ) {
 			$out[] = array( 'loc' => dirs_ix_places_url( $k ) );
 		}

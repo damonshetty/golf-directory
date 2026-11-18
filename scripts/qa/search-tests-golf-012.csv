@@ -24,9 +24,9 @@ driving range,,5,,Wetherby Lane,,,/search/?geodir_search=1&stype=gd_place&s=&fac
 name + filter,,0,,Wetherby Lane,,,/search/?geodir_search=1&stype=gd_place&s=Wetherby+Lane&access=welcome,2: a filter on a name search also leaves closed courses out
 near me (Leeds),,2,,Wetherby Lane,,,/search/?geodir_search=1&stype=gd_place&s=&snear=near+me&sgeo_lat=53.7997&sgeo_lon=-1.5492&dist=25,2: Near me
 browse all,,21,,Wetherby Lane,,,/search/?geodir_search=1&stype=gd_place&s=,2: browse (all courses)
-West Yorkshire page,,,2 courses,Wetherby Lane,Golf in West Yorkshire,,/location/england/west-yorkshire/,2: location page count
-Leeds page,,,Golf courses in Leeds,Wetherby Lane,Golf in Leeds,,/location/england/west-yorkshire/leeds/,2 (18 Oct 2026: was '2 courses'; matched '12 courses' by substring and broke when real Leeds listings took the count to 14)
-Gwynedd page,,,2 courses,Old Harlech,Golf in Gwynedd,,/location/wales/gwynedd/,2
+West Yorkshire page,,,2 courses,Wetherby Lane,Golf in West Yorkshire,,/golf/england/west-yorkshire/,2: location page count
+Leeds page,,,Golf courses in Leeds,Wetherby Lane,Golf in Leeds,,/golf/england/west-yorkshire/leeds/,2 (18 Oct 2026: was '2 courses'; matched '12 courses' by substring and broke when real Leeds listings took the count to 14)
+Gwynedd page,,,2 courses,Old Harlech,Golf in Gwynedd,,/golf/wales/gwynedd/,2
 home,,,21 golf courses,,,,/,"2: home total (0.3.1: each count says what it is; golf courses only here, so no ""places to play"" total)"
 Newry,,2,Royal County Down Test Links && Armagh City,,near Newry,,,3: NI town with no course (OSNI)
 golf near Newry,,2,,,near Newry,,,3

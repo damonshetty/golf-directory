@@ -677,6 +677,10 @@ function dirs_toggle( $name, $label, $on, $any_hidden = false ) {
 }
 
 function dirs_render_listings() {
+	if ( function_exists( 'dirs_is_country_hub' ) && dirs_is_country_hub() && function_exists( 'dirs_render_location_country' ) ) {
+		$loc = dirs_country_hub_loc();
+		return $loc ? dirs_render_location_country( $loc ) : '';
+	}
 	if ( ! dirs_is_listing() ) {
 		return '';
 	}
@@ -1045,7 +1049,7 @@ function dirs_near_town_line( $c ) {
 		if ( 1 !== (int) $a[4] || isset( $a[8] ) ) {
 			continue;
 		}
-		$path = trim( preg_replace( '#^/(?:location|places)/#', '', untrailingslashit( (string) $a[2] ) . '/' ), '/' );
+		$path = trim( preg_replace( '#^/(?:location|places|' . preg_quote( dirs_places_path(), '#' ) . ')/#', '', untrailingslashit( (string) $a[2] ) . '/' ), '/' );
 		$nb   = dirs_area_near_info( $path );
 		if ( null === $nb[1] ) {
 			continue;

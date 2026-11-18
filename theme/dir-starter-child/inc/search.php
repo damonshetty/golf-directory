@@ -142,7 +142,7 @@ function dirs_search_index() {
 			isset( $shut[ (int) $row['ID'] ] ) ? 1 : 0, // 0.1.2: closed now (suggested only when its name is typed)
 		);
 	}
-	$base = trailingslashit( wp_make_link_relative( get_post_type_archive_link( 'gd_place' ) ?: home_url( '/places/' ) ) );
+	$base = trailingslashit( wp_make_link_relative( get_post_type_archive_link( 'gd_place' ) ?: home_url( '/' . dirs_places_path() . '/' ) ) );
 	$idx  = array( 'v' => $sig, 'b' => $base, 'c' => array_keys( $c ), 't' => array_keys( $t ), 'r' => $r );
 	if ( function_exists( 'dirs_sp_lake_rows' ) ) { // 1.5.48 SEARCH-UPGRADE: lakes (l, lg) and town/county pages (a), inc/search-plus.php
 		$idx['l']  = dirs_sp_lake_rows( $rows );

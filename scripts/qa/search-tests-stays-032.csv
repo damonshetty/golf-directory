@@ -1,10 +1,10 @@
 query,near,expect,expect_text,reject_text,expect_title,expect_first,url,expect_page,reject_page,expect_status,notes
-,,>=1,,,,,/places/?stay=hotel,On-site hotel && Golf with an on-site hotel,,200,0.3.32: hotel chip page
-,,>=1,,,,,/places/?stay=lodges,Golf with lodges or cottages,,200,0.3.32: lodges chip page
-,,>=1,,,,,/places/?stay=stayplay,with stay and play,,200,0.3.32: stay & play chip page
-,,>=1,,,,,/places/?stay=spa,Golf with a spa,,200,0.3.32: spa chip page
-,,>=1,,,,,/places/?fac=accommodation,Golf with places to stay,,200,0.3.32: old URL still works (any stay)
-,,,,,,,/places/,ds-staychips && Lodges &amp; cottages,name="fac[]" value="accommodation",200,0.3.32: chip row with counts; old tick box hidden
+,,>=1,,,,,/golf/?stay=hotel,On-site hotel && Golf with an on-site hotel,,200,0.3.32: hotel chip page
+,,>=1,,,,,/golf/?stay=lodges,Golf with lodges or cottages,,200,0.3.32: lodges chip page
+,,>=1,,,,,/golf/?stay=stayplay,with stay and play,,200,0.3.32: stay & play chip page
+,,>=1,,,,,/golf/?stay=spa,Golf with a spa,,200,0.3.32: spa chip page
+,,>=1,,,,,/golf/?fac=accommodation,Golf with places to stay,,200,0.3.32: old URL still works (any stay)
+,,,,,,,/golf/,ds-staychips && Lodges &amp; cottages,name="fac[]" value="accommodation",200,0.3.32: chip row with counts; old tick box hidden
 stay and play cornwall,,>=1,,,,,,with stay and play in Cornwall,,,0.3.32: typed stay and play -> stay=stayplay
 golf breaks,,>=1,,,,,,with stay and play,,,0.3.32: typed golf breaks
-,,,,,,,/places/budock-vean-golf-club-budock-vean-hotel-spa/,On-site hotel,,200,0.3.32: venue shows stays tags
+,,,,,,,/golf/budock-vean-golf-club-budock-vean-hotel-spa/,On-site hotel,,200,0.3.32: venue shows stays tags

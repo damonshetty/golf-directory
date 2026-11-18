@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Speed check: server time for key pages (curl, 5 runs each, median) and, with --lighthouse, a Lighthouse mobile run.
-#   bash scripts/qa/speed-check.sh                     # pages: home, /places/, a search, one listing, one location page
-#   PAGES="/ /places/ /location/england/" bash scripts/qa/speed-check.sh
+#   bash scripts/qa/speed-check.sh                     # pages: home, /golf/, a search, one listing, one location page
+#   PAGES="/ /golf/ /golf/england/" bash scripts/qa/speed-check.sh
 #   bash scripts/qa/speed-check.sh --lighthouse        # also Lighthouse (needs Chrome + npx; 3 runs, median LCP)
 # Target on a local box: under ~0.3 s server time per page (cached transients warm); investigate anything over 1 s.
 . "$(dirname "$0")/../lib.sh"
@@ -9,9 +9,9 @@ LH=0; [ "${1:-}" = --lighthouse ] && LH=1
 if [ -z "${PAGES:-}" ]; then
   ONE=$(sudo mariadb -N -B "$DB_NAME" -e "SELECT post_name FROM wp_posts WHERE post_type='gd_place' AND post_status='publish' ORDER BY ID LIMIT 1" 2>/dev/null || true)
   LOC=$(sudo mariadb -N -B "$DB_NAME" -e "SELECT CONCAT(country_slug,'/',region_slug,'/') FROM wp_geodir_post_locations LIMIT 1" 2>/dev/null || true)
-  PAGES="/ /places/ /search/?geodir_search=1&stype=gd_place&s=golf"
-  [ -n "$ONE" ] && PAGES="$PAGES /places/$ONE/"
-  [ -n "$LOC" ] && PAGES="$PAGES /location/$LOC"
+  PAGES="/ /golf/ /search/?geodir_search=1&stype=gd_place&s=golf"
+  [ -n "$ONE" ] && PAGES="$PAGES /golf/$ONE/"
+  [ -n "$LOC" ] && PAGES="$PAGES /golf/$LOC"
 fi
 printf '%-60s %8s %8s %8s %9s\n' page median_s min_s max_s bytes
 for p in $PAGES; do

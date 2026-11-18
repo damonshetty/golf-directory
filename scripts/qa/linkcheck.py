@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Full link check: every page in the site's sitemaps (+ home, /places/, /search/), every internal link on them, and
+"""Full link check: every page in the site's sitemaps (+ home, /golf/, /search/), every internal link on them, and
 every outbound link found on them.
 
   python3 scripts/qa/linkcheck.py [--base URL] [--external] [--max-pages 0] [--out linkcheck.csv]
@@ -66,7 +66,7 @@ def sitemap_urls():
     # Location Manager sitemaps are listed in the index when LM is active
     return out
 
-pages = list(dict.fromkeys([B + '/', B + '/places/', B + '/search/?geodir_search=1&stype=gd_place&s='] + sitemap_urls()))
+pages = list(dict.fromkeys([B + '/', B + '/golf/', B + '/search/?geodir_search=1&stype=gd_place&s='] + sitemap_urls()))
 if a.max_pages: pages = pages[:a.max_pages]
 internal, external = defaultdict(set), defaultdict(set)
 problems = []

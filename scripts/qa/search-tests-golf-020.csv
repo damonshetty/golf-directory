@@ -4,6 +4,6 @@ club hire,,1,Kirkstall,,,,,0.2.0: hire=clubs
 practice ground,,1,Nairn Dunbar,,,,,0.2.0: practice=practice_ground
 buggy hire filter,,2,,,,,/search/?geodir_search=1&stype=gd_place&s=&fac=buggy_hire,0.2.0: ?fac=buggy_hire reads the hire field
 driving range filter,,5,,,,,/search/?geodir_search=1&stype=gd_place&s=&fac=driving_range,0.2.0: practice=range_bays (Wetherby Lane closed: left out)
-Aireborough page,,,By course (from) && Aireborough Old Course (Summer 2026) && Trolley hire,Not yet listed,,,/places/aireborough-parkland-golf-club-test/,0.2.0: per-course fees + merged hire; no gaps line
-St Andrews page,,,"Buggy hire, with conditions && Medical certificate needed",Not yet listed,,,/places/st-andrews-test-links-test/,0.2.0: buggies with conditions + note
-Belfast page,,,,Not yet listed && Not published by the club,,,/places/belfast-parkland-golf-club-test/,0.2.0: unknowns hidden (decision 8 Oct 2026)
+Aireborough page,,,By course (from) && Aireborough Old Course (Summer 2026) && Trolley hire,Not yet listed,,,/golf/aireborough-parkland-golf-club-test/,0.2.0: per-course fees + merged hire; no gaps line
+St Andrews page,,,"Buggy hire, with conditions && Medical certificate needed",Not yet listed,,,/golf/st-andrews-test-links-test/,0.2.0: buggies with conditions + note
+Belfast page,,,,Not yet listed && Not published by the club,,,/golf/belfast-parkland-golf-club-test/,0.2.0: unknowns hidden (decision 8 Oct 2026)

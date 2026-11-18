@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """0.3.25 counts-consistency check (Carp lesson: counts must agree everywhere they appear).
 Every count link on the home page must match the count on the page it opens (the results line, <p id="ds-count">, or
-the <h1>/<title>); the site total must match the database (published listings), /places/, the four nations added up
+the <h1>/<title>); the site total must match the database (published listings), /golf/, the four nations added up
 and /llms.txt. Exit 1 on any mismatch.  Usage: counts-check.py [--base http://localhost:8083]
 """
 import re, sys, html, subprocess, urllib.request
@@ -21,7 +21,7 @@ db = int(subprocess.run(['sudo', '-u', 'www-data', 'wp', '--path=/var/www/golf',
 home = get('/')
 ht = txt(home)
 tot = re.search(r'(\d[\d,]*) places to play in total', ht) or re.search(r'(\d[\d,]*) places to play', ht)
-pl = page_count(get('/places/'))
+pl = page_count(get('/golf/'))
 llms = re.search(r'(\d[\d,]*) places to play in total', get('/llms.txt'))
 nat = 0
 seen = set()
@@ -33,9 +33,9 @@ for m in re.finditer(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', home, re.S):
     got = page_count(get(u))
     ok = got == num(c.group(1))
     rows.append((t[:60], num(c.group(1)), got, ok, u.replace(base, '')))
-    if '/location/' in u and u.rstrip('/').count('/') == 4: nat += num(c.group(1))
+    if '/golf/' in u and u.rstrip('/').count('/') == 4: nat += num(c.group(1))
     if not ok: fails.append('home "%s" says %s, page says %s (%s)' % (t[:40], c.group(1), got, u.replace(base, '')))
-checks = [('database published', db), ('home total', num(tot.group(1)) if tot else None), ('/places/', pl), ('nations added up', nat), ('/llms.txt', num(llms.group(1)) if llms else None)]
+checks = [('database published', db), ('home total', num(tot.group(1)) if tot else None), ('/golf/', pl), ('nations added up', nat), ('/llms.txt', num(llms.group(1)) if llms else None)]
 for n, v in checks:
     if v != db: fails.append('%s = %s, database = %s' % (n, v, db))
 labels = {}

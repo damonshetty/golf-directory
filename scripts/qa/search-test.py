@@ -12,7 +12,7 @@ CSV columns (header row required):
   expect_title     optional text the <title> must contain (e.g. "in County Down")
   expect_first     optional text the FIRST result card must contain (ranking checks)
   reject_text may also be "Card name>>text": that text must not be on the card of that listing (e.g. "Old Harlech>>Green fee from")
-  url              optional path + query to fetch instead of a /search/ query (filter pages: /places/?access=payplay)
+  url              optional path + query to fetch instead of a /search/ query (filter pages: /golf/?access=payplay)
   expect_page      optional raw-HTML / JSON text that must appear anywhere in the response (class names, JSON); " && "
   reject_page      optional raw-HTML text that must NOT appear anywhere in the response (e.g. "commentform"); " && "
   expect_status    optional HTTP status (default 200), e.g. 404 for a guide that must not exist

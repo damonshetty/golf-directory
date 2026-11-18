@@ -66,7 +66,7 @@ Important modules:
 | `inc/data.php` | Listing queries, open/closed SQL, cache flush |
 | `inc/search.php`, `search-plus.php`, `search-guard.php`, `near.php`, `landmass.php` | Typo-tolerant search, intent words, islands / nations so "nearby" does not cross the sea |
 | `inc/filters.php`, `inc/listings.php` | Filter SQL and listing pages, including when a list is thin enough to be noindex |
-| `inc/location.php`, `inc/indexing.php` | Country / county / town hubs, canonical `/places/` county URLs, `/location/{country}/` country hubs |
+| `inc/location.php`, `inc/indexing.php` | Country / county / town hubs, canonical `/golf/` county URLs, `/golf/{country}/` country hubs |
 | `inc/venue.php` | Listing detail, prices, status, schema |
 | `inc/seo.php`, `inc/canonical.php`, `inc/sitemap.php` | Titles, robots, canonicals, the WordPress core sitemap (`/wp-sitemap.xml`) |
 | `inc/index-gate.php` | Launch noindex gate (0.3.69); utility/faceted URLs always noindex (0.3.70) |
@@ -107,13 +107,13 @@ Until launch, two controls keep the site out of Google:
 When the gate is switched on (and only then):
 
 - **Courses** in the wave-1 allowlist (`inc/data/wave1.csv`) may be indexed, if they are still published, have a checked date, and are not a `(TEST)` fixture. Other listings stay `noindex` and stay searchable on the site.
-- **Hubs**: the home page; country hubs (`/location/{country}/`) and county lists (`/places/{country}/{county}/`) that have at least `seo.index_gate.hub_min` (5) allowlisted courses. Town pages stay noindex.
+- **Hubs**: the home page; country hubs (`/golf/{country}/`) and county lists (`/golf/{country}/{county}/`) that have at least `seo.index_gate.hub_min` (5) allowlisted courses. Town pages stay noindex.
 - **Guides** that already pass `guides.min` (5), plus the guides index when any of those exist. The `/9-hole-golf/` index stays behind its own 25-county gate.
-- **The sitemap** lists only those indexable URLs. Categories, tags, tools, legal pages and the `/places/` archive are omitted while the gate is on.
+- **The sitemap** lists only those indexable URLs. Categories, tags, tools, legal pages and the `/golf/` archive are omitted while the gate is on.
 
 The allowlist and the "indexable listing" rule were drafted on 6 November 2026 (`research/index-waves/README.md`). The rule requires an official website, a dated club-site check, and three fact kinds (fee or visitor policy; holes or a specific course type; facilities). On that snapshot, 1,214 of 2,287 published listings passed. Wave 1 takes about 400 of the strongest, with nation floors (that run: England 260, Scotland 80, Wales 40, Northern Ireland 20). 34 counties had fewer than 5 passing courses and would stay noindex under the hub rule.
 
-Canonical URLs are not rewritten by the gate. Country hubs stay self-canonical on `/location/{country}/`; county pages stay on `/places/{country}/{county}/`. The QA script compares canonical hrefs with the gate off and on.
+Canonical URLs are not rewritten by the gate. Country hubs stay self-canonical on `/golf/{country}/`; county pages stay on `/golf/{country}/{county}/`. The QA script compares canonical hrefs with the gate off and on.
 
 A localhost-only override (`dirs_index_gate_override` or `DIRS_INDEX_GATE`, honoured only when `home_url()` is `localhost` or `127.0.0.1`) lets `scripts/qa/index-gate-check.php` exercise both states without flipping the committed switch. The script always deletes the override when it finishes.
 

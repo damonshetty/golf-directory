@@ -488,27 +488,36 @@ add_action( 'template_redirect', function () {
 	if ( is_admin() ) {
 		return;
 	}
-	// GeoDirectory's location rule ^places/([^/]*)/?$ (post_type=gd_place&country=…) matches any unknown
-	// /places/{slug}/ first, so WordPress never gets a `name` query var and core wp_old_slug_redirect() never runs.
+	// GeoDirectory's location rule ^{slug}/([^/]*)/?$ (post_type=gd_place&country=…) matches any unknown
+	// /golf/{slug}/ first, so WordPress never gets a `name` query var and core wp_old_slug_redirect() never runs.
 	// Handle both the explicit map and _wp_old_slug here, always resolving to the post's *current* slug (one hop).
 	$path = trim( (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ), '/' );
-	if ( 0 !== strpos( $path, 'places/' ) ) {
+	$pref = dirs_places_path() . '/';
+	if ( 0 !== strpos( $path, $pref ) ) {
 		return;
 	}
-	$slug = sanitize_title( trim( explode( '/', substr( $path, strlen( 'places/' ) ) )[0] ) );
+	$slug = sanitize_title( trim( explode( '/', substr( $path, strlen( $pref ) ) )[0] ) );
+	$to   = dirs_current_venue_url( $slug );
+	if ( $to && untrailingslashit( $to ) !== untrailingslashit( home_url( $path ) ) ) {
+		wp_safe_redirect( $to, 301 );
+		exit;
+	}
+}, 1 );
+
+/** Current permalink (or club hub URL) for a venue slug that has been renamed, or ''. */
+function dirs_current_venue_url( $slug ) {
+	$slug = sanitize_title( (string) $slug );
 	if ( '' === $slug ) {
-		return;
+		return '';
 	}
 	$map = (array) get_option( 'dirs_slug_redirects', array() );
 	$pid = 0;
-	// old slugs of merged listings can go to a group hub (target "club:{hub slug}"), one hop.
 	if ( isset( $map[ $slug ] ) && 0 === strpos( (string) $map[ $slug ], 'club:' ) ) {
 		$hs = substr( (string) $map[ $slug ], 5 );
 		if ( isset( dirs_club_hub_index()[ $hs ] ) ) {
-			wp_safe_redirect( home_url( user_trailingslashit( dirs_club_path() . '/' . $hs ) ), 301 );
-			exit;
+			return home_url( user_trailingslashit( dirs_club_path() . '/' . $hs ) );
 		}
-		unset( $map[ $slug ] ); // hub gone: fall back to _wp_old_slug below
+		unset( $map[ $slug ] );
 	}
 	if ( isset( $map[ $slug ] ) ) {
 		$tgt = $map[ $slug ];
@@ -517,17 +526,17 @@ add_action( 'template_redirect', function () {
 			$po  = get_page_by_path( (string) $tgt, OBJECT, 'gd_place' );
 			$pid = $po ? (int) $po->ID : 0;
 		}
-	} elseif ( 2 === count( explode( '/', $path ) ) && ! get_page_by_path( $slug, OBJECT, 'gd_place' ) ) { // single segment, not a live listing
+	} elseif ( ! get_page_by_path( $slug, OBJECT, 'gd_place' ) ) {
 		$pid = dirs_old_slug_post( $slug );
 	}
 	if ( $pid && 'publish' === get_post_status( $pid ) ) {
 		$cur = get_post_field( 'post_name', $pid );
 		if ( $cur && $cur !== $slug ) {
-			wp_safe_redirect( get_permalink( $pid ), 301 );
-			exit;
+			return get_permalink( $pid );
 		}
 	}
-}, 1 );
+	return '';
+}
 
 /** Published gd_place whose _wp_old_slug matches (latest first), or 0. 1.5.42 */
 function dirs_old_slug_post( $slug ) {

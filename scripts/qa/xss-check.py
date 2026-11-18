@@ -19,11 +19,11 @@ def routes(p, d):
     r = [s + '&s=' + q(p) + '&snear=', s + '&s=&snear=' + q(p), s + '&s=golf+' + q(p) + '&snear=' + q(p),
          s + '&s=links&snear=Leeds&sgeo_lat=' + q(p) + '&sgeo_lon=' + q(p) + '&dist=' + q(p),
          s + '&s=&snear=Leeds&sort_by=' + q(p), s + '&s=' + q(p) + '&type=' + q(p) + '&fac=' + q(p) + '&price=' + q(p),
-         '/places/?type=' + q(p) + '&fac=' + q(p) + '&town=' + q(p) + '&county=' + q(p) + '&nation=' + q(p) + '&holes=' + q(p),
-         '/places/?snear=' + q(p), '/places/?s=' + q(p), '/?s=' + q(p), '/compare/?v=' + q(p), '/compare/?v=1,' + q(p),
-         '/saved/?x=' + q(p), '/guides/?g=' + q(p), '/guides/' + q(p) + '/', '/' + q(p) + '/', '/location/england/?x=' + q(p),
-         '/?design=' + q(p), '/report-a-change/?venue=' + q(p) + '&field=' + q(p), '/places/?paged=' + q(p) + '&kind=' + q(p),
-         '/places/?' + q(p) + '=1', s + '&s=&snear=Leeds&' + q(p) + '=1', s + '&s=&snear=Bangor&type=links&' + q(p) + '=' + q(p),
+         '/golf/?type=' + q(p) + '&fac=' + q(p) + '&town=' + q(p) + '&county=' + q(p) + '&nation=' + q(p) + '&holes=' + q(p),
+         '/golf/?snear=' + q(p), '/golf/?s=' + q(p), '/?s=' + q(p), '/compare/?v=' + q(p), '/compare/?v=1,' + q(p),
+         '/saved/?x=' + q(p), '/guides/?g=' + q(p), '/guides/' + q(p) + '/', '/' + q(p) + '/', '/golf/england/?x=' + q(p),
+         '/?design=' + q(p), '/report-a-change/?venue=' + q(p) + '&field=' + q(p), '/golf/?paged=' + q(p) + '&kind=' + q(p),
+         '/golf/?' + q(p) + '=1', s + '&s=&snear=Leeds&' + q(p) + '=1', s + '&s=&snear=Bangor&type=links&' + q(p) + '=' + q(p),
          s + '&s=&snear=Enniskilen&holes=' + q(p), s + '&s=&snear=BT74&fac=' + q(p), s + '&s=' + q(p) + '+Wales&snear=']
     if d:
         r = [u + ('&' if '?' in u else '?') + 'design=' + d for u in r]
@@ -72,8 +72,8 @@ def main():
             for e in check(body):
                 fails.append((u, e))
     # every page kind with inline JSON, no payload: no raw < > & ' inside any JSON block (all outputs hardened)
-    for u in ['/', '/places/', '/location/england/', '/location/england/kent/', '/location/northern-ireland/county-down/',
-              '/places/carnalea-golf-club-test/', '/guides/', '/compare/', '/search/?geodir_search=1&stype=gd_place&s=&snear=Leeds']:
+    for u in ['/', '/golf/', '/golf/england/', '/golf/england/kent/', '/golf/northern-ireland/county-down/',
+              '/golf/carnalea-golf-club-test/', '/guides/', '/compare/', '/search/?geodir_search=1&stype=gd_place&s=&snear=Leeds']:
         u = u + (('&' if '?' in u else '?') + 'design=' + a.design if a.design else '')
         n += 1
         try:
