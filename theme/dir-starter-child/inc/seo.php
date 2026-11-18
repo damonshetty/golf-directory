@@ -130,9 +130,12 @@ add_action( 'wp', function () {
  *  - <title> capped at seo.title_max (60): the " | Site" suffix goes first, then cut at a word.
  *  - meta description capped at seo.desc_max (150) at a word, with "…". Only the printed tag changes: no editor field
  *    (post excerpt, GeoDirectory/Yoast SEO boxes if added later) is ever rewritten.
- *  - og:title / og:description / og:url / og:type added when missing, and og:title always the page's own title (custom
- *    templates had shown the blog page's title on Everything Carp).
+ *  - og:title / og:description / og:url / og:type / og:image added when missing, and og:title always the page's own title
+ *    (custom templates had shown the blog page's title on Everything Carp). 0.3.72: og:url always matches the canonical
+ *    (or the clean main-page URL on noindex pages that print no canonical); og:image is the theme share card on every
+ *    page; twitter:card is summary_large_image.
  *  - Self-canonical (path without query) when nothing printed one and the page is indexable; never on noindex pages.
+ *    Utility / faceted URLs are the exception (0.3.70): noindex, follow, canonical to the clean main page.
  */
 function dirs_seo_cut( $s, $max, $ell = '' ) {
 	$s = trim( preg_replace( '/\s+/u', ' ', (string) $s ) );
@@ -154,6 +157,71 @@ function dirs_seo_title_cap( $t ) {
 	}
 	return dirs_seo_cut( $t, $max );
 }
+
+/** Default Open Graph / Twitter share image (1200x630 PNG from our own crest). */
+function dirs_og_image_url() {
+	$rel = (string) dirs_cfg( 'seo.og_image', 'assets/img/og-share.png' );
+	if ( preg_match( '#^https?://#i', $rel ) ) {
+		return $rel;
+	}
+	$rel  = ltrim( $rel, '/' );
+	$path = DIRS_DIR . '/' . $rel;
+	$ver  = is_readable( $path ) ? (string) filemtime( $path ) : DIRS_VER;
+	return add_query_arg( 'ver', $ver, DIRS_URI . '/' . $rel );
+}
+
+/** href of the first <link rel="canonical"> in a head HTML fragment, or ''. */
+function dirs_seo_canonical_from_html( $h ) {
+	if ( preg_match( '#<link\s+[^>]*rel=["\']canonical["\'][^>]*>#i', $h, $m ) && preg_match( '#href=["\']([^"\']+)#i', $m[0], $hm ) ) {
+		return html_entity_decode( $hm[1], ENT_QUOTES, 'UTF-8' );
+	}
+	if ( preg_match( '#<link\s+[^>]*href=["\']([^"\']+)["\'][^>]*rel=["\']canonical["\']#i', $h, $m ) ) {
+		return html_entity_decode( $m[1], ENT_QUOTES, 'UTF-8' );
+	}
+	return '';
+}
+
+/**
+ * 0.3.72: the URL og:url should use when no canonical tag was printed (noindex main pages, 404s).
+ * Utility URLs use their clean-hub canonical; 404s use the home page; otherwise the clean path.
+ */
+function dirs_seo_share_url() {
+	if ( is_404() ) {
+		return home_url( '/' );
+	}
+	if ( function_exists( 'dirs_is_utility_url' ) && dirs_is_utility_url() && function_exists( 'dirs_utility_canonical' ) ) {
+		$u = dirs_utility_canonical();
+		if ( $u ) {
+			return $u;
+		}
+	}
+	if ( function_exists( 'dirs_is_location_hub' ) && dirs_is_location_hub() && function_exists( 'dirs_location_ctx' ) && function_exists( 'dirs_location_seo_canonical' ) ) {
+		$loc = dirs_location_ctx();
+		if ( $loc ) {
+			$u = dirs_location_seo_canonical( $loc );
+			if ( $u ) {
+				return $u;
+			}
+		}
+	}
+	if ( function_exists( 'dirs_is_listing' ) && dirs_is_listing() && function_exists( 'dirs_listing_canonical' ) && function_exists( 'dirs_listing_ctx' ) ) {
+		$u = dirs_listing_canonical( dirs_listing_ctx() );
+		if ( is_string( $u ) && '' !== $u ) {
+			return $u;
+		}
+	}
+	// wp_get_canonical_url() is for singular posts only; on archives it can point at a similarly-named venue.
+	if ( is_singular() && function_exists( 'wp_get_canonical_url' ) ) {
+		$u = wp_get_canonical_url();
+		if ( is_string( $u ) && '' !== $u ) {
+			return $u;
+		}
+	}
+	$path = (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH ); // phpcs:ignore
+	$path = $path ? $path : '/';
+	return home_url( user_trailingslashit( $path ) );
+}
+
 function dirs_seo_head_fix( $h ) {
 	$dec = function ( $x ) {
 		return html_entity_decode( $x, ENT_QUOTES, 'UTF-8' );
@@ -230,6 +298,36 @@ function dirs_seo_head_fix( $h ) {
 			$add .= '<meta property="og:site_name" content="' . esc_attr( dirs_site_name() ) . '">' . "\n";
 		}
 	}
+
+	// 0.3.72: og:url matches the canonical on every page (including noindex); og:image is the theme share
+	// card; twitter:card is summary_large_image. Existing per-page og:image (if any) is left alone.
+	$canon = dirs_seo_canonical_from_html( $h . $add );
+	if ( '' === $canon ) {
+		$canon = dirs_seo_share_url();
+	}
+	$h    = preg_replace( '#<meta\s+[^>]*property=["\']og:url["\'][^>]*/?>\s*#i', '', $h );
+	$add  = preg_replace( '#<meta\s+[^>]*property=["\']og:url["\'][^>]*/?>\s*#i', '', $add );
+	if ( '' !== $canon ) {
+		$add .= '<meta property="og:url" content="' . esc_url( $canon ) . '">' . "\n";
+	}
+	$img = dirs_og_image_url();
+	$all = $h . $add;
+	if ( false === strpos( $all, 'property="og:image"' ) && false === stripos( $all, "property='og:image'" ) ) {
+		$add .= '<meta property="og:image" content="' . esc_url( $img ) . '">' . "\n";
+		$add .= '<meta property="og:image:width" content="1200">' . "\n";
+		$add .= '<meta property="og:image:height" content="630">' . "\n";
+		$add .= '<meta property="og:image:type" content="image/png">' . "\n";
+		$add .= '<meta property="og:image:alt" content="' . esc_attr( 'Golf crest' ) . '">' . "\n";
+		$all  = $h . $add;
+	}
+	if ( false === strpos( $all, 'twitter:card' ) ) {
+		$add .= '<meta name="twitter:card" content="summary_large_image">' . "\n";
+		$all  = $h . $add;
+	}
+	if ( false === strpos( $all, 'twitter:image' ) ) {
+		$add .= '<meta name="twitter:image" content="' . esc_url( $img ) . '">' . "\n";
+	}
+
 	return $h . $add;
 }
 /** Pages that never get a canonical: search results and 404s (noindex, follow by rule). */

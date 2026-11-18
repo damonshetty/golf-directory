@@ -7,6 +7,8 @@
  *  - /places/<nation>/ is canonical to /location/<nation>/ (the hub in the sitemap; same venues).
  *  - Home /page/N/ 301s to / (static front page: core printed a canonical to a 404 "/N/").
  *  - /location/<c>/<r>[/<t>]/page/N/ (404) 301s to its /places/ twin page N (the twin is the canonical).
+ *  - 0.3.72: a slashless /page/N 301s in one hop to the slashed URL (query string kept). Front-page
+ *    /page/N goes straight to /; a slashless /location/.../page/N goes straight to /places/.../page/N/.
  *  - /places/tags/<x>/ with no such tag: 301 to the category of that slug (GD bounced it to a 404), else 404.
  *  - /add-listing/places/: self-canonical (core said /add-listing/, which 302s back) and noindex, follow.
  *  - /blog/ with no posts, feeds and ?replytocom: noindex, follow.
@@ -92,10 +94,30 @@ add_action( 'save_post_gd_place', function () { delete_transient( 'dirs_canon_ca
 
 /* ---------- redirects ---------- */
 add_action( 'template_redirect', function () {
-	$path  = trim( (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ), '/' ); // phpcs:ignore
+	$uri   = (string) ( $_SERVER['REQUEST_URI'] ?? '' ); // phpcs:ignore
+	$path  = (string) wp_parse_url( $uri, PHP_URL_PATH );
+	$query = (string) wp_parse_url( $uri, PHP_URL_QUERY );
+	$qs    = '' !== $query ? '?' . $query : '';
 	$base  = dirs_cfg( 'places.places_path', 'places' );
+
+	// 0.3.72: slashless /page/N 301s in one hop to the slashed URL (or the front page / the /places/ twin).
+	if ( preg_match( '#/page/([0-9]+)$#', $path, $m ) ) {
+		$trim = trim( $path, '/' );
+		if ( preg_match( '#^page/\d+$#', $trim ) && 'page' === get_option( 'show_on_front' ) ) {
+			wp_safe_redirect( home_url( '/' ), 301, 'DIRS' );
+			exit;
+		}
+		if ( preg_match( '#^location/([a-z0-9-]+/[a-z0-9-]+(?:/[a-z0-9-]+)?)/page/(\d+)$#', $trim, $lm ) ) {
+			wp_safe_redirect( dirs_ix_places_url( $lm[1] ) . 'page/' . (int) $lm[2] . '/' . $qs, 301, 'DIRS' );
+			exit;
+		}
+		wp_safe_redirect( home_url( user_trailingslashit( $path ) ) . $qs, 301, 'DIRS' );
+		exit;
+	}
+
+	$path = trim( $path, '/' );
 	if ( preg_match( '#^page/\d+$#', $path ) && 'page' === get_option( 'show_on_front' ) ) {
-		wp_safe_redirect( home_url( '/' ), 301 );
+		wp_safe_redirect( home_url( '/' ), 301, 'DIRS' );
 		exit;
 	}
 	if ( preg_match( '#^location/([a-z0-9-]+/[a-z0-9-]+(?:/[a-z0-9-]+)?)/page/(\d+)$#', $path, $m ) && is_404() ) {

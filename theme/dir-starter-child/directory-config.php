@@ -738,6 +738,8 @@ return array(
 		// 0.3.26 (Carp lessons 18 Oct): the ONE sitemap (WordPress core, inc/indexing.php). robots.txt gets a single
 		// "Sitemap:" line built from the current home URL + this path, so it follows the live domain after the switch-on.
 		'sitemap_path' => '/wp-sitemap.xml',
+		// 0.3.72: default Open Graph / Twitter share image (1200x630 PNG, built from our own crest).
+		'og_image'     => 'assets/img/og-share.png',
 		// 0.3.69: launch index gate (research/index-waves). OFF = every page noindex, as now. ON = wave-1
 		// allowlist + home/country/county hubs with at least hub_min allowlisted courses + guides that already
 		// pass guides.min. The QA script uses a localhost-only override; the committed switch stays false.

@@ -638,3 +638,9 @@ seo.php, sitemap.php, directory-config.php.
 - **#9:** a town that is its whole same-name county 301s (from /places/ and /location/, query kept) to the county /places/ page,
   and twins are left out of search suggestions.
 - **#14:** /saved/ header link is rel=nofollow.
+
+## 0.3.72 (18 Nov 2026): Open Graph tags and slashless /page/N redirects (local only, still noindex)
+
+- Every front-end page, including noindex ones, now prints `og:url` matching its canonical (or the clean main-page URL when no canonical is printed), a default `og:image` (1200×630 PNG built from our own cartoon crest on the theme green; no third-party photos), and `twitter:card` `summary_large_image`. Regenerated with `python3 scripts/build-og-share.py`.
+- A slashless `/page/N` 301s in one hop to the slashed URL, keeping any query string. Front-page `/page/N` goes straight to `/`; a slashless `/location/.../page/N` goes straight to `/places/.../page/N/`.
+- URL slugs, the `/places/` prefix, `/location/` twins and the index gate are unchanged.
