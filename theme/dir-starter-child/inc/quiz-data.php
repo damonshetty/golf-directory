@@ -103,8 +103,13 @@ function dirs_quiz_questions( $set ) {
 	foreach ( $rows as &$r ) {
 		if ( ! empty( $r['dir'] ) ) {
 			$r['s']  = dirs_quiz_dir_src( (int) $r['dir'] );
-			$r['sn'] = get_the_title( (int) $r['dir'] ) . ' (club website, from our checked listing)';
-			$r['l']  = get_permalink( (int) $r['dir'] );
+			// 0.3.74: a course waiting for a later launch wave keeps its club-website source but gets no "Our listing" link.
+			$pub     = 'publish' === get_post_status( (int) $r['dir'] );
+			$r['sn'] = get_the_title( (int) $r['dir'] ) . ( $pub ? ' (club website, from our checked listing)' : ' (club website)' );
+			$r['l']  = $pub ? get_permalink( (int) $r['dir'] ) : '';
+			if ( ! $pub ) {
+				$r['e'] = preg_replace( array( '/ and in our checked listing/u', '/in our checked listing from (the club’s|its) own website/u' ), array( '', 'on $1 own website' ), $r['e'] );
+			}
 		} else {
 			list( $r['s'], $r['sn'] ) = dirs_quiz_src( $r['src'] );
 		}

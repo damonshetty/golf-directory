@@ -385,6 +385,16 @@ add_action( 'wp', function () {
 	}
 	$ids   = dirs_location_venue_ids( $loc );
 	$total = count( $ids );
+	// 0.3.74 launch waves: an area with no published course (every course in it is waiting for a later wave, or the
+	// GeoDirectory default town that is never pruned) is a plain 404, not an empty page. It is not linked anywhere:
+	// every area list and the sitemap count published courses.
+	if ( 0 === $total ) {
+		global $wp_query;
+		$wp_query->set_404();
+		status_header( 404 );
+		nocache_headers();
+		return;
+	}
 
 	add_filter( 'body_class', function ( $cl ) {
 		$cl[] = 'ds-listing-body';
@@ -396,7 +406,9 @@ add_action( 'wp', function () {
 	// 0.3.26 (Carp rule): a town with fewer than places.town_index_min of its own venues, a county under thin_page_min,
 	// and every ?pg=2+ page of a hub (the indexable series is the /places/ twin's /page/N/) are noindex, follow.
 	$min = 'city' === $loc['type'] ? (int) dirs_cfg( 'places.town_index_min', 2 ) : (int) dirs_cfg( 'places.thin_page_min', 3 );
-	if ( ( in_array( $loc['type'], array( 'city', 'region' ), true ) && $total < $min ) || ! empty( $_GET['pg'] ) && (int) $_GET['pg'] > 1 ) { // phpcs:ignore
+	// 0.3.74 launch waves: a nation with fewer than places.thin_page_min courses (Scotland and Wales have one flagship each
+	// at launch) is a thin page too.
+	if ( ( in_array( $loc['type'], array( 'city', 'region', 'country' ), true ) && $total < $min ) || ! empty( $_GET['pg'] ) && (int) $_GET['pg'] > 1 ) { // phpcs:ignore
 		add_filter( 'wp_robots', function ( $r ) {
 			$r['noindex'] = true;
 			if ( empty( $r['nofollow'] ) ) { // while the whole site is noindex, nofollow (Settings > Reading), leave that as it is

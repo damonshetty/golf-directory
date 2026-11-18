@@ -15,9 +15,11 @@ function dirs_fn_re() {
 	$label = '(?:visitors?|weekdays?|weekends?|twilight|green fees?|rounds?|9 holes|18 holes|adults?|juniors?|child(?:ren)?|seniors?|over[- ]?6[05]s?|disabled|concessions?|OAPs?|guests?|members?|non[- ]members?|family|season|annual|membership|tickets?|permits?|day tickets?|night tickets?|evening|full|off[- ]peak|joining fee|fee)';
 	$num   = '((?!(?:19|20)\d\d\b)\d{1,4}(?:\.\d{2})?)'; // 1.5.6: a bare year (2026) is never treated as a price
 	// Not a price when followed by an age ("15 and under") or a count of things ("1 or 2 rods", "4 fish": patterns kept from the first directory; harmless elsewhere).
-	$stop  = '(?![\d+%:.]\d|\+|\/|\s*\/|-[A-Za-z]|\s+(?:and|or)\s+(?:under|over|above|below|younger|older)\b|\s+(?:or|and)\s+\d+\s*rods?\b|\s*(?:fish|C&R|kill)\b|-?\s?(?:days?|nights?|weeks?|months?|seasons?)\b|\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b|\s*(?:am|pm|a\.m|p\.m|lb|lbs|kg|%|pegs?|lakes?|acres?|miles?|yards?|yds|hrs?|hours?|h\b|rods?|years?|yrs?|\+|–|-\s*\d|to \d|metres?|m\b|ft\b|in\b|oz))';
+	$stop  = '(?![\d+%:.]\d|\+|\/|\s*\/|-[A-Za-z]|\s+(?:and|or)\s+(?:under|over|above|below|younger|older)\b|\s+(?:or|and|\/)\s+\d+\s*(?:rods?|holes?)\b|\s*(?:fish|C&R|kill)\b|-?\s?(?:days?|nights?|weeks?|months?|seasons?)\b|\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b|\s*(?:am|pm|a\.m|p\.m|lb|lbs|kg|%|pegs?|lakes?|acres?|miles?|yards?|yds|hrs?|hours?|h\b|rods?|years?|yrs?|\+|–|-\s*\d|to \d|metres?|m\b|ft\b|in\b|oz|holes?\b|rounds?\b|balls?\b|players?\b|people\b|persons?\b|tee[- ]times?\b|times?\b|£\s?\d)|\s+(?:to|until|till)\s+(?:dusk|dark|sunset|close|closing)\b)';
+	// 0.3.74: a fee word anywhere in the clause; needed before "8 a day", "10 off", "5 per session" become prices.
+	$feectx = '/\b(?:fees?|prices?|costs?|costing|charges?|charged|pay|paid|payable|rates?|hire|hired|tickets?|tariffs?|discount|reduced|reduction|concessions?|subscription|membership)\b|£/iu';
 	$phone = '(?:\+44\s?|0)\d[\d ]{8,12}\d';
-	$r     = compact( 'dur', 'label', 'num', 'stop', 'phone' );
+	$r     = compact( 'dur', 'label', 'num', 'stop', 'phone', 'feectx' );
 	return $r;
 }
 
@@ -69,8 +71,14 @@ function dirs_fn_money( $c ) {
 	$c = preg_replace( '/(?<!£)\b(\d rods?)\s+' . $num . '\b' . $stop . '/iu', '$1 £$2', $c );
 	$c = preg_replace( '/(?<![£\w])(' . $dur . ')\s+' . $num . '\b' . $stop . '/iu', '$1 £$2', $c );
 	$c = preg_replace( '/(?<![£\w-])(' . $label . '(?:\s*\([^)]*\))?)\s+' . $num . '\b' . $stop . '/iu', '$1 £$2', $c );
-	$c = preg_replace( '/(?<![£\d.,\w–\/-])' . $num . '\s+(pa\b|per (?:annum|year|day|night|rod|session|visit|person)|each visit|off\b|a day\b|a night\b)/iu', '£$1 $2', $c );
-	$c = preg_replace( '/(?<![£\d.,\w–-])' . $num . '\s+(concessions?\b|joining fee|guest tickets?|day tickets?|night tickets?)/iu', '£$1 $2', $c );
+	// 0.3.74: "pa", "per annum/year/person" always mean money; "a day", "per day", "off" and the like only in a clause
+	// that talks about a fee ("tee times limited to 8 a day", "6816 off the blues" stay plain numbers).
+	$c = preg_replace( '/(?<![£\d.,\w–\/-])' . $num . '\s+(pa\b|per (?:annum|year|person))/iu', '£$1 $2', $c );
+	if ( preg_match( $feectx, $c ) ) {
+		$c = preg_replace( '/(?<![£\d.,\w–\/-])' . $num . '\s+(per (?:day|night|rod|session|visit)\b|each visit|off\b(?!\s+(?:the|a|an|from|at|for|on|to)\s+(?!(?:green |visitor |normal |standard |usual )?(?:fees?|prices?|rates?|costs?|round|tickets?)\b))|a day\b|a night\b)/iu', '£$1 $2', $c );
+	}
+	// A number after "day ticket" etc. is the price, so the number before is a count ("1 day ticket £35").
+	$c = preg_replace( '/(?<![£\d.,\w–-])' . $num . '\s+(concessions?\b|joining fee|guest tickets?|day tickets?|night tickets?)(?!\s*[:=–-]?\s*£?\d)/iu', '£$1 $2', $c );
 	$c = preg_replace_callback( "/\x00(\d+)\x00/", function ( $m ) use ( $phones ) {
 		return $phones[ (int) $m[1] ];
 	}, $c );
@@ -105,6 +113,11 @@ function dirs_fn_warn( $c, $ctx = '', $strict = false ) {
 	}
 	$s = preg_replace( '/\b\d+\s+(?:(?:paying|full|adult|junior|senior|new|fishing|non-fishing|existing)\s+)?(?:members|nights|minutes|mins|permits|places|spaces|bivvies)\b/iu', '', $s );
 	$s = preg_replace( '/\d+\s*[–-]\s*\d+|(?:over|under)[- ]?\d+/iu', '', $s );
+	// 0.3.74: counts and times that dirs_fn_money now leaves without a £ are explained numbers, not unsafe money.
+	$s = preg_replace( '/\b\d+\s*(?:holes?|rounds?|balls?|players?|tee[- ]times?)\b|\b\d{1,2}[.:]\d{2}\s+(?:to|until|till)\b|\b\d+\s+(?:day|night|guest) tickets?\s*[:=–-]?\s*(?=£)/iu', '', $s );
+	if ( ! preg_match( $feectx, $c ) ) {
+		$s = preg_replace( '/\b\d+\s+(?:a|per)\s+(?:day|night|week|session|visit)\b|\b\d+\s+off\b/iu', '', $s );
+	}
 	$s = preg_replace( '/\d+(?:[:.]\d+)?\s*(?:am|pm)|\d+\+|\d+\s*-?\s*(?:lb|lbs|kg|%|pegs?|lakes?|acres?|miles?|yards?|hrs?|hours?|h\b|rods?|years?|yrs?|m\b|metres?|anglers?|fish\b|days?|weeks?|months?|people|persons?|swims?|visits?|times)|\d+\s*[–-]\s*\d+|\b(?:19|20)\d\d\b|\b(?<!own )(?<!adult )(?<!per )(?<!a )(?:lakes?|pool|swims?|pegs?|lake|no\.?|number|section|zone|junction|(?-i:J|A|M|B))\s*\d+|\d+(?:st|nd|rd|th)\b|\d+\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*/iu', '', $s );
 	preg_match_all( '/(?<![\w£])\d+(?:\.\d+)?\b/u', $s, $m );
 	$mw = '/ticket|price|rods?\b|membership|member|fee|session|cost|charge|pay|permit|annual|adult|junior|senior|concession|per angler|green fee|round|twilight|visitor|£/iu';

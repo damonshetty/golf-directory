@@ -324,7 +324,56 @@ function dirs_render_home_places() {
 	}
 	// The countries first (each links to its country page).
 	$nat = function_exists( 'dirs_country_switcher' ) ? dirs_country_switcher( '', 'Browse by country' ) : '';
-	return ( '<section class="ds ds-wrap ds-sec"><h2>' . dirs_n( 'Many' ) . ' by country, county and town</h2>' ) . $nat . '<div class="ds-places"><div><h3>Top counties</h3><ul>' . $cl . '</ul></div><div><h3>Top towns</h3><ul>' . $tl . '</ul></div></div>' . dirs_home_all_counties_html() . '</section>';
+	return ( '<section class="ds ds-wrap ds-sec"><h2>' . dirs_n( 'Many' ) . ' by country, county and town</h2>' ) . dirs_home_featured_html() . $nat . '<div class="ds-places"><div><h3>Top counties</h3><ul>' . $cl . '</ul></div><div><h3>Top towns</h3><ul>' . $tl . '</ul></div></div>' . dirs_home_all_counties_html() . '</section>';
+}
+
+/**
+ * 0.3.74: "Featured areas" (config home.featured_areas: county slug paths) - each county page with its published course
+ * count and its strongest towns (most courses, towns of 2+ first, max home.featured_towns). A county with no published
+ * course is left out, so the block follows the launch waves on its own.
+ */
+function dirs_home_featured_html() {
+	global $wpdb;
+	$paths = (array) dirs_cfg( 'home.featured_areas', array() );
+	if ( ! $paths || ! function_exists( 'dirs_ix_loc_counts' ) || ! defined( 'GEODIR_LOCATIONS_TABLE' ) ) {
+		return '';
+	}
+	$m    = dirs_ix_loc_counts();
+	$max  = (int) dirs_cfg( 'home.featured_towns', 3 );
+	$out  = '';
+	foreach ( $paths as $path ) {
+		$path = trim( (string) $path, '/' );
+		$n    = (int) ( $m[ $path ][0] ?? 0 );
+		if ( $n < 1 || 1 !== substr_count( $path, '/' ) ) {
+			continue;
+		}
+		list( $c, $r ) = explode( '/', $path );
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT region, city, city_slug FROM ' . GEODIR_LOCATIONS_TABLE . " WHERE country_slug = %s AND region_slug = %s AND city_slug <> ''", $c, $r ), ARRAY_A ); // phpcs:ignore
+		if ( ! $rows ) {
+			continue;
+		}
+		$towns = array();
+		foreach ( $rows as $t ) {
+			$tp = $path . '/' . $t['city_slug'];
+			$tn = (int) ( $m[ $tp ][0] ?? 0 );
+			if ( $tn > 0 && '' === dirs_ix_town_is_county( $c, $r, $t['city_slug'] ) ) {
+				$towns[] = array( $t['city'], $tp, $tn );
+			}
+		}
+		usort( $towns, function ( $a, $b ) { return ( $b[2] <=> $a[2] ) ?: strcmp( $a[0], $b[0] ); } );
+		$tl = '';
+		foreach ( array_slice( $towns, 0, $max ) as $t ) {
+			$tl .= sprintf( '<li><a href="%s">%s</a> <span>%s</span></li>', esc_url( dirs_ix_places_url( $t[1] ) ), esc_html( $t[0] ), esc_html( number_format_i18n( $t[2] ) ) );
+		}
+		$out .= sprintf(
+			'<li class="ds-feat-a"><a class="ds-feat-c" href="%s">%s</a> <span>%s</span>%s</li>',
+			esc_url( dirs_ix_places_url( $path ) ),
+			esc_html( (string) $rows[0]['region'] ),
+			esc_html( sprintf( _n( '%s course', '%s courses', $n, 'dirs' ), number_format_i18n( $n ) ) ),
+			'' !== $tl ? '<ul>' . $tl . '</ul>' : ''
+		);
+	}
+	return '' !== $out ? '<div class="ds-feat"><h3>Featured areas</h3><ul class="ds-feat-l">' . $out . '</ul></div>' : '';
 }
 
 /**

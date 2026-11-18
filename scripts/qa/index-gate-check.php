@@ -141,7 +141,8 @@ $ck( false === (bool) dirs_cfg( 'seo.index_gate.enabled', true ), 'committed seo
 $ck( 5 === (int) dirs_cfg( 'seo.index_gate.hub_min', 0 ), 'seo.index_gate.hub_min is 5' );
 $ck( function_exists( 'dirs_is_local_host' ) && dirs_is_local_host(), 'home host is localhost (override allowed)' );
 $wave = dirs_gate_wave1_ids();
-$ck( count( $wave ) >= 300, 'wave-1 allowlist loaded (' . count( $wave ) . ' published IDs)' );
+// 0.3.74: the allowlist is the launch set (seo.index_gate.wave_file = launch.set_file); every listed course is published.
+$ck( count( $wave ) > 0 && count( $wave ) === count( dirs_gate_wave1_file_ids() ), 'allowlist loaded (' . count( $wave ) . ' published IDs of ' . count( dirs_gate_wave1_file_ids() ) . ' listed)' );
 
 $wave_ids = array_keys( $wave );
 sort( $wave_ids );
@@ -152,7 +153,9 @@ $non = $wpdb->get_col( $wpdb->prepare(
 	"SELECT d.post_id FROM " . dirs_join( true ) . " WHERE d.last_checked IS NOT NULL AND p.post_title NOT LIKE '%%(TEST)%%' AND d.post_id NOT IN (" . implode( ',', array_map( 'intval', $wave_ids ?: array( 0 ) ) ) . ") ORDER BY d.post_id LIMIT %d",
 	8
 ) ); // phpcs:ignore
-$ck( count( $non ) >= 5, 'non-wave sample (' . count( $non ) . ')' );
+// 0.3.74: with the launch set applied no course outside the allowlist is published, so an empty sample is right.
+$hidden_n = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_dirs_launch_hidden'" ); // phpcs:ignore
+$ck( count( $non ) >= 5 || ( 0 === count( $non ) && $hidden_n > 0 ), 'non-wave sample (' . count( $non ) . ( $hidden_n ? ", {$hidden_n} courses hidden by the launch set" : '' ) . ')' );
 
 $paths = array( '/', '/golf/', '/golf/england/', '/golf/scotland/', '/learn/', '/search/?s=leeds' );
 foreach ( $sample_wave as $id ) {

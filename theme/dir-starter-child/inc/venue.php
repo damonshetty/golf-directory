@@ -207,6 +207,77 @@ function dirs_venue_nearby( $r, $n = 4 ) {
 	return $out;
 }
 
+/** 0.3.74: published, open courses in this course's county (cached per request). */
+function dirs_venue_county_count( $r ) {
+	static $m = array();
+	global $wpdb;
+	$k = strtolower( ( $r['country'] ?? '' ) . '|' . ( $r['region'] ?? '' ) );
+	if ( ! isset( $m[ $k ] ) ) {
+		$m[ $k ] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . dirs_join() . ' WHERE d.country = %s AND d.region = %s', (string) ( $r['country'] ?? '' ), (string) ( $r['region'] ?? '' ) ) ); // phpcs:ignore
+	}
+	return $m[ $k ];
+}
+
+/** 0.3.74: live guides for this course's county (guide args county = the course's county / region), A-Z, max 3. */
+function dirs_venue_guides( $r ) {
+	if ( ! function_exists( 'dirs_guides_live_list' ) || ! function_exists( 'dirs_guides_all' ) ) {
+		return array();
+	}
+	$cty = array_filter( array_map( 'strtolower', array( trim( (string) ( $r['county'] ?? '' ) ), trim( (string) ( $r['region'] ?? '' ) ) ) ) );
+	if ( ! $cty ) {
+		return array();
+	}
+	$all = dirs_guides_all();
+	$out = array();
+	foreach ( dirs_guides_live_list() as $slug => $g ) {
+		$a = strtolower( trim( (string) ( $all[ $slug ]['args']['county'] ?? '' ) ) );
+		if ( '' !== $a && in_array( $a, $cty, true ) ) {
+			$out[ $slug ] = (string) $g[0];
+		}
+	}
+	asort( $out );
+	return array_slice( $out, 0, 3, true );
+}
+
+/**
+ * 0.3.74 internal links under "Nearby": up to 4 more courses of the same type (Links, Parkland, Driving range...) from
+ * the same within-30-miles pool that are not already in the nearby list, and the county's live guides. Plain links.
+ */
+function dirs_venue_more_links( $r, $pool, $shown ) {
+	$type = dirs_vtype( $r );
+	$sim  = '';
+	if ( '' !== $type ) {
+		$n = 0;
+		foreach ( array_slice( (array) $pool, (int) $shown ) as $x ) {
+			if ( dirs_vtype( $x ) !== $type ) {
+				continue;
+			}
+			$sim .= '<li><a href="' . esc_url( get_permalink( $x['post_id'] ) ) . '">' . esc_html( html_entity_decode( $x['post_title'], ENT_QUOTES ) ) . '</a> <span>' . esc_html( dirs_miles_n( number_format( (float) $x['mi'], 1 ) ) ) . '</span></li>';
+			if ( ++$n >= 4 ) {
+				break;
+			}
+		}
+	}
+	$gd = '';
+	foreach ( dirs_venue_guides( $r ) as $slug => $title ) {
+		$gd .= '<li><a href="' . esc_url( dirs_guide_url( $slug ) ) . '">' . esc_html( $title ) . '</a></li>';
+	}
+	if ( '' === $sim && '' === $gd ) {
+		return '';
+	}
+	$k     = dirs_type_key( $r );
+	$label = ( '' !== $k && 'golf' === ( dirs_primary_kind( $r ) ?: 'golf' ) && isset( dirs_types()[ $k ][2] ) ) ? (string) dirs_types()[ $k ][2] : strtolower( $type ) . ' ' . dirs_n( 'many' );
+	$h     = '<section class="ds-sec ds-vmore">';
+	if ( '' !== $sim ) {
+		$h .= '<div><h2>' . esc_html( 'More ' . $label . ' nearby' ) . '</h2><ul>' . $sim . '</ul></div>';
+	}
+	if ( '' !== $gd ) {
+		$cty = trim( (string) ( $r['county'] ?? ( $r['region'] ?? '' ) ) );
+		$h  .= '<div><h2>' . esc_html( 'Golf guides for ' . $cty ) . '</h2><ul>' . $gd . '</ul></div>';
+	}
+	return $h . '</section>';
+}
+
 function dirs_directions_url( $r ) {
 	// 1.5.51: only to a confirmed pin (official map / official postcode / grid ref ...); none for approximate OSM pins.
 	// dirs.js swaps this for maps.apple.com on Apple devices.
@@ -882,7 +953,9 @@ function dirs_render_venue() {
 		( $cacts ? '<div class="ds-cacts">' . $cacts . '</div>' : '' ) . ( $web ? '<p class="ds-url">' . esc_html( dirs_domain( $web ) ) . '</p>' : '' ) . '</section>';
 
 	/* nearby + map data */
-	$near  = dirs_venue_nearby( $r, 4 );
+	// 0.3.74: venue.nearby_count (8) closest published courses; the rest of the same pool feeds "similar nearby".
+	$nbpool = dirs_venue_nearby( $r, 60 );
+	$near   = array_slice( $nbpool, 0, max( 1, (int) dirs_cfg( 'venue.nearby_count', 8 ) ) );
 	$nbh   = '';
 	$mnear = array();
 	foreach ( $near as $i => $n ) {
@@ -908,7 +981,8 @@ function dirs_render_venue() {
 		: 'No other ' . dirs_n( 'many' ) . ' within ' . dirs_miles_n( $nbcap ) . ( '' !== $nbisl ? ' on ' . $nbisl : '' ) . '.';
 	$nbmore = '';
 	$nbcty  = trim( (string) ( $r['county'] ?? ( $r['region'] ?? '' ) ) );
-	if ( $has_lat && count( $near ) < (int) dirs_cfg( 'venue.nearby_min', 3 ) && '' !== $nbcty ) {
+	// 0.3.74: only when the county list has more than this course (a one-course county page would just loop back here).
+	if ( $has_lat && count( $near ) < (int) dirs_cfg( 'venue.nearby_min', 3 ) && '' !== $nbcty && dirs_venue_county_count( $r ) > 1 ) {
 		$nbmore = '<p class="ds-nbmore"><a class="ds-rlink2" href="' . esc_url( dirs_county_url( $nbcty, (string) ( $r['country'] ?? '' ) ) ) . '">' . esc_html( 'More ' . dirs_n( 'many' ) . ' in ' . $nbcty ) . ' ›</a></p>';
 	}
 	$has_geo = dirs_pin_shown( $r ); // 0.3.6: false for a medium / low / unchecked pin in venue.pin_strict_countries (NI)
@@ -991,6 +1065,7 @@ function dirs_render_venue() {
 			<?php if ( $nbh || $nbmore ) : ?>
 			<section class="ds-sec ds-nearby" aria-labelledby="ds-nb-h"><h2 id="ds-nb-h"><?php echo esc_html( 'Nearby ' . dirs_n( 'many' ) . ' (by distance)' ); ?></h2><p class="ds-sub"><?php echo esc_html( $nbsub ); ?></p><?php echo $nbh ? '<ol class="ds-nbs">' . $nbh . '</ol>' : ''; // phpcs:ignore ?><?php echo $nbmore; // phpcs:ignore ?></section>
 			<?php endif; ?>
+			<?php echo dirs_venue_more_links( $r, $nbpool, count( $near ) ); // 0.3.74: similar courses nearby + area guides // phpcs:ignore ?>
 		</div>
 		<?php echo $mbar; // phpcs:ignore ?>
 	</div>

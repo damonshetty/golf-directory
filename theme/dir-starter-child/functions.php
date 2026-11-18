@@ -14,7 +14,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /** 0.3.73: listing URLs /golf/; /location/ and /places/ 301 in one hop; no 404 slug guessing. */
-define( 'DIRS_VER', '0.3.73' );
+define( 'DIRS_VER', '0.3.74' );
 /**
  * 0.3.4 SECURITY: flags for every JSON printed inside a <script> (JSON-LD, map data). JSON_HEX_TAG stops "</script>"
  * in visitor text from closing the block; HEX_AMP/APOS/QUOT keep & ' " out of the markup too. Always use these (or
@@ -67,6 +67,7 @@ require_once DIRS_DIR . '/inc/guides.php'; // 0.3.2: guide pages, live only with
 require_once DIRS_DIR . '/inc/index-gate.php'; // 0.3.69: launch noindex gate (wave-1 allowlist, master switch off). 0.3.70: utility / faceted URLs always noindex, follow, clean canonical, out of the sitemap.
 require_once DIRS_DIR . '/inc/season.php'; // 0.3.61: season end dates (MR round 5)
 require_once DIRS_DIR . '/inc/gone.php'; // 0.3.28: 410 Gone for venues deleted for good (option dirs_gone)
+require_once DIRS_DIR . '/inc/launch.php'; // 0.3.74: launch waves (only the launch set is published): hidden course + empty area URLs are 404s
 require_once DIRS_DIR . '/inc/quizzes.php'; // 0.3.35: /quizzes/ hub, sourced quizzes, Which course suits you?, daily Guess the course
 require_once DIRS_DIR . '/inc/canonical.php'; // 0.3.41: canonical / duplicate audit fixes
 require_once DIRS_DIR . '/inc/trip.php';

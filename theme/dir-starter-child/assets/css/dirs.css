@@ -1432,3 +1432,16 @@ body.ds-vacts-on .ds-cbar{bottom:calc(16px + env(safe-area-inset-bottom))!import
 body.ds-nomap .ds-mapcol,body.ds-nomap .ds-maptog,body.ds-nomap .ds-loc-mapwrap,body.ds-nomap .ds-skipmap,body.ds-nomap .ds-vmap,body.ds-nomap .ds-mleg,body.ds-nomap .ds-map{display:none!important}
 body.ds-nomap .ds-lay{grid-template-columns:1fr}
 body.ds-nomap .ds-mapstrip{grid-template-columns:1fr}
+
+/* 0.3.74 home "Featured areas" + course page "More ... nearby" / "Golf guides for ..." link lists */
+.ds-feat{margin:10px 0 22px}
+.ds-feat h3{font-family:"Baloo 2","Nunito",sans-serif;font-size:21px;font-weight:800;color:var(--ds-ink)}
+.ds-feat-l{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;list-style:none;padding:0;margin:8px 0 0}
+.ds-feat-a{background:#fffdf4;border:2px solid #e6dfc4;border-radius:16px;padding:12px 14px;color:#4a5446;font-size:15px}
+.ds-feat-c{font-weight:800;font-size:17px;color:var(--ds-dark);text-decoration:underline;text-decoration-color:#c9c2a8;text-underline-offset:3px}
+.ds-feat-a ul{list-style:none;padding:0;margin:6px 0 0}.ds-feat-a li{padding:2px 0}.ds-feat-a span,.ds-vmore span{color:#6b7466;font-size:.88em}
+.ds-vmore{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.ds-vmore h2{font-size:22px}.ds-vmore ul{list-style:none;padding:0;margin:8px 0 0}.ds-vmore li{padding:3px 0}
+.ds-vmore a,.ds-feat-a li a{font-weight:700;color:var(--ds-dark)}
+@media (max-width:900px){.ds-feat-l{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.ds-feat-l,.ds-vmore{grid-template-columns:1fr;gap:12px}}

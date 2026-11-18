@@ -145,7 +145,7 @@ add_filter( 'geodir_location_sitemaps_locations_pre_url_list', function ( $list,
 		}
 		$depth = substr_count( $k, '/' );
 		$lm    = '' !== $v[1] ? gmdate( 'c', strtotime( $v[1] . ' UTC' ) ) : '';
-		if ( 'country' === $type && 0 === $depth && $v[0] > 0 ) {
+		if ( 'country' === $type && 0 === $depth && $v[0] >= $min_r ) { // 0.3.74: a one-course nation is thin (noindex) too
 			$out[] = array( 'loc' => dirs_ix_places_url( $k ), 'lastmod' => $lm ); // country hub (own content, self-canonical)
 		} elseif ( 'region' === $type && 1 === $depth && $v[0] >= $min_r ) {
 			$out[] = array( 'loc' => dirs_ix_places_url( $k ), 'lastmod' => $lm );
@@ -250,7 +250,8 @@ add_action( 'template_redirect', function () {
 						$tgt[] = $parts[3];
 					} // a removed or unknown town -> its county list
 				}
-				$to = dirs_ix_places_url( implode( '/', $tgt ) );
+				// 0.3.74: never redirect to an area with no published course (it is a 404 itself).
+				$to = dirs_ix_loc_count( implode( '/', $tgt ) ) > 0 ? dirs_ix_places_url( implode( '/', $tgt ) ) : '';
 			}
 		}
 	}

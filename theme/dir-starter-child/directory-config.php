@@ -337,6 +337,7 @@ return array(
 		// 0.3.7: "Nearby" stays on the same landmass (inc/landmass.php: NI, GB mainland, each island group) and within
 		// this many miles (straight line); fewer than nearby_min left = a "More in <county>" link instead of padding.
 		'nearby_max_miles' => 30,
+		'nearby_count'     => 8, // 0.3.74: closest courses shown on a course page (two rows of four)
 		'nearby_min'       => 3,
 		'strip'         => array(                     // short facts under the title: field => format ('%s' = value)
 			'holes'  => '%s holes',
@@ -422,6 +423,11 @@ return array(
 	),
 	// 0.3.42: example links on the empty /compare/ page (post IDs, checked venues). Filled in below by ID.
 	'compare_examples' => array(
+		// 0.3.74 launch-set examples (first); the ones below come back on their own as their courses are published.
+		'Lytham links: Royal Lytham & St Annes vs St Annes Old Links' => array( 19392, 19395 ),
+		'Leeds: Moortown, Sand Moor, Cookridge Hall'                  => array( 20367, 19268, 20365 ),
+		'Cheshire: Delamere Forest, Sandiway, Helsby'                 => array( 19474, 20198, 19476 ),
+		'Merseyside links: Formby vs Royal Liverpool'                 => array( 20761, 19442 ),
 		'St Andrews Links vs The Castle Course'                     => array( 20757, 20758 ),
 		'Surrey heathland: West Hill, Worplesdon, Camberley Heath'   => array( 19058, 20520, 20500 ),
 		'Kent: Wildernesse, Mid Kent, Knole Park'                    => array( 19035, 19020, 20836 ),
@@ -698,6 +704,10 @@ return array(
 
 	/* ---------------------------------------------------------------- home page */
 	'home'    => array(
+		// 0.3.74: "Featured areas" on the home page (county slug paths, launch counties); each also lists its
+		// featured_towns strongest towns. A county with no published course is skipped.
+		'featured_areas' => array( 'england/west-yorkshire', 'england/lancashire', 'england/greater-manchester', 'england/cheshire' ),
+		'featured_towns' => 3,
 		// Header pills after "Find a <noun>": array( label, query args ). Keep it to 2-3 on a phone.
 		'nav'   => array(
 			array( 'Visitors welcome', array( 'access' => 'welcome' ) ),
@@ -746,11 +756,21 @@ return array(
 		// 0.3.71 launch: keep enabled=false and blog_public=0 until Damon says. The one-step "wave 1 on"
 		// procedure (gate on + blog_public=1 + sitemap submit) is in /workspace/golf/launch/checklist.md
 		// and docs/go-live.md; do not run it on this test site.
+		// 0.3.74: the allowlist is the launch set (only those courses are published at all, see 'launch' below);
+		// inc/data/wave1.csv (the earlier 400-course wave 1) is kept for reference.
 		'index_gate' => array(
 			'enabled'   => false,
-			'wave_file' => 'inc/data/wave1.csv',
+			'wave_file' => 'inc/data/launch-set.csv',
 			'hub_min'   => 5,
 		),
+	),
+
+	/* ---------------------------------------------------------------- launch waves (0.3.74) */
+	// Only the courses in set_file are published. Everything else is a draft marked _dirs_launch_hidden, so it is
+	// out of every page, search, map, count, sitemap and REST response, and its URL is a 404. Apply / restore with
+	// scripts/launch/launch-set.php (wp eval-file ... apply | restore-all | status); /workspace/golf/plan/launch-waves.md.
+	'launch' => array(
+		'set_file' => 'inc/data/launch-set.csv',
 	),
 
 	/* ---------------------------------------------------------------- AI search readiness (0.3.2) */

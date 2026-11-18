@@ -198,6 +198,11 @@ function dirs_gate_current_indexable() {
 		return false; // towns, and any other depth
 	}
 
+	// 0.3.74: the country hub moved to the listing archive /golf/{country}/ in 0.3.73; same hub_min rule as before.
+	if ( function_exists( 'dirs_is_country_hub' ) && dirs_is_country_hub() ) {
+		return dirs_gate_hub_ok( (string) get_query_var( 'country' ) );
+	}
+
 	// Canonical county list: /places/{country}/{region}/ with no town, filter, category or search.
 	if ( function_exists( 'dirs_is_listing' ) && dirs_is_listing() ) {
 		$co = (string) get_query_var( 'country' );
