@@ -101,6 +101,18 @@ add_action( 'wp_head', function () {
 		),
 	);
 	echo '<script type="application/ld+json">' . wp_json_encode( $ld, DIRS_JSON_SCRIPT ) . "</script>\n";
+	// 0.3.75: Organization for the brand (name, home URL, logo; contact email only once brand.contact is filled in).
+	$org = array(
+		'@context' => 'https://schema.org',
+		'@type'    => 'Organization',
+		'name'     => dirs_site_name(),
+		'url'      => home_url( '/' ),
+		'logo'     => DIRS_URI . '/assets/img/og-share.png',
+	);
+	if ( function_exists( 'dirs_brand_is_set' ) && dirs_brand_is_set( 'contact' ) && is_email( dirs_brand( 'contact' ) ) ) {
+		$org['email'] = dirs_brand( 'contact' );
+	}
+	echo '<script type="application/ld+json">' . wp_json_encode( $org, DIRS_JSON_SCRIPT ) . "</script>\n";
 }, 5 );
 
 /* BlockStrap prints the (empty) site tagline as a meta description; on the homepage ours replaces it. */

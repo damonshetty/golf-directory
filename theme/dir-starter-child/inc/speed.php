@@ -72,6 +72,21 @@ add_action( 'wp_enqueue_scripts', function () {
 		$styles->registered['ayecode-ui']->src = $u;
 		$styles->registered['ayecode-ui']->ver = $v;
 	}
+	// 0.3.75: WordPress's block-library common.css (a few hundred bytes of block helpers) is one more render-blocking
+	// request on every page; on the theme's own pages it is printed inline instead. If the file is missing from the
+	// install (the local test stack has no wp-includes/css/dist), it is dropped rather than requested as a 404.
+	if ( dirs_lean_css() && isset( $styles->registered['wp-block-library'] ) ) {
+		$src = (string) $styles->registered['wp-block-library']->src;
+		$abs = ABSPATH . ltrim( (string) preg_replace( '#^https?://[^/]+#', '', $src ), '/' );
+		if ( '' !== $src && 0 === strpos( $src, '/wp-includes/' ) ) {
+			$abs = ABSPATH . ltrim( $src, '/' );
+		}
+		if ( is_readable( $abs ) && filesize( $abs ) < 8000 ) {
+			wp_style_add_data( 'wp-block-library', 'path', $abs );
+		} else {
+			wp_dequeue_style( 'wp-block-library' );
+		}
+	}
 	$scripts = wp_scripts();
 	// 0.3.39: reviews/comments are off on this site, so WordPress's threaded-reply helper has nothing to do.
 	if ( ! is_singular() || ! comments_open() ) {

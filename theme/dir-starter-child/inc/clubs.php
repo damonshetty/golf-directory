@@ -453,7 +453,7 @@ function dirs_render_club_hub( $gi, $slug ) {
 			<button type="button" class="ds-keyb" aria-expanded="false" aria-controls="ds-key">Key</button>
 			<div class="ds-key" id="ds-key" hidden><span><i class="k1"></i><?php echo esc_html( dirs_n( 'Many' ) ); ?> (numbered as in the list)</span></div>
 			<div class="ds-lmap ds-loc-map" data-ds-lmap>
-				<p class="ds-map-ph">Map loads here.</p>
+				<p class="ds-map-ph"><span class="ds-map-js">Loading the map…</span><span class="ds-map-nojs">The map needs JavaScript.</span></p>
 			</div>
 		</aside>
 

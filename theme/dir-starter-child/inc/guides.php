@@ -531,7 +531,7 @@ function dirs_nine_card( $card, $r ) {
 	$card = preg_replace( '#<span class="ds-sr">\d+\. </span>#', '', $card, 1 );
 	$f    = dirs_nine_fee( $r );
 	if ( $f ) {
-		$dd = esc_html( $f[0] ) . ' <small class="dz-fc">· ' . esc_html( '' !== $f[3] ? $f[3] . ', ' : '' ) . 'read on <a href="' . esc_url( $f[2] ) . '" rel="nofollow noopener" target="_blank">the club’s site<span class="ds-sr"> (opens in a new tab)</span></a> ' . esc_html( wp_date( 'j M Y', strtotime( $f[1] . ' 12:00:00' ) ) ) . '</small>';
+		$dd = esc_html( $f[0] ) . ' <small class="dz-fc"><span class="dz-dot" aria-hidden="true">· </span>' . esc_html( '' !== $f[3] ? $f[3] . ', ' : '' ) . 'read on <a href="' . esc_url( $f[2] ) . '" rel="nofollow noopener" target="_blank">the club’s site<span class="ds-sr"> (opens in a new tab)</span></a> ' . esc_html( wp_date( 'j M Y', strtotime( $f[1] . ' 12:00:00' ) ) ) . '</small>';
 		$GLOBALS['dirs_nine_counts']['fee'] = ( $GLOBALS['dirs_nine_counts']['fee'] ?? 0 ) + 1;
 		$new = '<div><dt>9-hole visitor fee</dt><dd>' . $dd . '</dd></div>';
 	} else {

@@ -6,7 +6,7 @@
  *   ?design=a   Clubhouse Editorial  (Fraunces + Inter, deep course green on paper, brass accent)
  *   ?design=b   Scorecard            (system fonts only, ink and signal green, flag-yellow highlights)
  *   ?design=c   Links Contour        (Manrope, links green and sea blue on sand, contour-map motif)
- *   ?design=cartoon Fairway Friends  (Baloo 2 + Nunito, soft mint/cream/peach, rounded course cards with booking; 9 Oct 2026 mock-up)
+ *   ?design=cartoon UK Golf Map, cartoon skin  (Baloo 2 + Nunito, soft mint/cream/peach, rounded course cards with booking; 9 Oct 2026 mock-up)
  *   ?design=default (or none)        the current look, unchanged
  *
  * Choosing a skin:
@@ -50,10 +50,10 @@ function dirs_design_defs() {
 			),
 		),
 		'cartoon' => array(
-			'label' => 'Fairway Friends (cartoon)',
+			'label' => 'UK Golf Map (cartoon)',
 			'fonts' => array(), // the base theme already preloads Nunito + Baloo 2
 			'theme' => '#fdf8ee',
-			'name'  => 'Fairway Friends', // working name only (owner has not picked the brand)
+			'name'  => 'UK Golf Map', // 0.3.75 brand (was the working name Fairway Friends)
 			'logo'  => array( 'cartoon-crest.webp', 190, 161 ), // bold golf-ball crest (owner's pick, 9 Oct 2026); file, width, height
 			'copy'  => array(
 				'home_h1'            => 'Find your next round of golf',

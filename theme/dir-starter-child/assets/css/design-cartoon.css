@@ -524,3 +524,43 @@ body.ds-design-cartoon{background:#6cc488;--dz-muted:#4b5d55;--ds-muted:#4b5d55}
 }
 @media (prefers-reduced-motion:reduce){.ds-design-cartoon .dz-swing :is(.c,.b,.sw,b),.ds-design-cartoon .dz-swing b::before,.ds-design-cartoon .dz-swing::after{animation:none}}
 @media print{.ds-design-cartoon .dz-swing{display:none}}
+
+/* ===== 0.3.75 review fixes (Fishing Site Reviewer, 18 Nov 2026) ===== */
+/* (7) the birds and clouds in the page margins only show when the margins are wide enough to hold them (1440px+);
+   on narrower desktops they sat on the first words of the intro ("9-hole", "We list"). */
+@media (min-width:761px) and (max-width:1439px){
+ .ds-design-cartoon .ds-main{background:var(--dz-sunbg2,linear-gradient(transparent,transparent)),
+  var(--dz-hills) center bottom/100% 200px no-repeat,
+  radial-gradient(520px 380px at 2% 640px,rgba(255,236,150,.55),rgba(255,236,150,0) 70%),radial-gradient(560px 420px at 98% 1200px,rgba(255,236,150,.5),rgba(255,236,150,0) 70%),radial-gradient(480px 360px at 0 1900px,rgba(255,214,190,.45),rgba(255,214,190,0) 70%),
+  var(--dz-mow) 0 100%/100% 60% no-repeat,var(--dz-doodle) 0 0/240px 240px repeat,var(--dz-sky2)}
+}
+/* search box: one focus ring that follows the pill's rounded corners (no square input outline inside it) */
+.ds-design .ds-search input[type=search]:focus,.ds-design .ds-search input[type=search]:focus-visible{outline:0}
+.ds-design .ds-search:focus-within{outline:3px solid var(--dz-focus,#1b66c9);outline-offset:3px}
+/* small secondary text: never under 12.5px, and the darker muted ink (AA on white and on the mint / cream panels) */
+.ds-design-cartoon :is(.ds-meta,.ds-pdate,.ds-season,.dz-fc,.ds-help,.ds-rawna,.ds-claimln,.ds-vchk,.ds-card .ds-meta,.ds-card small){color:#3f5048}
+.ds-design-cartoon :is(.ds-meta,.ds-pdate,.dz-fc,.ds-help,.ds-claimln){font-size:max(12.5px,1em)}
+.ds-design-cartoon .ds-season{font-size:12.5px}
+@media (max-width:760px){
+ /* (6) home: the quick chips wrap onto rows instead of running off the right edge */
+ .ds-design .ds-hero .ds-chips{flex-wrap:wrap;overflow:visible;margin:14px 0 0;padding:0}
+ .ds-design .ds-hero .ds-chips a,.ds-design .ds-hero .ds-chips button{padding:8px 12px;font-size:14px}
+ /* (6) course pages: a slimmer sticky Call / Directions / Website bar (icon beside the label), and the page keeps
+    room for it so nothing ends up hidden behind it; focused links scroll clear of it */
+ .ds-design .ds-mbar{padding:6px 10px calc(6px + env(safe-area-inset-bottom));gap:6px}
+ .ds-design .ds-mbar a{flex-direction:row;gap:6px;min-height:46px;padding:6px 4px;font-size:14px}
+ .ds-design .ds-mbar .fi{width:20px;height:20px}
+ html:has(.ds-mbar){scroll-padding-bottom:84px}
+ body.ds-venue-body:has(.ds-mbar) .ds-main{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
+ body.ds-venue-body:has(.ds-mbar) .ds-foot{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ /* (6) list pages: room under the last card for the floating Map button */
+ body.ds-listing-body .ds-listcol{padding-bottom:72px}
+ /* long key-fact text (dress code, visitor times) in the normal weight; the short values stay bold */
+ .ds-design-cartoon .ds-kl dd{font-weight:600}
+}
+/* card fee notes sit on their own line under the price: no leading "·" there */
+.ds-design :is(.ds-kv,.ds-facts) dd .dz-fc .dz-dot{display:none}
+/* long key facts across the full width of the two-column grid */
+.ds-design-cartoon .ds-kl .ds-it-w{grid-column:1/-1}
+/* 0.3.75: inline "Checked in" stamp after a link inside key facts: no block gap */
+.ds-design-cartoon .ds-kl dd .ds-meta{margin-top:0!important;display:inline-block;white-space:nowrap}

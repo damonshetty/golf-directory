@@ -22,6 +22,8 @@
 </IfModule>
 # HTML pages are not touched (no page caching), so prices/edits still show at once.
 <IfModule mod_deflate.c>
+  # 0.3.75: the text types too, so gzip does not depend on the host's defaults
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/javascript text/javascript application/xml
   AddOutputFilterByType DEFLATE image/svg+xml application/manifest+json application/json
 </IfModule>
 <IfModule mod_brotli.c>

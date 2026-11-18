@@ -23,8 +23,8 @@ return array(
 
 	/* ---------------------------------------------------------------- site */
 	'site'    => array(
-		'name'          => 'UK Golf Directory',         // working name (no domain yet); used when Settings > General > Site title is empty
-		'short_name'    => 'UK Golf',            // web app manifest / favicon title
+		'name'          => 'UK Golf Map',               // 0.3.75 brand (Damon, Nov 2026); used when Settings > General > Site title is empty
+		'short_name'    => 'UK Golf Map',            // web app manifest / favicon title
 		'tagline'       => 'Golf courses, driving ranges and crazy golf across the UK, checked against each venue’s own website',
 		'user_agent'    => 'DirectoryStarter/0.1',      // sent to Open-Meteo / postcodes.io (home URL is appended)
 		'currency'      => '£',
@@ -32,7 +32,7 @@ return array(
 		'theme_color'   => '#1f6f43',
 		// report-a-change mail: define( 'DIRS_REPORT_EMAIL', '...' ) in wp-config.php (kept out of git); else the admin email
 		'post_type'     => 'gd_place',                  // GeoDirectory post type the theme renders
-		'logo_text'     => 'UK Golf Directory',            // header wordmark when there is no logo image (assets/img/logo.svg)
+		'logo_text'     => 'UK Golf Map',            // header wordmark when there is no logo image (assets/img/logo.svg)
 	),
 
 	/* ---------------------------------------------------------------- 0.3.71 brand (launch-day, one-place change) */
@@ -40,11 +40,12 @@ return array(
 	// Damon sets them. Filling these is the one edit that updates forms, badges, legal-page tokens and (once
 	// name no longer contains TBC) the visible site name. Do not put a real personal email here.
 	'brand'   => array(
-		'name'     => '[GOLF NAME TBC]',
-		'domain'   => '[DOMAIN TBC]',          // host only, e.g. example.co.uk — no scheme
-		'signoff'  => '[SIGN-OFF TBC]',
-		'contact'  => '[CONTACT EMAIL TBC]',
-		'privacy'  => '[PRIVACY NOTICE TBC]',
+		// 0.3.75: filled with the name and address the trust-page drafts use (UK Golf Map, hello@ukgolfmap.co.uk).
+		'name'     => 'UK Golf Map',
+		'domain'   => 'ukgolfmap.co.uk',       // host only, e.g. example.co.uk — no scheme
+		'signoff'  => 'The UK Golf Map team',
+		'contact'  => 'hello@ukgolfmap.co.uk', // role address from the trust-page drafts (forwarding not set up yet)
+		'privacy'  => 'UK Golf Map uses these details only to check and update the directory',
 	),
 
 	/* ---------------------------------------------------------------- nouns */
@@ -525,6 +526,9 @@ return array(
 		'mode'       => 'osm-test',
 		'stadia_key' => '',
 		'stadia_style' => 'osm_bright',           // tiles.stadiamaps.com style slug
+		// 0.3.75: Stadia's free plan can authenticate by domain instead of a key (the domain is added in Stadia's
+		// dashboard by Damon). true = 'stadia' mode works without DIRS_STADIA_KEY. Leave false until that is done.
+		'stadia_domain_auth' => false,
 	),
 
 	/* ---------------------------------------------------------------- search */
@@ -707,6 +711,9 @@ return array(
 		// 0.3.74: "Featured areas" on the home page (county slug paths, launch counties); each also lists its
 		// featured_towns strongest towns. A county with no published course is skipped.
 		'featured_areas' => array( 'england/west-yorkshire', 'england/lancashire', 'england/greater-manchester', 'england/cheshire' ),
+		// 0.3.75 (review: the flagship courses were only reachable by URL or search): a small "Famous courses" row under
+		// Featured areas. Post IDs; a course that is not published is left out.
+		'famous_courses' => array( 20757, 19442, 19392, 20861, 20761, 18918, 20367 ),
 		'featured_towns' => 3,
 		// Header pills after "Find a <noun>": array( label, query args ). Keep it to 2-3 on a phone.
 		'nav'   => array(

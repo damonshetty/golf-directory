@@ -44,7 +44,7 @@ function dirs_design_fee_cover( $r, $note ) {
 	$year   = preg_match( '/^(\d{4})-\d\d-\d\d$/', $pc, $m ) ? $m[1] : '';
 	if ( '' === $season && '' !== $year ) {
 		$season = 'checked ' . wp_date( 'M Y', strtotime( $pc . ' 12:00:00' ) );
-	} elseif ( '' !== $season && '' !== $year && ! preg_match( '/\b(19|20)\d\d\b/', $season ) ) {
+	} elseif ( '' !== $season && '' !== $year && ! preg_match( '/\b(19|20)\d\d\b|undated|not dated|no date/i', $season ) ) { // 0.3.75: never "undated 2026
 		$season .= ' ' . $year;
 	}
 	if ( '' !== $cover && '' !== $season && ( false !== stripos( $cover, $season ) || false !== stripos( $season, $cover ) ) ) { // MR round 4: no "Summer rates …, Summer rates …"
@@ -55,7 +55,7 @@ function dirs_design_fee_cover( $r, $note ) {
 	return array( $text, '' !== $cover );
 }
 
-/** "£30 <small>(9 holes)</small>" (card) -> "£30 <small class="dz-fc">· 9 holes, 2026 summer rates</small>". */
+/** "£30 <small>(9 holes)</small>" (card) -> "£30 <small class="dz-fc"><span class="dz-dot" aria-hidden="true">· </span>9 holes, 2026 summer rates</small>". */
 function dirs_design_fee_dd( $dd, $r ) {
 	if ( ! $r || ! preg_match( '#^\s*(£[\d.,]+)\s*(?:<small>(.*?)</small>)?\s*$#s', $dd, $m ) ) {
 		return $dd;
@@ -65,13 +65,13 @@ function dirs_design_fee_dd( $dd, $r ) {
 	if ( '' !== $cu && (float) str_replace( array( '£', ',' ), '', $m[1] ) === (float) $cu ) {
 		// MR round 5: a guide ranked this card on the club's current-season fee; say which season it is
 		$txt = implode( ', ', array_filter( array( trim( (string) preg_replace( array( '/£\s?[\d.,]+/', '/\s+/' ), array( '', ' ' ), (string) get_post_meta( $pid, '_dirs_cur_covers', true ) ), ' ,;/' ), dirs_cur_season_name( (string) get_post_meta( $pid, '_dirs_cur_season', true ) ) ) ) );
-		return $m[1] . ' <small class="dz-fc">· ' . esc_html( $txt ) . '</small>';
+		return $m[1] . ' <small class="dz-fc"><span class="dz-dot" aria-hidden="true">· </span>' . esc_html( $txt ) . '</small>';
 	}
 	list( $txt, $known ) = dirs_design_fee_cover( $r, $m[2] ?? '' );
 	if ( ! $known ) {
 		$txt = implode( ' · ', array_filter( array( $txt, 'fee table on the listing' ) ) );
 	}
-	return $m[1] . ( '' !== $txt ? ' <small class="dz-fc">· ' . esc_html( $txt ) . '</small>' : '' );
+	return $m[1] . ( '' !== $txt ? ' <small class="dz-fc"><span class="dz-dot" aria-hidden="true">· </span>' . esc_html( $txt ) . '</small>' : '' );
 }
 
 /** Listing ID from a listing permalink (/places/<slug>/): GeoDirectory permalinks are not resolved by url_to_postid(). */
@@ -148,7 +148,10 @@ function dirs_design_round2( $html ) {
 			// 0.3.58 (MR round 2): no date or season in the strip; the one dated fee line sits under the fee table.
 			$season = trim( (string) preg_replace( '/\s*\([^)]*\)/', '', (string) ( $r['price_season'] ?? '' ) ) );
 			$txt    = trim( (string) preg_replace( '/(^|,\s*|\s*·\s*)checked [A-Z][a-z]{2} \d{4}/', '', (string) $txt ), ' ,·' );
-			if ( '' !== $season ) { $txt = trim( str_replace( $season, '', $txt ), ' ,·' ); }
+			if ( '' !== $season && false !== strpos( $txt, $season ) ) {
+				$txt = trim( str_replace( $season, '', $txt ), ' ,·' );
+				$txt = trim( (string) preg_replace( '/(^|,\s*)(?:19|20)\d\d$/', '', $txt ), ' ,·' ); // 0.3.75: the season's added year ("9 holes, 2026") goes with it
+			}
 			if ( function_exists( 'dirs_season_ended' ) && dirs_season_ended( $r['post_id'] ?? 0 ) ) {
 				$lab = dirs_season_ended_label( (string) ( $r['price_season'] ?? '' ), (int) ( $r['post_id'] ?? 0 ) );
 				$txt = implode( ', ', array_filter( array( trim( str_replace( array( $lab, 'rate, season ended' ), '', $txt ), ' ,·' ), $lab ) ) );
@@ -165,7 +168,7 @@ function dirs_design_round2( $html ) {
 			}
 			$add = $known ? esc_html( $txt ) : implode( ' · ', array_filter( array( esc_html( $txt ), '<a href="#ds-kf-h">see fee table</a>' ) ) );
 			// venue strip: "Green fee from £95" -> "From £95 · 2026 season · see fee table"
-			$html = preg_replace( '#(<p class="ds-strip"><span>)(?:Green fee from|From) (£[\d.,]+)(?: \([^)<]*\))?(</span>)#', '$1From $2' . ( '' !== $add ? ' <small class="dz-fc">· ' . $add . '</small>' : '' ) . '$3', $html, 1 );
+			$html = preg_replace( '#(<p class="ds-strip"><span>)(?:Green fee from|From) (£[\d.,]+)(?: \([^)<]*\))?(</span>)#', '$1From $2' . ( '' !== $add ? ' <small class="dz-fc"><span class="dz-dot" aria-hidden="true">· </span>' . $add . '</small>' : '' ) . '$3', $html, 1 );
 		}
 		// the one-line summary: its "green fee from £X" links to the fee table (text unchanged)
 		$html = preg_replace( '#(<p class="ds-summary">[^<]*?)((?:green fee|prices) from £[\d.,]+)#i', '$1<a class="dz-feel" href="#ds-kf-h">$2</a>', $html, 1 );

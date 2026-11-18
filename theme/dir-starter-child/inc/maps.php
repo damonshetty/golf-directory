@@ -11,7 +11,7 @@ function dirs_maps_mode() {
 	if ( ! in_array( $m, array( 'osm-test', 'stadia', 'hidden' ), true ) ) {
 		$m = 'osm-test';
 	}
-	if ( 'stadia' === $m && '' === dirs_maps_stadia_key() ) {
+	if ( 'stadia' === $m && '' === dirs_maps_stadia_key() && ! dirs_cfg( 'maps.stadia_domain_auth', false ) ) {
 		return 'hidden';
 	}
 	return $m;

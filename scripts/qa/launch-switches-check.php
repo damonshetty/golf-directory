@@ -5,7 +5,7 @@
  * Run: /workspace/golf/stack/wp eval-file /workspace/golf/repo/scripts/qa/launch-switches-check.php
  *
  * Checks the committed launch defaults: weather off (no dead UI), maps.mode is
- * osm-test locally, brand values still TBC, index gate off, blog_public=0,
+ * osm-test locally, brand set to UK Golf Map, index gate off, blog_public=0,
  * report-a-change still an admin-only queue. Then fetches a few pages.
  */
 defined( 'ABSPATH' ) || exit;
@@ -24,13 +24,14 @@ $ck( dirs_maps_on(), 'maps are on locally (osm-test)' );
 $ck( '' === dirs_maps_stadia_key(), 'no Stadia key is committed or defined on the test site' );
 $ck( false === (bool) dirs_cfg( 'seo.index_gate.enabled', true ), 'seo.index_gate.enabled is false' );
 $ck( '0' === (string) get_option( 'blog_public' ), 'blog_public=0 (Discourage search engines is on)' );
-$ck( ! dirs_brand_is_set( 'name' ) && '[GOLF NAME TBC]' === dirs_brand_name(), 'brand.name is still the TBC placeholder' );
-$ck( ! dirs_brand_is_set( 'contact' ), 'brand.contact is still TBC' );
-$ck( ! dirs_brand_is_set( 'privacy' ), 'brand.privacy is still TBC' );
-$ck( ! dirs_brand_is_set( 'signoff' ), 'brand.signoff is still TBC' );
-$ck( ! dirs_brand_is_set( 'domain' ), 'brand.domain is still TBC' );
-$ck( '[GOLF NAME TBC]' === dirs_supply_name(), 'supply name reads from brand' );
-$ck( '[PRIVACY NOTICE TBC]' === dirs_brand( 'privacy', '' ), 'privacy helper returns the placeholder' );
+// 0.3.75: brand is now set (UK Golf Map, Damon's rebrand) - check the values instead of the old TBC placeholders.
+$ck( dirs_brand_is_set( 'name' ) && 'UK Golf Map' === dirs_brand_name(), 'brand.name is UK Golf Map' );
+$ck( dirs_brand_is_set( 'contact' ), 'brand.contact is set' );
+$ck( dirs_brand_is_set( 'privacy' ), 'brand.privacy is set' );
+$ck( dirs_brand_is_set( 'signoff' ), 'brand.signoff is set' );
+$ck( dirs_brand_is_set( 'domain' ) && 'ukgolfmap.co.uk' === dirs_brand( 'domain', '' ), 'brand.domain is ukgolfmap.co.uk' );
+$ck( 'UK Golf Map' === dirs_supply_name(), 'supply name reads from brand' );
+$ck( false === strpos( dirs_brand( 'privacy', '' ), 'TBC' ), 'privacy helper returns real wording, not the placeholder' );
 
 $fetch = function ( $path ) use ( $base ) {
 	$url = $base . $path;
@@ -41,7 +42,7 @@ $fetch = function ( $path ) use ( $base ) {
 	return array( (int) wp_remote_retrieve_response_code( $res ), (string) wp_remote_retrieve_body( $res ), $url );
 };
 
-// Home: 200, no weather box, map present in osm-test (test default), brand TBC not forced over Fairway Friends.
+// Home: 200, no weather box, map present in osm-test (test default), no TBC brand text.
 list( $code, $html, $url ) = $fetch( '/' );
 $ck( 200 === $code, "home $url is $code" );
 $ck( false === strpos( $html, 'ds-wx' ) && false === strpos( $html, 'data-ds="weather-link"' ), 'home has no weather box or placeholder' );

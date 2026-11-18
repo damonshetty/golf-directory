@@ -333,6 +333,25 @@
 		} else if ( sel ) { sel.remove(); sel = null; }
 	}
 	if ( tog ) { tog.addEventListener( 'click', function () { setView( ! body.classList.contains( 'ds-mapview' ) ); } ); }
+	/* 0.3.75 (review: on phones the floating Map button sat on top of the chips and the cards' Book buttons): it shows once
+	   the result count has scrolled off the top, hides while the visitor scrolls down the list, comes back as soon as they
+	   scroll up or reach the end, and always shows in map view. Passive scroll listener, one rAF per frame, no layout reads
+	   other than the count's position. */
+	( function () {
+		var cnt = document.getElementById( 'ds-count' );
+		if ( ! tog || ! cnt || ! window.requestAnimationFrame ) { body.classList.add( 'ds-fab-on' ); return; }
+		var lastY = window.pageYOffset, queued = false;
+		function upd() {
+			queued = false;
+			var y = window.pageYOffset, past = cnt.getBoundingClientRect().bottom < 0,
+				end = y + window.innerHeight >= document.documentElement.scrollHeight - 120,
+				on = body.classList.contains( 'ds-mapview' ) || ( past && ( y < lastY - 4 || end ) ) || ( past && body.classList.contains( 'ds-fab-on' ) && Math.abs( y - lastY ) <= 4 );
+			body.classList.toggle( 'ds-fab-on', on );
+			lastY = y;
+		}
+		window.addEventListener( 'scroll', function () { if ( ! queued ) { queued = true; requestAnimationFrame( upd ); } }, { passive: true } );
+		upd();
+	} )();
 	window.addEventListener( 'resize', function () { if ( map ) { map.invalidateSize(); if ( refit ) { refit(); } } } );
 
 	/* lazy init:

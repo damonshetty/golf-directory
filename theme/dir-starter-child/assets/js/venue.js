@@ -46,7 +46,7 @@
 		map.on( 'zoomend', drawNear );
 	}
 	if ( 'IntersectionObserver' in window ) {
-		var io = new IntersectionObserver( function ( es ) { if ( es.some( function ( e ) { return e.isIntersecting; } ) ) { io.disconnect(); start(); } }, { rootMargin: '300px' } );
+		var io = new IntersectionObserver( function ( es ) { if ( es.some( function ( e ) { return e.isIntersecting; } ) ) { io.disconnect(); start(); } }, { rootMargin: '600px' } );
 		io.observe( box );
 	} else { start(); }
 } )();

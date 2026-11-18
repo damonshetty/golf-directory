@@ -262,7 +262,7 @@ function dirs_render_home_map() {
 	</div>
 	<?php if ( $map ) : ?>
 	<div class="ds-map" data-ds-map role="region" aria-label="Map of <?php echo esc_attr( dirs_count_noun( (int) $d['total'] ) ); ?>">
-		<p class="ds-map-ph">Map loads here. <a href="<?php echo esc_url( $L['places'] ); ?>">See all <?php echo esc_html( $many ); ?> as a list</a>.</p>
+		<p class="ds-map-ph"><span class="ds-map-js">Loading the map…</span><span class="ds-map-nojs">The map needs JavaScript.</span> <a href="<?php echo esc_url( $L['places'] ); ?>">See all <?php echo esc_html( $many ); ?> as a list</a>.</p>
 	</div>
 	<?php endif; ?>
 </div></section>
@@ -373,7 +373,22 @@ function dirs_home_featured_html() {
 			'' !== $tl ? '<ul>' . $tl . '</ul>' : ''
 		);
 	}
-	return '' !== $out ? '<div class="ds-feat"><h3>Featured areas</h3><ul class="ds-feat-l">' . $out . '</ul></div>' : '';
+	return ( '' !== $out ? '<div class="ds-feat"><h3>Featured areas</h3><ul class="ds-feat-l">' . $out . '</ul></div>' : '' ) . dirs_home_famous_html();
+}
+
+/** 0.3.75: "Famous courses" links (config home.famous_courses, published listings only), name + town. */
+function dirs_home_famous_html() {
+	$li = '';
+	foreach ( (array) dirs_cfg( 'home.famous_courses', array() ) as $id ) {
+		$id = (int) $id;
+		if ( $id < 1 || 'publish' !== get_post_status( $id ) ) {
+			continue;
+		}
+		$r    = function_exists( 'dirs_venue_row' ) ? dirs_venue_row( $id ) : null;
+		$town = $r ? trim( (string) ( $r['city'] ?? '' ) ) : '';
+		$li  .= sprintf( '<li><a href="%s">%s</a>%s</li>', esc_url( get_permalink( $id ) ), esc_html( html_entity_decode( get_the_title( $id ), ENT_QUOTES ) ), '' !== $town ? ' <span>' . esc_html( $town ) . '</span>' : '' );
+	}
+	return '' !== $li ? '<div class="ds-feat ds-famous"><h3>Famous courses</h3><ul class="ds-famous-l">' . $li . '</ul></div>' : '';
 }
 
 /**

@@ -12,6 +12,7 @@ $cases = array(
 	array( 'Weekday 18 holes £38, weekend 18 holes £42', 'Weekday 18 holes £38, weekend 18 holes £42.' ),
 	array( 'Visitor 18 holes, weekdays until 12pm', 'Visitor 18 holes, weekdays until 12pm.' ),
 	array( 'From price buys: Adult 9 holes, Mon-Fri', 'From price buys: Adult 9 holes, Mon-Fri.' ),
+	array( 'The from price is for: Adult 9 holes, Mon-Fri', 'The from price is for: Adult 9 holes, Mon-Fri.' ), // 0.3.75 wording
 	array( 'Visitor 1 round, Monday to Thursday', 'Visitor 1 round, Monday to Thursday.' ),
 	array( 'Casual Play 1 day ticket £35', 'Casual Play 1 day ticket £35.' ),
 	array( 'Yardage of 6816 off the blues', 'Yardage of 6816 off the blues.' ),

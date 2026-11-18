@@ -423,7 +423,10 @@ function dirs_venue_description() {
 }
 
 function dirs_venue_crumbs( $r ) {
-	$c     = array( array( 'Home', home_url( '/' ) ), array( dirs_n( 'Many' ), dirs_places_url() ) );
+	// 0.3.75 (review: Fulneck's crumb 2 "Courses" pointed at its town page): Location Manager filters the gd_place archive
+	// link with the listing's own town on a listing page, so the directory root is built from the path. The town now has
+	// its own crumb after the county: Home › Courses › West Yorkshire › Pudsey › Fulneck Golf Club.
+	$c     = array( array( 'Home', home_url( '/' ) ), array( dirs_n( 'Many' ), home_url( '/' . dirs_places_path() . '/' ) ) );
 	$pk    = dirs_primary_kind( $r ); // 0.3.0: Home › Driving ranges › West Yorkshire › name
 	if ( '' !== $pk && 'golf' !== $pk && ! empty( dirs_kind_term_ids()[ $pk ] ) ) {
 		$c[1] = array( (string) dirs_kind( $pk )['label'], dirs_kind_url( $pk ) );
@@ -433,8 +436,17 @@ function dirs_venue_crumbs( $r ) {
 		$c[] = array( $r['country'], dirs_country_url( $r['country'] ) );
 	}
 	$cty = (string) ( $r['county'] ?? ( $r['region'] ?? '' ) );
+	$cu  = '';
 	if ( dirs_has( $cty ) ) {
-		$c[] = array( $cty, dirs_county_url( $cty, $r['country'] ?? '' ) );
+		$cu  = dirs_county_url( $cty, $r['country'] ?? '' );
+		$c[] = array( $cty, $cu );
+	}
+	$town = trim( (string) ( $r['city'] ?? '' ) );
+	if ( '' !== $town && strtolower( $town ) !== strtolower( $cty ) && function_exists( 'dirs_town_url' ) ) {
+		$tu = dirs_town_url( $town, (string) ( $r['region'] ?? $cty ) );
+		if ( $tu && $tu !== $cu && false === strpos( $tu, '?' ) ) {
+			$c[] = array( $town, $tu );
+		}
 	}
 	$c[] = array( html_entity_decode( $r['title'] ?? $r['post_title'] ?? '', ENT_QUOTES ), get_permalink( $r['post_id'] ) );
 	return $c;
@@ -509,6 +521,12 @@ function dirs_venue_jsonld( $r ) {
 	foreach ( array( 'streetAddress' => 'street', 'addressLocality' => 'city', 'addressRegion' => 'region', 'postalCode' => 'zip' ) as $k => $f ) {
 		if ( dirs_has( $r[ $f ] ?? '' ) ) {
 			$addr[ $k ] = trim( $r[ $f ] );
+		}
+	}
+	if ( isset( $addr['streetAddress'], $addr['addressLocality'] ) ) { // 0.3.75: the town is addressLocality, not part of the street too
+		$st = dirs_addr_join( array( $addr['streetAddress'] ), array( $addr['addressLocality'], $addr['addressRegion'] ?? '' ) );
+		if ( '' !== $st ) {
+			$addr['streetAddress'] = $st;
 		}
 	}
 	$addr['addressCountry'] = (string) dirs_cfg( 'site.country_code', 'GB' );
@@ -654,7 +672,9 @@ function dirs_junior_item( $r ) {
 /* ---------- render ---------- */
 /** Key facts item: icon inside the <dt> so the <dl> only holds div > dt + dd (valid structure). */
 function dirs_kl_item( $icon, $label, $dd_html ) {
-	return '<div class="ds-it"><dt>' . dirs_icon( $icon ) . esc_html( $label ) . '</dt><dd>' . $dd_html . '</dd></div>';
+	// 0.3.75: a long value (dress code, visitor times) spans both columns of the key-facts grid instead of a tall narrow column
+	$wide = mb_strlen( trim( wp_strip_all_tags( (string) $dd_html ) ) ) > 36 ? ' ds-it-w' : '';
+	return '<div class="ds-it' . $wide . '"><dt>' . dirs_icon( $icon ) . esc_html( $label ) . '</dt><dd>' . $dd_html . '</dd></div>';
 }
 
 /**
@@ -908,7 +928,7 @@ function dirs_render_venue() {
 		if ( dirs_has( $r[ $f ] ?? '' ) && ! in_array( $f, $golf_only, true ) ) { // 0.3.0: no par / dress code on a driving range
 			// array( label, icon[, format] ): with a format ('%s yards') the value is a short value, not a sentence
 			$fv  = trim( (string) $r[ $f ] );
-			$fv  = isset( $x[2] ) ? sprintf( $x[2], is_numeric( $fv ) ? number_format_i18n( (float) $fv, dirs_decimals( $fv ) ) : str_replace( ',', ', ', $fv ) ) : dirs_note_text( $fv ); // 0.3.3: '71.2' keeps its decimal
+			$fv  = isset( $x[2] ) ? dirs_fact_short( $fv, $x[2] ) : dirs_note_text( $fv ); // 0.3.3: '71.2' keeps its decimal
 			$kl .= dirs_kl_item( $x[1] ?? 'rules', $x[0], esc_html( $fv ) );
 		}
 	}
@@ -929,7 +949,7 @@ function dirs_render_venue() {
 	$kfh  = '<section class="ds-box ds-kf" data-ds="key-facts" aria-labelledby="ds-kf-h"><h2 id="ds-kf-h">' . dirs_icon( 'ticket' ) . 'Key facts</h2><div class="ds-kfin">' . $ph . '</div><dl class="ds-kl">' . $kl . '</dl></section>';
 
 	/* contact */
-	$addr = implode( ', ', array_filter( array_map( 'trim', array_map( 'strval', array( $r['street'] ?? '', $r['city'] ?? '', $r['zip'] ?? '' ) ) ) ) );
+	$addr = dirs_addr_join( array( $r['street'] ?? '', $r['city'] ?? '', $r['zip'] ?? '' ) ); // 0.3.75: town once
 	$ct   = '';
 	if ( '' !== dirs_v( $r, 'phone' ) ) {
 		$ct .= '<dt>Phone</dt><dd>' . ( $tel ? '<a href="' . esc_attr( $tel ) . '">' . esc_html( dirs_phone_display( dirs_v( $r, 'phone' ) ) ) . '</a>' : esc_html( dirs_v( $r, 'phone' ) ) ) . '</dd>';
@@ -1002,7 +1022,7 @@ function dirs_render_venue() {
 		$map_on  = ! function_exists( 'dirs_maps_on' ) || dirs_maps_on();
 		$map_h   = '';
 		if ( $map_on ) {
-			$map_h = '<div class="ds-vmap" data-ds-vmap role="region" aria-label="' . esc_attr( 'Map of ' . $name . ' and nearby ' . dirs_n( 'many' ) ) . '"><p class="ds-map-ph">Map loads here.</p></div>'
+			$map_h = '<div class="ds-vmap" data-ds-vmap role="region" aria-label="' . esc_attr( 'Map of ' . $name . ' and nearby ' . dirs_n( 'many' ) ) . '"><p class="ds-map-ph"><span class="ds-map-js">Loading the map…</span><span class="ds-map-nojs">The map needs JavaScript. Use the Directions button for a route.</span></p></div>'
 				. '<div class="ds-mleg"><span><i class="m1"></i>' . esc_html( $name ) . '</span>' . ( $mnear ? '<span><i class="m2"></i>' . esc_html( 'Nearby ' . dirs_n( 'many' ) . ' (numbered as below)' ) . '</span>' : '' ) . '</div>'
 				. '<script type="application/json" id="ds-vmapdata">' . wp_json_encode( array( 'main' => array( (float) $r['latitude'], (float) $r['longitude'], $name ), 'near' => $mnear ), DIRS_JSON_SCRIPT ) . '</script>';
 		}
@@ -1035,7 +1055,7 @@ function dirs_render_venue() {
 		$mbar  = '<nav class="ds-mbar" aria-label="Quick actions">' . ( $ci ? $webb . $dirb . $callb : $callb . $dirb . $webb ) . '</nav>';
 	}
 	$first    = array_values( dirs_countries() )[0] ?? '';
-	$addrline = trim( implode( ', ', array_filter( array_map( 'trim', array_map( 'strval', array( $r['street'] ?? '', $r['city'] ?? '', $r['county'] ?? ( $r['region'] ?? '' ), ( $first !== ( $r['country'] ?? $first ) ) ? $r['country'] : '' ) ) ) ) ) . ' ' . trim( (string) ( $r['zip'] ?? '' ) ) );
+	$addrline = trim( dirs_addr_join( array( $r['street'] ?? '', $r['city'] ?? '', $r['county'] ?? ( $r['region'] ?? '' ), ( $first !== ( $r['country'] ?? $first ) ) ? $r['country'] : '' ) ) . ' ' . trim( (string) ( $r['zip'] ?? '' ) ) ); // 0.3.75: "Hoylake, Wirral, Hoylake" -> town once
 	$banner   = is_readable( DIRS_DIR . '/assets/img/venue-strip.svg' );
 
 	ob_start();
@@ -1071,4 +1091,52 @@ function dirs_render_venue() {
 	</div>
 	<?php
 	return ob_get_clean();
+}
+
+/**
+ * 0.3.75 (review: "Green 6, 800"): a short key-fact value in its format ('%s yards'). Numbers get thousands
+ * separators; a list "9,18" gets a space after its commas, but a thousands comma ("6,800") is left alone; and the unit
+ * word is not added twice ("1,127 yards yards").
+ */
+function dirs_fact_short( $fv, $fmt ) {
+	$fv = trim( (string) $fv );
+	if ( is_numeric( $fv ) ) {
+		$fv = number_format_i18n( (float) $fv, dirs_decimals( $fv ) );
+	} else {
+		$fv = (string) preg_replace( '/,(?!\s)(?!(?<=\d,)\d{3}(?!\d))/', ', ', $fv );
+		$fv = (string) preg_replace_callback( '/(?<![\d,.])\d{4,}(?![\d,.])/', function ( $m ) { return number_format_i18n( (float) $m[0] ); }, $fv );
+	}
+	$unit = trim( str_replace( '%s', '', (string) $fmt ) );
+	if ( '' !== $unit && false !== stripos( $fv, rtrim( $unit, 's' ) ) ) {
+		return $fv;
+	}
+	if ( preg_match( '/^(.*\d)\s*(\([^()]*\))$/s', $fv, $m ) ) { // "6,169 (18 holes)" -> "6,169 yards (18 holes)"
+		return sprintf( $fmt, $m[1] ) . ' ' . $m[2];
+	}
+	return sprintf( $fmt, $fv );
+}
+
+/**
+ * 0.3.75 (review: "Hoylake, Wirral, Hoylake", "Porthcawl … Porthcawl"): join address parts with ", ", each
+ * comma-separated piece once (case- and space-insensitive). Pieces listed in $skip are left out as well.
+ */
+function dirs_addr_join( $parts, $skip = array() ) {
+	$norm = function ( $x ) { return strtolower( (string) preg_replace( '/[^a-z0-9]+/i', '', remove_accents( (string) $x ) ) ); };
+	$seen = array();
+	foreach ( (array) $skip as $x ) {
+		if ( '' !== $norm( $x ) ) { $seen[ $norm( $x ) ] = true; }
+	}
+	$out = array();
+	foreach ( (array) $parts as $p ) {
+		foreach ( explode( ',', (string) $p ) as $seg ) {
+			$seg = trim( $seg );
+			$k   = $norm( $seg );
+			if ( '' === $k || isset( $seen[ $k ] ) ) {
+				continue;
+			}
+			$seen[ $k ] = true;
+			$out[]      = $seg;
+		}
+	}
+	return implode( ', ', $out );
 }

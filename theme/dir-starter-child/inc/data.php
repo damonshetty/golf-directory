@@ -509,6 +509,9 @@ function dirs_min_price( $r ) {
 /** 0.3.4: what the "from" green fee buys, as the club says it ("weekday, 18 holes"), or ''. Short plain text only. */
 function dirs_fee_covers( $r ) {
 	$c = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( dirs_v( $r, 'fee_covers' ) ) ) );
+	// 0.3.75 (review): the covers text is often shown in brackets ("From £138 (18 holes, …)"), so its own brackets become
+	// commas: "winter (Jan-Feb and Nov-Dec 2026)" -> "winter, Jan-Feb and Nov-Dec 2026" (no "…2026))").
+	$c = trim( (string) preg_replace( array( '/\s*\(([^()]*)\)/', '/,\s*,/' ), array( ', $1', ',' ), $c ), " ,\t" );
 	return mb_strlen( $c ) > 60 ? '' : $c;
 }
 function dirs_price_label( $k ) {
@@ -569,18 +572,48 @@ function dirs_venue_prices( $r ) {
 	if ( dirs_reopen_pending( $r ) ) {
 		return $out; // 0.3.68
 	}
+	// 0.3.75 (review: Marsden "Cheapest £15" above "9 holes £12"; Fulneck led with 18-hole fees): the headline "From"
+	// fee (cheapest public visitor fee, config prices.headline) is the first row, and "Cheapest" only labels the fee that
+	// really is the cheapest. A green_fee_from that is not the cheapest is labelled by what it covers.
+	$hm   = dirs_min_price( $r );
+	$hv   = $hm ? (float) $hm[0] : null;
+	$head = (array) dirs_cfg( 'prices.headline', array() );
 	foreach ( (array) dirs_cfg( 'prices.groups', array() ) as $g => $rows ) {
+		$first = array();
+		$rest  = array();
 		foreach ( $rows as $k => $label ) {
 			$m = dirs_money( $r[ $k ] ?? '' );
-			if ( $m ) {
-				$cv          = 'green_fee_from' === $k ? dirs_fee_covers( $r ) : '';
-				$out[ $g ][] = array( $label . ( '' !== $cv ? ' (' . $cv . ')' : '' ), $m );
+			if ( ! $m ) {
+				continue;
 			}
+			$v     = (float) str_replace( array( ',', dirs_cfg( 'site.currency', '£' ) ), '', (string) $r[ $k ] );
+			$gf    = dirs_money( $r['green_fee_from'] ?? '' ) ? (float) str_replace( array( ',', dirs_cfg( 'site.currency', '£' ) ), '', (string) $r['green_fee_from'] ) : null;
+			if ( 'green_fee_from' !== $k && in_array( $k, $head, true ) && null !== $gf && abs( $v - $gf ) < 0.005 ) {
+				continue; // same fee as the "from" row (Harwood "midweek £40" and "18 holes, weekday £40"): shown once
+			}
+			$isMin = null !== $hv && in_array( $k, $head, true ) && abs( $v - $hv ) < 0.005;
+			if ( 'green_fee_from' === $k ) {
+				$cv = dirs_fee_covers( $r );
+				if ( $isMin ) {
+					$label .= '' !== $cv ? ': ' . $cv : '';
+				} else {
+					$label = '' !== $cv ? dirs_ucfirst( $cv ) : 'Visitor green fee';
+				}
+			}
+			if ( $isMin && ! $first ) {
+				$first[] = array( $label, $m );
+			} else {
+				$rest[] = array( $label, $m );
+			}
+		}
+		if ( $first || $rest ) {
+			$out[ $g ] = array_merge( $first, $rest );
 		}
 	}
 	// 0.2.0: per-course "from" prices at a multi-course venue (config prices.subunit_field, "Course | 95 | season").
 	foreach ( dirs_course_fees( $r ) as $cf ) {
-		$out[ (string) dirs_cfg( 'prices.subunit_group', 'By course' ) ][] = array( $cf[0] . ( '' !== $cf[2] ? ' (' . $cf[2] . ')' : '' ), $cf[1] );
+		$cs = trim( (string) preg_replace( '/\s*\(([^()]*)\)/', ', $1', $cf[2] ), ' ,' ); // 0.3.75: no "(… (fairway mats))"
+		$out[ (string) dirs_cfg( 'prices.subunit_group', 'By course' ) ][] = array( $cf[0] . ( '' !== $cs ? ' (' . $cs . ')' : '' ), $cf[1] );
 	}
 	// 0.3.0: driving range / par 3 / footgolf / crazy golf "from" prices with what they buy ("£6 (50 balls)").
 	foreach ( dirs_kind_prices( $r ) as $p ) {
