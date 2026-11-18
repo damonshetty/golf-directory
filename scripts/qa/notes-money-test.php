@@ -44,7 +44,32 @@ foreach ( array( 'Weekday 18 holes £38, weekend 18 holes £42' => 'Weekday 18 h
 	$fail += $ok ? 0 : 1;
 	echo ( $ok ? 'ok   ' : 'FAIL ' ), 'strict: ', $in, ( $ok ? '' : "\n     got:  {$out}" ), "\n";
 }
-echo $fail ? "{$fail} FAILED\n" : 'all ' . ( count( $cases ) + 2 ) . " passed\n";
+// 0.3.76: key-fact formatter - thousands commas only on real lengths, never on years, phones, postcodes or prices.
+$fcases = array(
+	array( '28 men / 36 ladies (or equivalent standard) (club terms, Aug 2022)', '%s', '28 men / 36 ladies (or equivalent standard) (club terms, Aug 2022)' ),
+	array( 'Smart casual, no jeans (club terms, Aug 2022)', '%s', 'Smart casual, no jeans (club terms, Aug 2022)' ),
+	array( 'Handicap certificate for 2026/27', '%s', 'Handicap certificate for 2026/27' ),
+	array( '6800 yards', '%s yards', '6,800 yards' ),
+	array( '6,800 yds', '%s yards', '6,800 yds' ),
+	array( '6800', '%s yards', '6,800 yards' ),
+	array( 'White 6169 (18 holes)', '%s yards', 'White 6,169 yards (18 holes)' ),
+	array( 'Black 7217; Blue 7019', '%s yards', 'Black 7,217; Blue 7,019 yards' ),
+	array( '6169 (2026 card)', '%s yards', '6,169 yards (2026 card)' ),
+	array( '5500 metres', '%s', '5,500 metres' ),
+	array( 'Call 01204 812345 to book', '%s', 'Call 01204 812345 to book' ),
+	array( 'Ring 0161 4567890', '%s', 'Ring 0161 4567890' ),
+	array( 'Postcode HD7 6NN, PR4 1234', '%s', 'Postcode HD7 6NN, PR4 1234' ),
+	array( 'Membership £1250 a year', '%s', 'Membership £1250 a year' ),
+	array( 'Max 54 since 2020', '%s', 'Max 54 since 2020' ),
+	array( '2026', '%s', '2026' ),
+);
+foreach ( $fcases as $c ) {
+	$out = dirs_fact_short( $c[0], $c[1] );
+	$ok  = ( $out === $c[2] );
+	$fail += $ok ? 0 : 1;
+	echo ( $ok ? 'ok   ' : 'FAIL ' ), 'fact: ', $c[0], ( $ok ? '' : "\n     got:  {$out}\n     want: {$c[2]}" ), "\n";
+}
+echo $fail ? "{$fail} FAILED\n" : 'all ' . ( count( $cases ) + 2 + count( $fcases ) ) . " passed\n";
 if ( $fail ) {
 	exit( 1 );
 }

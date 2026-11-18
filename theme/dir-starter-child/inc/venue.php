@@ -1098,16 +1098,40 @@ function dirs_render_venue() {
  * separators; a list "9,18" gets a space after its commas, but a thousands comma ("6,800") is left alone; and the unit
  * word is not added twice ("1,127 yards yards").
  */
+/**
+ * 0.3.76 (bug from 0.3.75: "club terms, Aug 2,022"): thousands commas only on real lengths. A 4-5 digit number gets a
+ * comma when a length word follows it (yards / yds / yd / metres / meters / m), or - in a length field ($len) - when it
+ * is not year-like (a month or year word before it, a "/" or "-digits" after it, or a 19xx/20xx value with no unit).
+ * Never touches years, phone numbers (leading 0 or 5+ digit runs with spaces), postcodes or prices (£ before it).
+ */
+function dirs_length_commas( $s, $len = false ) {
+	return (string) preg_replace_callback(
+		'/(?<![\d,.£$€\/:-])(?<!\d )(\d{4,5})(?![\d,.\/]|-\d|\s\d)(\s*(?:yards?|yds?|metres?|meters?|m)\b)?/iu',
+		function ( $m ) use ( $len ) {
+			$n    = $m[1];
+			$unit = isset( $m[2] ) && '' !== $m[2];
+			if ( '0' === $n[0] ) { return $m[0]; } // phone / code
+			if ( ! $unit ) {
+				if ( ! $len ) { return $m[0]; }
+				if ( preg_match( '/^(19|20)\d\d$/', $n ) ) { return $m[0]; } // a year in a length field ("2026 card")
+			}
+			return number_format_i18n( (float) $n ) . ( $unit ? $m[2] : '' );
+		},
+		(string) $s
+	);
+}
+
 function dirs_fact_short( $fv, $fmt ) {
 	$fv = trim( (string) $fv );
+	$is_len = false !== stripos( (string) $fmt, 'yard' ) || false !== stripos( (string) $fmt, 'metre' );
 	if ( is_numeric( $fv ) ) {
-		$fv = number_format_i18n( (float) $fv, dirs_decimals( $fv ) );
+		$fv = ( $is_len || (float) $fv < 1000 ) ? number_format_i18n( (float) $fv, dirs_decimals( $fv ) ) : $fv;
 	} else {
 		$fv = (string) preg_replace( '/,(?!\s)(?!(?<=\d,)\d{3}(?!\d))/', ', ', $fv );
-		$fv = (string) preg_replace_callback( '/(?<![\d,.])\d{4,}(?![\d,.])/', function ( $m ) { return number_format_i18n( (float) $m[0] ); }, $fv );
+		$fv = dirs_length_commas( $fv, $is_len );
 	}
 	$unit = trim( str_replace( '%s', '', (string) $fmt ) );
-	if ( '' !== $unit && false !== stripos( $fv, rtrim( $unit, 's' ) ) ) {
+	if ( '' !== $unit && ( false !== stripos( $fv, rtrim( $unit, 's' ) ) || ( $is_len && preg_match( '/\d\s*(yds?|metres?|meters?|m)\b/i', $fv ) ) ) ) { // 0.3.76: "6,800 yds" not "yds yards
 		return $fv;
 	}
 	if ( preg_match( '/^(.*\d)\s*(\([^()]*\))$/s', $fv, $m ) ) { // "6,169 (18 holes)" -> "6,169 yards (18 holes)"
