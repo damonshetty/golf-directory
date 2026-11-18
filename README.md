@@ -1,8 +1,8 @@
-# [GOLF NAME TBC]
+# UK Golf Map
 
 A UK golf course directory for people who want to visit a club and play: visitor welcome, green fees, course type, and the practical facts, taken from each club's own official site.
 
-The public name and the live domain are still to be decided, so this repository uses the placeholder **[GOLF NAME TBC]**. On launch day, set the name, domain, sign-off, contact email and privacy notice in the `brand` block of `theme/dir-starter-child/directory-config.php` — that is the one-place change. The site is built and reviewed on a local test stack only. Nothing is opened to search engines until the owner says so.
+The site is **UK Golf Map**, to launch at [ukgolfmap.co.uk](https://ukgolfmap.co.uk). The name, domain, sign-off, contact email and privacy notice live in the `brand` block of `theme/dir-starter-child/directory-config.php`, so they're a one-place change. The site is built and reviewed on a local test stack. Nothing is opened to search engines until the owner says so.
 
 This write-up is for a portfolio: the work sits behind a senior C# / .NET background and is aimed at HMCTS Forward Deployed Software Engineer roles. It is a production-shaped directory with an official-source data pipeline, cautious indexing, automated QA, and a self-contained stack that can be started, backed up and restored without touching any other site on the same machine.
 
@@ -10,7 +10,7 @@ This write-up is for a portfolio: the work sits behind a senior C# / .NET backgr
 
 The UK has a large, uneven set of places to play: 18-hole and 9-hole clubs, parkland and links, driving ranges, par-3 and crazy golf. A visitor needs a current weekday fee, whether visitors are welcome, and how to reach the club's own booking or prices page. Directory sites often mix stale prices, guessed hole counts and unofficial write-ups.
 
-[GOLF NAME TBC] is built so that:
+UK Golf Map is built so that:
 
 - **Visitors** can search and filter by place, course type, facilities and price, then open a listing that shows what was checked on the club's site and when.
 - **Clubs** are represented from their own official pages, not from a scraped or rewritten summary. Booking links are only shown when the exact URL has been checked on the club's site.
