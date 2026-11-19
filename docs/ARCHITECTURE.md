@@ -37,7 +37,7 @@ repo/
     inc/                     feature modules (search, listings, location, SEO, guides, fees…)
     inc/data/                open-data tables and the wave-1 allowlist (wave1.csv)
     assets/                  CSS/JS (minified by scripts/build-assets.sh), Leaflet, fonts
-  mu-plugins/                local mail log; OSM HTTPS tiles (mail log is not for a live host)
+  mu-plugins/                local mail log; OSM HTTPS tiles; cookieless visitor stats (ukgm-stats.php; mail log is not for a live host)
   setup/                     fields-golf.json, categories-golf.csv, legal page drafts
   scripts/qa/                automated checks (search, canonicals, sitemaps, fees, the index gate)
   scripts/db/                backup / restore helpers used by the original install path
@@ -73,6 +73,7 @@ Important modules:
 | `inc/guides.php` | Rule-based guides; a guide 404s and stays out of the sitemap unless it has at least `guides.min` (5) qualifying listings |
 | `inc/season.php`, `inc/fee-queue.php` | Season end dates; admin re-check queue |
 | `inc/privacy.php`, `inc/hardening.php` | No non-essential cookies; lock down user and GeoDirectory REST |
+| `mu-plugins/ukgm-stats.php` | Cookieless daily visitor totals (Dashboard → Visitor stats) |
 | `inc/reviews.php` | Reviews and comments off |
 | `inc/quizzes.php`, `inc/learn.php`, `inc/played.php` | Quizzes, lessons, "played it" — progress on the device only |
 
@@ -138,7 +139,7 @@ Back up the test database with `stack/backup.sh` before and after a change. Them
 - Quiz, learn and "played it" progress is kept in the browser, not as a server-side profile.
 - `inc/privacy.php` removes GeoDirectory's `gd_recently_viewed` localStorage write and the guest-author cookie, so those non-essential stores are not used.
 - `inc/hardening.php` returns 401 for public `/wp/v2/users` and for GeoDirectory's public data API except the map endpoints it needs; signed-out `?author=` and author archives 404, so login names are not leaked.
-- Legal page copy, the public site name, contact addresses and any analytics notice are still placeholders for the owner.
+- A cookieless visitor counter (`mu-plugins/ukgm-stats.php`) stores daily totals only (no cookies, no IPs, no user agents) and can be switched off from the Privacy page. The Privacy draft describes it; trust pages stay unpublished until the owner says so. Legal page copy, the ICO details and the public names/address are still for the owner to confirm.
 
 ## What this document is not
 

@@ -28,7 +28,7 @@ if [ "$LH" = 1 ]; then
   for p in $PAGES; do
     for n in 1 2 3; do
       npx --yes lighthouse@12 "$SITE_URL$p" --quiet --only-categories=performance,accessibility \
-        --chrome-flags="--headless=new --no-sandbox" --output=json --output-path="$OUT/run-$n.json" >/dev/null 2>&1 || { echo "Lighthouse failed for $p"; continue 2; }
+        --chrome-flags="--headless=new --no-sandbox" --extra-headers="{\"X-UKGM-Check\":\"1\"}" --output=json --output-path="$OUT/run-$n.json" >/dev/null 2>&1 || { echo "Lighthouse failed for $p"; continue 2; }
     done
     node -e '
       const fs=require("fs"),d=process.argv[1];const r=[1,2,3].map(n=>JSON.parse(fs.readFileSync(d+"/run-"+n+".json")));

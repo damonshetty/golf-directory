@@ -93,8 +93,9 @@ Choices already in the theme and research, not slogans:
 - Reviews and visitor comments are off, so the site is not running a user-to-user comments board.
 - Quiz, daily game and `/learn/` progress stay on the device; they are not stored as an account profile (`inc/quizzes.php`, `inc/learn.php`, `inc/played.php`).
 - Non-essential cookies and "recently viewed" browser storage are removed, so a cookie banner is not required for those features (`inc/privacy.php`). GeoDirectory's guest-author cookie is not set, because guests cannot submit listings.
+- A cookieless visitor counter (`mu-plugins/ukgm-stats.php`) records daily totals only: no cookies, no IP addresses, no user agents. It can be switched off from the Privacy page once that draft is published. We do not use Google Analytics or Independent Analytics.
 - Public REST access to WordPress usernames and to GeoDirectory's full data API is blocked; author archives 404 when signed out (`inc/hardening.php`).
-- Independent Analytics, if used, can be opted out of from the Privacy page. Legal page wording, the ICO fee and the public site name remain for the owner to confirm.
+- Legal page wording, the ICO fee and the public site name remain for the owner to confirm.
 
 ## Licence and credits
 

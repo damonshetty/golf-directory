@@ -8,6 +8,7 @@ mkdir -p "$OUT"; fail=0
 for pair in "home|/" "town|/golf/england/kent/gravesend/" "venue|/golf/royal-st-davids-golf-club/" "learn|/learn/" ${EXTRA:-}; do
   n="${pair%%|*}"; u="$BASE${pair#*|}"
   CHROME_PATH="${CHROME_PATH:-/usr/bin/google-chrome}" "$LH" "$u" --quiet --chrome-flags="--headless=new --no-sandbox" \
+    --extra-headers="{\"X-UKGM-Check\":\"1\"}" \
     --output=json --output-path="$OUT/$n.json" --only-categories=performance,accessibility,best-practices,seo || { echo "$n: lighthouse failed"; fail=1; continue; }
   python3 - "$OUT/$n.json" "$n" <<'PY' || fail=1
 import json,sys
