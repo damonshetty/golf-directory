@@ -14,7 +14,7 @@ A fuller checklist, including open items and the decisions still needed, is at `
 
 ## Deploy plan (first time, hidden from Google)
 
-Follow `/workspace/golf/deploy/README.md`. In short:
+**25 Nov 2026:** the first deploy is the 92-course launch package; follow `deploy/INSTALL-IONOS.md` (IONOS, no SSH, one-time installer runner). The older outline below still applies. In short:
 
 1. Point DNS at the host once the domain is bought. HTTPS on, http → https.
 2. Import the packaged database and run the search-replace from `https://__GOLF_SITE_HOST__` to the real `https` origin.
