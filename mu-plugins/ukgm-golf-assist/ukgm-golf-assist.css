@@ -90,6 +90,32 @@
 	color:#333;
 }
 
+
+.ukgm-ga-suggestions{
+	display:flex;
+	flex-wrap:wrap;
+	gap:.45rem;
+	margin:.75rem 0 0;
+}
+.ukgm-ga-chip{
+	margin:0;
+	padding:.35rem .7rem;
+	border:2px solid var(--ds-line,#1c2a1a);
+	border-radius:999px;
+	background:#fff;
+	color:var(--ds-ink,#222);
+	font:700 .9rem/1.3 "Nunito",Arial,sans-serif;
+	cursor:pointer;
+	text-align:left;
+}
+.ukgm-ga-chip:hover,
+.ukgm-ga-chip:focus-visible{
+	background:#eef6ef;
+}
+.ukgm-ga-chip:focus-visible{
+	outline:3px solid var(--ds-green,#255f3a);
+	outline-offset:2px;
+}
 /* —— Site-wide Ask Golf Assist popup —— */
 .ukgm-ga-root{
 	font:600 1.05rem/1.45 "Nunito",Arial,sans-serif;

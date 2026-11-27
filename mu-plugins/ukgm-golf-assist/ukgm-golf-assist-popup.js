@@ -21,6 +21,27 @@
 		el.textContent = value == null ? '' : String(value);
 	}
 
+	function suggestionChips(suggestions, onPick) {
+		if (typeof onPick !== 'function') return null;
+		var list = (suggestions || []).map(function (s) { return String(s || '').trim(); }).filter(Boolean).slice(0, 8);
+		if (!list.length) return null;
+		var wrap = document.createElement('div');
+		wrap.className = 'ukgm-ga-suggestions ukgm-ga-dialog__suggestions';
+		wrap.setAttribute('role', 'group');
+		wrap.setAttribute('aria-label', 'Suggested questions');
+		list.forEach(function (q) {
+			var btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'ukgm-ga-chip';
+			btn.setAttribute('aria-label', 'Ask: ' + q);
+			text(btn, q);
+			btn.addEventListener('click', function () { onPick(q); });
+			wrap.appendChild(btn);
+		});
+		return wrap;
+	}
+
+
 	function loadHistory() {
 		try {
 			var raw = sessionStorage.getItem(STORAGE_KEY);
@@ -86,24 +107,27 @@
 		if (!isUser) {
 			var cites = citeList(item.citations);
 			if (cites) article.appendChild(cites);
+			var chips = suggestionChips(item.suggestions, opts.onPick);
+			if (chips) article.appendChild(chips);
 		}
 		log.appendChild(article);
 		log.scrollTop = log.scrollHeight;
 		return article;
 	}
 
-	function renderHistory(log, history) {
+	function renderHistory(log, history, settings, onPick) {
 		log.replaceChildren();
 		if (!history.length) {
 			addMessage(log, {
 				role: 'assistant',
-				text: 'Ask about a course, area, or green fee we have checked.',
-			});
+				text: (settings && settings.welcome) || 'Hi! I can help you find golf courses we\'ve checked: green fees, visitor access, holes and courses by area. Try one of these:',
+				suggestions: (settings && settings.suggestions) || [],
+			}, { onPick: onPick });
 			return;
 		}
 		history.forEach(function (item) {
 			if (!item || !item.role || !item.text) return;
-			addMessage(log, item);
+			addMessage(log, item, { onPick: onPick });
 		});
 	}
 
@@ -151,8 +175,8 @@
 		else ui.launcher.focus();
 	}
 
-	function ask(ui, settings) {
-		var q = (ui.input.value || '').replace(/\s+/g, ' ').trim();
+	function ask(ui, settings, preset) {
+		var q = (preset != null ? String(preset) : (ui.input.value || '')).replace(/\s+/g, ' ').trim();
 		if (!q) {
 			ui.input.focus();
 			return;
@@ -193,10 +217,10 @@
 				} else if (!res.ok || body.unavailable || !body.answer) {
 					item = { role: 'assistant', text: fallback, unavailable: true };
 				} else {
-					item = { role: 'assistant', text: String(body.answer), citations: body.citations || [] };
+					item = { role: 'assistant', text: String(body.answer), citations: body.citations || [], suggestions: body.suggestions || [] };
 				}
 				if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
-				addMessage(ui.log, item);
+				addMessage(ui.log, item, { onPick: function (s) { ask(ui, settings, s); } });
 				history.push(item);
 				saveHistory(history);
 			})
@@ -237,7 +261,8 @@
 		});
 
 		var ui = { dialog: dialog, launcher: launcher, backdrop: backdrop, close: closeBtn, form: form, input: input, askBtn: askBtn, log: log };
-		renderHistory(log, loadHistory());
+		function pick(q) { ask(ui, settings, q); }
+		renderHistory(log, loadHistory(), settings, pick);
 
 		launcher.addEventListener('click', function (ev) {
 			ev.preventDefault();

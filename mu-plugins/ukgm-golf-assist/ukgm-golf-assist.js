@@ -8,7 +8,27 @@
 		el.textContent = value == null ? '' : String(value);
 	}
 
-	function show(out, ok, answer, citations, unavailable) {
+	function suggestionChips(suggestions, onPick) {
+		if (typeof onPick !== 'function') return null;
+		var list = (suggestions || []).map(function (s) { return String(s || '').trim(); }).filter(Boolean).slice(0, 8);
+		if (!list.length) return null;
+		var wrap = document.createElement('div');
+		wrap.className = 'ukgm-ga-suggestions';
+		wrap.setAttribute('role', 'group');
+		wrap.setAttribute('aria-label', 'Suggested questions');
+		list.forEach(function (q) {
+			var btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'ukgm-ga-chip';
+			btn.setAttribute('aria-label', 'Ask: ' + q);
+			text(btn, q);
+			btn.addEventListener('click', function () { onPick(q); });
+			wrap.appendChild(btn);
+		});
+		return wrap;
+	}
+
+	function show(out, ok, answer, citations, unavailable, suggestions, onPick) {
 		out.hidden = false;
 		out.replaceChildren();
 		if (!ok || unavailable) {
@@ -38,6 +58,8 @@
 			});
 			if (ul.childNodes.length) out.appendChild(ul);
 		}
+		var chips = suggestionChips(suggestions, onPick);
+		if (chips) out.appendChild(chips);
 	}
 
 	ready(function () {
@@ -49,9 +71,9 @@
 			var btn = root.querySelector('.ukgm-ga__btn');
 			var out = root.querySelector('.ukgm-ga__out');
 			if (!form || !input || !btn || !out) return;
-			form.addEventListener('submit', function (ev) {
-				ev.preventDefault();
-				var q = (input.value || '').replace(/\s+/g, ' ').trim();
+
+			function ask(q) {
+				q = (q || '').replace(/\s+/g, ' ').trim();
 				if (!q) {
 					show(out, false, 'Please type a question.');
 					input.focus();
@@ -61,6 +83,7 @@
 					show(out, false, 'That question is too long. Please shorten it and try again.');
 					return;
 				}
+				input.value = q;
 				btn.disabled = true;
 				show(out, true, 'Asking Golf Assist…');
 				var headers = {
@@ -86,7 +109,7 @@
 							show(out, false, body.message);
 							return;
 						}
-						show(out, res.ok, body.answer, body.citations, body.unavailable);
+						show(out, res.ok, body.answer, body.citations, body.unavailable, body.suggestions, ask);
 					})
 					.catch(function () {
 						show(out, false, cfg.fallback);
@@ -94,6 +117,15 @@
 					.then(function () {
 						btn.disabled = false;
 					});
+			}
+
+			if (cfg.welcome || (cfg.suggestions && cfg.suggestions.length)) {
+				show(out, true, cfg.welcome || 'Try one of these:', null, false, cfg.suggestions, ask);
+			}
+
+			form.addEventListener('submit', function (ev) {
+				ev.preventDefault();
+				ask(input.value);
 			});
 		});
 	});

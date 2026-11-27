@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UK Golf Map — Ask Golf Assist
  * Description: Server-side proxy and widget for the private Golf Assist Q&A service. The access token never leaves the server. Off unless GOLF_ASSIST_ENABLED is true in wp-config.
- * Version: 0.2.2
+ * Version: 0.2.3
  * Author: UK Golf Map
  */
 defined( 'ABSPATH' ) || exit;
@@ -13,6 +13,13 @@ const UKGM_GA_TIMEOUT = 20;
 const UKGM_GA_FALLBACK = 'Golf Assist is unavailable, browse the listings.';
 const UKGM_GA_DISCLAIMER = 'AI answers come from our checked listings; check with the club before you go.';
 const UKGM_GA_PLACEHOLDER = 'e.g. 9-hole courses in Cheshire';
+const UKGM_GA_WELCOME = "Hi! I can help you find golf courses we've checked: green fees, visitor access, holes and courses by area. Try one of these:";
+const UKGM_GA_SUGGESTIONS = array(
+	'Good value clubs in Cheshire',
+	'What is the green fee at Formby Golf Club?',
+	'9-hole courses in Cheshire',
+	'Which clubs in Merseyside have a re-checked green fee?',
+);
 
 /**
  * Read a wp-config constant, then an environment variable. Never logs the value.
@@ -170,7 +177,7 @@ function ukgm_ga_inner_response( $body ) {
  * Browser-safe payload: answer text and citation links only.
  *
  * @param array<string,mixed> $body Decoded /api/ask response (envelope or inner AskResponse).
- * @return array{answer:string,citations:array<int,array{name:string,listing_url:string}>,unavailable:bool}
+ * @return array{answer:string,citations:array<int,array{name:string,listing_url:string}>,suggestions:array<int,string>,unavailable:bool}
  */
 function ukgm_ga_public_payload( $body ) {
 	$inner  = ukgm_ga_inner_response( $body );
@@ -184,19 +191,57 @@ function ukgm_ga_public_payload( $body ) {
 			}
 		}
 	}
+	$suggestions = array();
+	if ( isset( $inner['suggestions'] ) && is_array( $inner['suggestions'] ) ) {
+		$suggestions = ukgm_ga_public_suggestions( $inner['suggestions'] );
+	} elseif ( isset( $body['suggestions'] ) && is_array( $body['suggestions'] ) ) {
+		$suggestions = ukgm_ga_public_suggestions( $body['suggestions'] );
+	}
 	return array(
-		'answer'      => $answer,
-		'citations'   => $cites,
-		'unavailable' => false,
+		'answer'       => $answer,
+		'citations'    => $cites,
+		'suggestions'  => $suggestions,
+		'unavailable'  => false,
 	);
 }
 
 function ukgm_ga_unavailable_payload() {
 	return array(
-		'answer'      => UKGM_GA_FALLBACK,
-		'citations'   => array(),
-		'unavailable' => true,
+		'answer'       => UKGM_GA_FALLBACK,
+		'citations'    => array(),
+		'suggestions'  => array(),
+		'unavailable'  => true,
 	);
+}
+
+/**
+ * Browser-safe example questions for tappable chips. Tags stripped, length capped.
+ *
+ * @param mixed $raw Raw suggestions from the API or a config list.
+ * @return array<int,string>
+ */
+function ukgm_ga_public_suggestions( $raw ) {
+	$out = array();
+	if ( ! is_array( $raw ) ) {
+		return $out;
+	}
+	foreach ( $raw as $s ) {
+		if ( ! is_string( $s ) && ! is_numeric( $s ) ) {
+			continue;
+		}
+		$one = ukgm_ga_sanitize_question( $s );
+		if ( $one === '' || strlen( $one ) > UKGM_GA_MAX_QUESTION ) {
+			continue;
+		}
+		if ( preg_match( '/^(javascript|data|vbscript):/i', $one ) ) {
+			continue;
+		}
+		$out[] = $one;
+		if ( count( $out ) >= 8 ) {
+			break;
+		}
+	}
+	return $out;
 }
 
 /**
@@ -331,18 +376,20 @@ function ukgm_ga_enqueue() {
 		return;
 	}
 	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
-	$ver  = '0.2.2';
+	$ver  = '0.2.3';
 	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), $ver );
 	wp_enqueue_script( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.js', array(), $ver, true );
 	wp_localize_script(
 		'ukgm-golf-assist',
 		'ukgmGolfAssist',
 		array(
-			'restUrl'   => esc_url_raw( rest_url( 'ukgm/v1/ask' ) ),
-			'nonce'     => wp_create_nonce( 'ukgm_golf_assist' ),
-			'restNonce' => wp_create_nonce( 'wp_rest' ),
-			'maxLength' => UKGM_GA_MAX_QUESTION,
-			'fallback'  => UKGM_GA_FALLBACK,
+			'restUrl'      => esc_url_raw( rest_url( 'ukgm/v1/ask' ) ),
+			'nonce'        => wp_create_nonce( 'ukgm_golf_assist' ),
+			'restNonce'    => wp_create_nonce( 'wp_rest' ),
+			'maxLength'    => UKGM_GA_MAX_QUESTION,
+			'fallback'     => UKGM_GA_FALLBACK,
+			'welcome'      => UKGM_GA_WELCOME,
+			'suggestions'  => UKGM_GA_SUGGESTIONS,
 		)
 	);
 }
@@ -443,7 +490,7 @@ function ukgm_ga_enqueue_popup_style() {
 		return;
 	}
 	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
-	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.2.2' );
+	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.2.3' );
 }
 add_action( 'wp_enqueue_scripts', 'ukgm_ga_enqueue_popup_style' );
 
@@ -453,14 +500,16 @@ add_action( 'wp_enqueue_scripts', 'ukgm_ga_enqueue_popup_style' );
 function ukgm_ga_popup_markup() {
 	$title_id = 'ukgm-ga-dialog-title';
 	$src      = WPMU_PLUGIN_URL . '/ukgm-golf-assist/ukgm-golf-assist-popup.js';
-	$src      = add_query_arg( 'ver', '0.2.2', $src );
+	$src      = add_query_arg( 'ver', '0.2.3', $src );
 	$cfg      = array(
-		'restUrl'   => esc_url_raw( rest_url( 'ukgm/v1/ask' ) ),
-		'nonce'     => wp_create_nonce( 'ukgm_golf_assist' ),
-		'restNonce' => wp_create_nonce( 'wp_rest' ),
-		'maxLength' => UKGM_GA_MAX_QUESTION,
-		'fallback'  => UKGM_GA_FALLBACK,
-		'scriptUrl' => $src,
+		'restUrl'     => esc_url_raw( rest_url( 'ukgm/v1/ask' ) ),
+		'nonce'       => wp_create_nonce( 'ukgm_golf_assist' ),
+		'restNonce'   => wp_create_nonce( 'wp_rest' ),
+		'maxLength'   => UKGM_GA_MAX_QUESTION,
+		'fallback'    => UKGM_GA_FALLBACK,
+		'scriptUrl'   => $src,
+		'welcome'     => UKGM_GA_WELCOME,
+		'suggestions' => UKGM_GA_SUGGESTIONS,
 	);
 	ob_start();
 	?>

@@ -52,8 +52,33 @@ $say( 1 === count( $payload['citations'] ) && ! isset( $payload['usage'] ), 'onl
 $env = ukgm_ga_public_payload( array( 'answer_id' => 'x', 'usage' => array( 'estimated_cost_gbp' => 0 ), 'response' => array( 'answer' => 'From the envelope.', 'citations' => array( array( 'name' => 'Formby Golf Club', 'listing_url' => 'https://ukgolfmap.co.uk/places/formby-golf-club/' ) ) ) ) );
 $say( 'From the envelope.' === $env['answer'] && 1 === count( $env['citations'] ), 'API envelope (response.answer) is unwrapped' );
 
+$sug = ukgm_ga_public_payload(
+	array(
+		'response' => array(
+			'answer'      => 'Hi! Try one of these:',
+			'citations'   => array(),
+			'suggestions' => array(
+				'Good value clubs in Cheshire',
+				'<script>alert(1)</script>9-hole courses in Cheshire',
+				'javascript:alert(1)',
+				array( 'nope' ),
+				'',
+			),
+		),
+	)
+);
+$say(
+	isset( $sug['suggestions'] )
+	&& 2 === count( $sug['suggestions'] )
+	&& 'Good value clubs in Cheshire' === $sug['suggestions'][0]
+	&& '9-hole courses in Cheshire' === $sug['suggestions'][1],
+	'suggestions are passed through, tags are stripped, and javascript: is dropped'
+);
+
+$say( isset( UKGM_GA_SUGGESTIONS[0] ) && in_array( 'Good value clubs in Cheshire', UKGM_GA_SUGGESTIONS, true ) && in_array( 'Which clubs in Merseyside have a re-checked green fee?', UKGM_GA_SUGGESTIONS, true ), 'default welcome suggestions include Cheshire and Merseyside examples' );
+
 $fb = ukgm_ga_unavailable_payload();
-$say( false !== strpos( $fb['answer'], 'browse the listings' ) && true === $fb['unavailable'], 'fallback wording is in place' );
+$say( false !== strpos( $fb['answer'], 'browse the listings' ) && true === $fb['unavailable'] && isset( $fb['suggestions'] ) && array() === $fb['suggestions'], 'fallback wording is in place and suggestions are empty' );
 
 $widget = ukgm_ga_render_widget();
 if ( ukgm_ga_configured() ) {
@@ -93,6 +118,7 @@ $say( false !== strpos( $markup, esc_html( UKGM_GA_DISCLAIMER ) ), 'popup includ
 $say( false !== strpos( $markup, 'Cheshire' ) && false === strpos( $markup, 'Southport' ), 'popup placeholder uses a launch-area example' );
 $say( false === strpos( $markup, 'X-GolfAssist-Token' ) && false === strpos( strtolower( $markup ), 'golf_assist_token' ) && false === strpos( $markup, 'GOLF_ASSIST_TOKEN' ), 'token is not in the popup markup' );
 $say( false !== strpos( $markup, 'ukgm-golf-assist-popup.js' ), 'popup boot config points at the lazy-loaded script' );
+$say( false !== strpos( $markup, 'Good value clubs in Cheshire' ) && false !== strpos( $markup, 'Merseyside' ) && false !== strpos( $markup, 'welcome' ), 'popup config includes welcome suggestion chips' );
 
 if ( ukgm_ga_configured() && ukgm_ga_popup_enabled() ) {
 	$say( true, 'popup switch is on for the local site' );
