@@ -63,14 +63,16 @@
 				}
 				btn.disabled = true;
 				show(out, true, 'Asking Golf Assist…');
+				var headers = {
+					'Content-Type': 'application/json',
+					Accept: 'application/json',
+				};
+				// WordPress checks X-WP-Nonce as a wp_rest nonce. Our own action nonce goes in the body.
+				if (cfg.restNonce) headers['X-WP-Nonce'] = cfg.restNonce;
 				fetch(cfg.restUrl, {
 					method: 'POST',
 					credentials: 'same-origin',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': cfg.nonce || '',
-						Accept: 'application/json',
-					},
+					headers: headers,
 					body: JSON.stringify({ question: q, nonce: cfg.nonce || '' }),
 				})
 					.then(function (r) {

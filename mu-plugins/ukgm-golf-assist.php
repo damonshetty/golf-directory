@@ -276,7 +276,7 @@ function ukgm_ga_enqueue() {
 		return;
 	}
 	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
-	$ver  = '0.1.0';
+	$ver  = '0.1.1';
 	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), $ver );
 	wp_enqueue_script( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.js', array(), $ver, true );
 	wp_localize_script(
@@ -285,6 +285,7 @@ function ukgm_ga_enqueue() {
 		array(
 			'restUrl'   => esc_url_raw( rest_url( 'ukgm/v1/ask' ) ),
 			'nonce'     => wp_create_nonce( 'ukgm_golf_assist' ),
+			'restNonce' => wp_create_nonce( 'wp_rest' ),
 			'maxLength' => UKGM_GA_MAX_QUESTION,
 			'fallback'  => UKGM_GA_FALLBACK,
 		)
@@ -347,3 +348,33 @@ function ukgm_ga_register_block() {
 	);
 }
 add_action( 'init', 'ukgm_ga_register_block' );
+
+/**
+ * Ask Golf Assist pages stay noindex while launch indexing is off, and if the
+ * page is later marked with _ukgm_noindex even after the site is opened.
+ *
+ * @param array<string,bool|string> $robots Robots directives.
+ * @return array<string,bool|string>
+ */
+function ukgm_ga_should_noindex() {
+	if ( ! is_singular() ) {
+		return false;
+	}
+	$post = get_post();
+	if ( ! $post ) {
+		return false;
+	}
+	if ( get_post_meta( $post->ID, '_ukgm_noindex', true ) ) {
+		return true;
+	}
+	return has_shortcode( (string) $post->post_content, 'ukgm_golf_assist' );
+}
+
+function ukgm_ga_robots( $robots ) {
+	if ( ukgm_ga_should_noindex() ) {
+		$robots['noindex'] = true;
+		$robots['nofollow'] = true;
+	}
+	return $robots;
+}
+add_filter( 'wp_robots', 'ukgm_ga_robots', 20 );

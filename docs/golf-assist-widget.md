@@ -2,7 +2,7 @@
 
 A shortcode / block that asks the private Golf Assist API through a **server-side** WordPress REST proxy (`POST /wp-json/ukgm/v1/ask`). The access token never reaches the browser, page source, or git.
 
-The feature is **off unless you turn it on** in `wp-config.php`. Leave it off on live ukgolfmap.co.uk until Damon says yes to a deploy.
+The feature is **off unless you turn it on** in `wp-config.php`.
 
 ## Switch it on (local / test only)
 
@@ -30,12 +30,25 @@ Place the widget with the shortcode `[ukgm_golf_assist]` or the “Ask Golf Assi
 /workspace/golf/stack/wp eval-file /workspace/golf/repo/scripts/qa/golf-assist-widget-test.php
 ```
 
-## What a live deploy would involve (separate yes required)
+## Keep-awake ping (box crontab)
 
-1. Copy `mu-plugins/ukgm-golf-assist.php` and the `mu-plugins/ukgm-golf-assist/` assets folder onto the IONOS host (same path under `wp-content/mu-plugins/`). Do not upload `dirs-local-mail-log.php` or other local-only helpers.
-2. Add the three constants to **live** `wp-config.php` only (never to git). Keep `GOLF_ASSIST_ENABLED` false until the files are in place and you are ready, then set it true.
-3. Create or edit a page (for example `/ask/`) that contains `[ukgm_golf_assist]`, set noindex if that is still the launch policy, and add a header/nav link only if wanted.
-4. Smoke-test `/wp-json/ukgm/v1/ask` and the page on a preview or shortly after go-live; confirm the token is not in the page source.
-5. Optional later: rebuild and deploy a new Golf Assist image if you want the “unspecified fee” wording fix and default token prices in Azure (see the Golf Assist commit). Until then you can set `GolfAssist__Ai__PriceGbpPer1MInput=0.3007` and `GolfAssist__Ai__PriceGbpPer1MOutput=1.2030` on the Container App without a new image.
+Azure Container Apps on the consumption plan **scale to zero after about 5 minutes of no traffic** (KEDA `cooldownPeriod` default 300 seconds). A cold start can take 15–40 seconds.
 
-No DNS change is required. The widget calls the WordPress origin, which calls the existing private Azure URL.
+The box user crontab pings `/healthz` (no token) every 4 minutes from 07:00 to 22:59 Europe/London, so the app stays warm during the day and can still scale to zero overnight:
+
+```
+CRON_TZ=Europe/London
+*/4 7-22 * * * /workspace/golf/scripts/keepawake-golf-assist.sh >/dev/null 2>&1
+```
+
+The script lives at `/workspace/golf/scripts/keepawake-golf-assist.sh` (copy in this repo: `scripts/ops/keepawake-golf-assist.sh`). It logs the last results to `/workspace/golf/keepawake.log` and trims that file when it grows past 64 KiB.
+
+**If the box is replaced, this cron job and the script must be re-added.** The job is not part of Azure or the WordPress host. After a new box, copy the script back, `crontab -e` the two lines above, and confirm `pgrep cron` plus a line in `keepawake.log`.
+
+## Live deploy (IONOS)
+
+Use a one-time runner (same pattern as the theme runner): upload only `mu-plugins/ukgm-golf-assist.php` and the `ukgm-golf-assist/` assets (no local helpers), add the three constants to **live** `wp-config.php` only (never git), start with `GOLF_ASSIST_ENABLED` false, back up `wp-config.php` first, create `/ask/` with `[ukgm_golf_assist]` and noindex (launch policy: `blog_public=0`), then enable and smoke-test. No nav link and no DNS change. The widget calls the WordPress origin, which calls the existing private Azure URL.
+
+The `/ask/` page is also marked noindex in the mu-plugin (`_ukgm_noindex` plus a `wp_robots` filter) so it stays out of the index if the rest of the site is later opened.
+
+The live page is **https://ukgolfmap.co.uk/ask/** (no header/nav link yet). It is noindex while launch indexing stays off.
