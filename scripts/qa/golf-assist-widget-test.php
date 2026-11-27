@@ -59,6 +59,7 @@ $widget = ukgm_ga_render_widget();
 if ( ukgm_ga_configured() ) {
 	$say( false !== strpos( $widget, 'Ask Golf Assist' ), 'shortcode renders a heading when enabled' );
 	$say( false !== strpos( $widget, esc_html( UKGM_GA_DISCLAIMER ) ), 'disclaimer is in the markup' );
+	$say( false !== strpos( $widget, 'Cheshire' ) && false === strpos( $widget, 'Southport' ), 'shortcode placeholder uses a launch-area example' );
 	$say( false === strpos( $widget, 'X-GolfAssist-Token' ) && false === strpos( strtolower( $widget ), 'golf_assist_token' ), 'token is not in the widget HTML' );
 } else {
 	$say( '' === $widget, 'shortcode renders nothing when the feature is off or unconfigured' );
@@ -86,6 +87,7 @@ $markup = ukgm_ga_popup_markup();
 $say( false !== strpos( $markup, 'role="dialog"' ) && false !== strpos( $markup, 'aria-modal="true"' ), 'popup markup uses an accessible dialog' );
 $say( false !== strpos( $markup, 'id="ukgm-ga-close"' ) && false !== strpos( $markup, 'Ask Golf Assist' ), 'popup has a close button and the Ask Golf Assist label' );
 $say( false !== strpos( $markup, esc_html( UKGM_GA_DISCLAIMER ) ), 'popup includes the disclaimer' );
+$say( false !== strpos( $markup, 'Cheshire' ) && false === strpos( $markup, 'Southport' ), 'popup placeholder uses a launch-area example' );
 $say( false === strpos( $markup, 'X-GolfAssist-Token' ) && false === strpos( strtolower( $markup ), 'golf_assist_token' ) && false === strpos( $markup, 'GOLF_ASSIST_TOKEN' ), 'token is not in the popup markup' );
 $say( false !== strpos( $markup, 'ukgm-golf-assist-popup.js' ), 'popup boot config points at the lazy-loaded script' );
 

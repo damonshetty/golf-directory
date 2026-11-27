@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UK Golf Map — Ask Golf Assist
  * Description: Server-side proxy and widget for the private Golf Assist Q&A service. The access token never leaves the server. Off unless GOLF_ASSIST_ENABLED is true in wp-config.
- * Version: 0.2.1
+ * Version: 0.2.2
  * Author: UK Golf Map
  */
 defined( 'ABSPATH' ) || exit;
@@ -12,6 +12,7 @@ const UKGM_GA_RATE_PER_HOUR = 10;
 const UKGM_GA_TIMEOUT = 20;
 const UKGM_GA_FALLBACK = 'Golf Assist is unavailable, browse the listings.';
 const UKGM_GA_DISCLAIMER = 'AI answers come from our checked listings; check with the club before you go.';
+const UKGM_GA_PLACEHOLDER = 'e.g. 9-hole courses in Cheshire';
 
 /**
  * Read a wp-config constant, then an environment variable. Never logs the value.
@@ -323,7 +324,7 @@ function ukgm_ga_enqueue() {
 		return;
 	}
 	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
-	$ver  = '0.2.1';
+	$ver  = '0.2.2';
 	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), $ver );
 	wp_enqueue_script( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.js', array(), $ver, true );
 	wp_localize_script(
@@ -356,7 +357,7 @@ function ukgm_ga_render_widget( $atts = array() ) {
 		<h2 id="<?php echo esc_attr( $title_id ); ?>" class="ukgm-ga__title"><?php echo esc_html( $title ); ?></h2>
 		<form class="ukgm-ga__form" action="#" method="post">
 			<label class="ukgm-ga__label" for="ukgm-ga-q">Your question</label>
-			<textarea class="ukgm-ga__q" id="ukgm-ga-q" name="question" rows="3" maxlength="<?php echo (int) UKGM_GA_MAX_QUESTION; ?>" required placeholder="e.g. 9-hole courses near Southport"></textarea>
+			<textarea class="ukgm-ga__q" id="ukgm-ga-q" name="question" rows="3" maxlength="<?php echo (int) UKGM_GA_MAX_QUESTION; ?>" required placeholder="<?php echo esc_attr( UKGM_GA_PLACEHOLDER ); ?>"></textarea>
 			<p class="ukgm-ga__hint">Ask about a course, area, or green fee we have checked. Maximum <?php echo (int) UKGM_GA_MAX_QUESTION; ?> characters.</p>
 			<button class="ukgm-ga__btn ds-btn green" type="submit">Ask</button>
 		</form>
@@ -435,7 +436,7 @@ function ukgm_ga_enqueue_popup_style() {
 		return;
 	}
 	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
-	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.2.1' );
+	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.2.2' );
 }
 add_action( 'wp_enqueue_scripts', 'ukgm_ga_enqueue_popup_style' );
 
@@ -445,7 +446,7 @@ add_action( 'wp_enqueue_scripts', 'ukgm_ga_enqueue_popup_style' );
 function ukgm_ga_popup_markup() {
 	$title_id = 'ukgm-ga-dialog-title';
 	$src      = WPMU_PLUGIN_URL . '/ukgm-golf-assist/ukgm-golf-assist-popup.js';
-	$src      = add_query_arg( 'ver', '0.2.1', $src );
+	$src      = add_query_arg( 'ver', '0.2.2', $src );
 	$cfg      = array(
 		'restUrl'   => esc_url_raw( rest_url( 'ukgm/v1/ask' ) ),
 		'nonce'     => wp_create_nonce( 'ukgm_golf_assist' ),
@@ -467,7 +468,7 @@ function ukgm_ga_popup_markup() {
 			<div class="ukgm-ga-dialog__log" id="ukgm-ga-log" aria-live="polite" aria-relevant="additions"></div>
 			<form class="ukgm-ga-dialog__form" id="ukgm-ga-pop-form" action="#" method="post">
 				<label class="ukgm-ga-dialog__label" for="ukgm-ga-pop-q">Your question</label>
-				<textarea class="ukgm-ga-dialog__q" id="ukgm-ga-pop-q" name="question" rows="2" maxlength="<?php echo (int) UKGM_GA_MAX_QUESTION; ?>" required placeholder="e.g. 9-hole courses near Southport"></textarea>
+				<textarea class="ukgm-ga-dialog__q" id="ukgm-ga-pop-q" name="question" rows="2" maxlength="<?php echo (int) UKGM_GA_MAX_QUESTION; ?>" required placeholder="<?php echo esc_attr( UKGM_GA_PLACEHOLDER ); ?>"></textarea>
 				<button class="ukgm-ga-dialog__ask ds-btn green" id="ukgm-ga-pop-ask" type="submit">Ask</button>
 			</form>
 			<p class="ukgm-ga-dialog__note"><?php echo esc_html( UKGM_GA_DISCLAIMER ); ?></p>
