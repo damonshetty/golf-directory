@@ -24,6 +24,19 @@ Copy the mu-plugin into the site:
 
 Place the widget with the shortcode `[ukgm_golf_assist]` or the “Ask Golf Assist” block. A local test page can be created with WP-CLI (do not add this to the live database).
 
+
+## Site-wide chat popup
+
+A floating “Ask Golf Assist” button can open a short chat panel on other pages (not on `/ask/` or wp-admin). It uses the same server-side proxy. History stays in `sessionStorage` only.
+
+In `wp-config.php` (never git), after the feature is enabled:
+
+```php
+define( 'GOLF_ASSIST_POPUP', true );  // default is false; leave false to keep only the /ask/ page
+```
+
+The popup loads its CSS when the switch is on, and lazy-loads its JavaScript on first click or when the browser is idle, so listing pages do not pay for the script on first paint. The `/ask/` shortcode page is unchanged.
+
 ## Tests
 
 ```bash
@@ -47,7 +60,7 @@ The script lives at `/workspace/golf/scripts/keepawake-golf-assist.sh` (copy in 
 
 ## Live deploy (IONOS)
 
-Use a one-time runner (same pattern as the theme runner): upload only `mu-plugins/ukgm-golf-assist.php` and the `ukgm-golf-assist/` assets (no local helpers), add the three constants to **live** `wp-config.php` only (never git), start with `GOLF_ASSIST_ENABLED` false, back up `wp-config.php` first, create `/ask/` with `[ukgm_golf_assist]` and noindex (launch policy: `blog_public=0`), then enable and smoke-test. No nav link and no DNS change. The widget calls the WordPress origin, which calls the existing private Azure URL.
+Use a one-time runner (same pattern as the theme runner): upload only `mu-plugins/ukgm-golf-assist.php` and the `ukgm-golf-assist/` assets (no local helpers), add the feature constants to **live** `wp-config.php` only (never git), start with `GOLF_ASSIST_ENABLED` false and `GOLF_ASSIST_POPUP` false, back up `wp-config.php` first, create `/ask/` with `[ukgm_golf_assist]` and noindex (launch policy: `blog_public=0`), then enable and smoke-test. No nav link and no DNS change. The widget calls the WordPress origin, which calls the existing private Azure URL.
 
 The `/ask/` page is also marked noindex in the mu-plugin (`_ukgm_noindex` plus a `wp_robots` filter) so it stays out of the index if the rest of the site is later opened.
 

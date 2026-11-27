@@ -65,5 +65,35 @@ if ( ukgm_ga_configured() ) {
 	echo "NOTE Golf Assist is not configured on this site; live proxy tests skipped.\n";
 }
 
+
+$say( function_exists( 'ukgm_ga_is_on' ) && ! ukgm_ga_is_on( false ) && ! ukgm_ga_is_on( '' ) && ! ukgm_ga_is_on( 'off' ), 'unset or off flags stay off' );
+$say( ukgm_ga_is_on( true ) && ukgm_ga_is_on( 1 ) && ukgm_ga_is_on( 'true' ) && ukgm_ga_is_on( 'YES' ), 'on flags are accepted' );
+
+$ask_page = get_page_by_path( 'ask-golf-assist' );
+if ( ! $ask_page ) {
+	$ask_page = get_page_by_path( 'ask' );
+}
+$say( $ask_page && ukgm_ga_post_is_ask_page( $ask_page ), 'the Ask Golf Assist page is treated as the ask page' );
+
+$listings = get_posts( array( 'post_type' => 'gd_place', 'name' => 'formby-golf-club', 'post_status' => 'publish', 'numberposts' => 1 ) );
+if ( $listings ) {
+	$say( ! ukgm_ga_post_is_ask_page( $listings[0] ), 'a listing page is not treated as the ask page' );
+} else {
+	echo "NOTE no Formby listing in this database; listing ask-page test skipped.\n";
+}
+
+$markup = ukgm_ga_popup_markup();
+$say( false !== strpos( $markup, 'role="dialog"' ) && false !== strpos( $markup, 'aria-modal="true"' ), 'popup markup uses an accessible dialog' );
+$say( false !== strpos( $markup, 'id="ukgm-ga-close"' ) && false !== strpos( $markup, 'Ask Golf Assist' ), 'popup has a close button and the Ask Golf Assist label' );
+$say( false !== strpos( $markup, esc_html( UKGM_GA_DISCLAIMER ) ), 'popup includes the disclaimer' );
+$say( false === strpos( $markup, 'X-GolfAssist-Token' ) && false === strpos( strtolower( $markup ), 'golf_assist_token' ) && false === strpos( $markup, 'GOLF_ASSIST_TOKEN' ), 'token is not in the popup markup' );
+$say( false !== strpos( $markup, 'ukgm-golf-assist-popup.js' ), 'popup boot config points at the lazy-loaded script' );
+
+if ( ukgm_ga_configured() && ukgm_ga_popup_enabled() ) {
+	$say( true, 'popup switch is on for the local site' );
+} else {
+	echo "NOTE GOLF_ASSIST_POPUP is off or the feature is unconfigured; that is the intended default until it is switched on.\n";
+}
+
 echo $fail ? "FAILED $fail\n" : "ALL OK\n";
 exit( $fail ? 1 : 0 );

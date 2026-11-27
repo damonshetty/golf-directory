@@ -89,3 +89,198 @@
 	font-weight:700;
 	color:#333;
 }
+
+/* —— Site-wide Ask Golf Assist popup —— */
+.ukgm-ga-root{
+	font:600 1.05rem/1.45 "Nunito",Arial,sans-serif;
+	color:var(--ds-ink,#222);
+	z-index:10050;
+}
+.ukgm-ga-launcher{
+	position:fixed;
+	right:max(1rem, env(safe-area-inset-right, 0px));
+	bottom:max(1rem, env(safe-area-inset-bottom, 0px));
+	z-index:10051;
+	margin:0;
+	padding:.7rem 1.05rem;
+	border:3px solid var(--ds-line,#1c2a1a);
+	border-radius:999px;
+	background:var(--ds-green,#255f3a);
+	color:#fff;
+	font:800 1rem/1.2 "Nunito",Arial,sans-serif;
+	box-shadow:0 4px 0 var(--ds-line,#1c2a1a);
+	cursor:pointer;
+}
+.ukgm-ga-launcher:focus-visible{
+	outline:3px solid #fff;
+	outline-offset:3px;
+	box-shadow:0 0 0 6px var(--ds-green,#255f3a);
+}
+.ukgm-ga-launcher[aria-expanded="true"]{visibility:hidden}
+.ukgm-ga-backdrop{
+	position:fixed;
+	inset:0;
+	z-index:10052;
+	background:rgba(28,42,26,.35);
+}
+.ukgm-ga-backdrop[hidden],
+.ukgm-ga-dialog[hidden]{display:none}
+.ukgm-ga-dialog{
+	position:fixed;
+	right:max(1rem, env(safe-area-inset-right, 0px));
+	bottom:max(4.75rem, calc(env(safe-area-inset-bottom, 0px) + 4.25rem));
+	z-index:10053;
+	display:flex;
+	flex-direction:column;
+	width:min(24.5rem, calc(100vw - 2rem));
+	height:min(36rem, calc(100vh - 6.5rem));
+	max-height:min(36rem, calc(100vh - 6.5rem));
+	background:#fff;
+	border:3px solid var(--ds-line,#1c2a1a);
+	border-radius:22px;
+	box-shadow:0 4px 0 var(--ds-line,#1c2a1a);
+	overflow:hidden;
+}
+.ukgm-ga-dialog__head{
+	display:flex;
+	align-items:center;
+	justify-content:space-between;
+	gap:.75rem;
+	padding:.85rem 1rem .7rem;
+	border-bottom:2px solid var(--ds-line,#1c2a1a);
+	background:#f7f4ea;
+}
+.ukgm-ga-dialog__title{
+	margin:0;
+	font-size:1.2rem;
+	font-weight:800;
+	line-height:1.25;
+}
+.ukgm-ga-dialog__close{
+	margin:0;
+	padding:.3rem .7rem;
+	border:2px solid var(--ds-line,#1c2a1a);
+	border-radius:999px;
+	background:#fff;
+	color:var(--ds-ink,#222);
+	font:800 .9rem/1.2 "Nunito",Arial,sans-serif;
+	cursor:pointer;
+}
+.ukgm-ga-dialog__close:focus-visible,
+.ukgm-ga-dialog__ask:focus-visible,
+.ukgm-ga-dialog__q:focus{
+	outline:3px solid var(--ds-green,#255f3a);
+	outline-offset:2px;
+}
+.ukgm-ga-dialog__log{
+	flex:1 1 auto;
+	overflow-y:auto;
+	padding:.85rem 1rem;
+	min-height:8rem;
+}
+.ukgm-ga-dialog__msg{
+	margin:0 0 .75rem;
+	padding:.7rem .85rem;
+	border:2px solid var(--ds-line,#1c2a1a);
+	border-radius:16px;
+	background:#fff;
+}
+.ukgm-ga-dialog__msg--user{
+	background:#eef6ef;
+	margin-left:1.5rem;
+}
+.ukgm-ga-dialog__msg--assist{
+	background:#f7f4ea;
+	margin-right:1.5rem;
+}
+.ukgm-ga-dialog__who{
+	display:block;
+	font-size:.8rem;
+	font-weight:800;
+	letter-spacing:.02em;
+	text-transform:uppercase;
+	margin-bottom:.25rem;
+	color:#444;
+}
+.ukgm-ga-dialog__text{
+	margin:0;
+	white-space:pre-wrap;
+}
+.ukgm-ga-dialog__cites{
+	margin:.55rem 0 0;
+	padding:0;
+	list-style:none;
+}
+.ukgm-ga-dialog__cites li{margin:.2rem 0}
+.ukgm-ga-dialog__cites a{
+	font-weight:800;
+	color:var(--ds-green,#255f3a);
+	text-decoration:underline;
+}
+.ukgm-ga-dialog__cites a:focus-visible{
+	outline:3px solid var(--ds-green,#255f3a);
+	outline-offset:2px;
+}
+.ukgm-ga-dialog__thinking{
+	font-style:italic;
+	font-weight:700;
+	color:#333;
+}
+.ukgm-ga-dialog__form{
+	padding:.7rem 1rem .55rem;
+	border-top:2px solid var(--ds-line,#1c2a1a);
+}
+.ukgm-ga-dialog__label{
+	display:block;
+	font-weight:800;
+	margin-bottom:.3rem;
+}
+.ukgm-ga-dialog__q{
+	display:block;
+	width:100%;
+	box-sizing:border-box;
+	border:2.5px solid var(--ds-line,#1c2a1a);
+	border-radius:14px;
+	padding:.55rem .75rem;
+	font:600 1rem/1.4 "Nunito",Arial,sans-serif;
+	color:var(--ds-ink,#222);
+	background:#fff;
+	resize:vertical;
+	min-height:3.4rem;
+	margin-bottom:.55rem;
+}
+.ukgm-ga-dialog__ask{cursor:pointer}
+.ukgm-ga-dialog__ask:disabled{opacity:.7;cursor:wait}
+.ukgm-ga-dialog__note{
+	margin:0;
+	padding:.15rem 1rem .75rem;
+	font-size:.88rem;
+	font-weight:700;
+	color:#333;
+}
+@media (prefers-reduced-motion:reduce){
+	.ukgm-ga-launcher,.ukgm-ga-dialog,.ukgm-ga-backdrop{transition:none}
+}
+/* Full-width bottom sheet on a 390px-wide phone (and other small screens). */
+@media (max-width:480px){
+	.ukgm-ga-launcher{
+		left:auto;
+		right:max(.75rem, env(safe-area-inset-right, 0px));
+		bottom:max(.75rem, env(safe-area-inset-bottom, 0px));
+		width:auto;
+	}
+	.ukgm-ga-dialog{
+		left:0;
+		right:0;
+		bottom:0;
+		width:100%;
+		max-width:none;
+		max-height:min(92vh, 100%);
+		height:min(92vh, 100%);
+		border-radius:22px 22px 0 0;
+		border-left:0;
+		border-right:0;
+		border-bottom:0;
+		box-shadow:0 -4px 0 var(--ds-line,#1c2a1a);
+	}
+}

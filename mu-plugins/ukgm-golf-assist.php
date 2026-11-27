@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UK Golf Map — Ask Golf Assist
  * Description: Server-side proxy and widget for the private Golf Assist Q&A service. The access token never leaves the server. Off unless GOLF_ASSIST_ENABLED is true in wp-config.
- * Version: 0.1.0
+ * Version: 0.2.1
  * Author: UK Golf Map
  */
 defined( 'ABSPATH' ) || exit;
@@ -27,13 +27,60 @@ function ukgm_ga_setting( $name, $default = '' ) {
 	return false !== $env ? $env : $default;
 }
 
-/** Off unless GOLF_ASSIST_ENABLED is explicitly true (live default is off). */
-function ukgm_ga_enabled() {
-	$v = ukgm_ga_setting( 'GOLF_ASSIST_ENABLED', false );
+/**
+ * Whether a wp-config flag is on. Missing / false / "off" stay off.
+ *
+ * @param mixed $v Raw constant or env value.
+ */
+function ukgm_ga_is_on( $v ) {
 	if ( true === $v || 1 === $v ) {
 		return true;
 	}
 	return is_string( $v ) && in_array( strtolower( $v ), array( '1', 'true', 'yes', 'on' ), true );
+}
+
+/** Off unless GOLF_ASSIST_ENABLED is explicitly true (live default is off). */
+function ukgm_ga_enabled() {
+	return ukgm_ga_is_on( ukgm_ga_setting( 'GOLF_ASSIST_ENABLED', false ) );
+}
+
+/** Off unless GOLF_ASSIST_POPUP is explicitly true. Does not affect the /ask/ shortcode page. */
+function ukgm_ga_popup_enabled() {
+	return ukgm_ga_is_on( ukgm_ga_setting( 'GOLF_ASSIST_POPUP', false ) );
+}
+
+/**
+ * The dedicated Ask page (or any page that already embeds the shortcode).
+ *
+ * @param WP_Post|null $post Post to inspect; current post when omitted.
+ */
+function ukgm_ga_post_is_ask_page( $post = null ) {
+	$post = $post ? $post : get_post();
+	if ( ! $post ) {
+		return false;
+	}
+	if ( in_array( $post->post_name, array( 'ask', 'ask-golf-assist' ), true ) ) {
+		return true;
+	}
+	return has_shortcode( (string) $post->post_content, 'ukgm_golf_assist' );
+}
+
+function ukgm_ga_is_ask_page() {
+	if ( ! is_singular() ) {
+		return false;
+	}
+	return ukgm_ga_post_is_ask_page();
+}
+
+/** Site-wide chat bubble: only when the feature and the popup switch are on, and never on /ask/ or wp-admin. */
+function ukgm_ga_should_show_popup() {
+	if ( is_admin() || ! ukgm_ga_configured() || ! ukgm_ga_popup_enabled() ) {
+		return false;
+	}
+	if ( ukgm_ga_is_ask_page() ) {
+		return false;
+	}
+	return true;
 }
 
 function ukgm_ga_base_url() {
@@ -276,7 +323,7 @@ function ukgm_ga_enqueue() {
 		return;
 	}
 	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
-	$ver  = '0.1.1';
+	$ver  = '0.2.1';
 	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), $ver );
 	wp_enqueue_script( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.js', array(), $ver, true );
 	wp_localize_script(
@@ -378,3 +425,91 @@ function ukgm_ga_robots( $robots ) {
 	return $robots;
 }
 add_filter( 'wp_robots', 'ukgm_ga_robots', 20 );
+
+
+/**
+ * Popup CSS only (JS is lazy-loaded from the footer boot script).
+ */
+function ukgm_ga_enqueue_popup_style() {
+	if ( ! ukgm_ga_should_show_popup() ) {
+		return;
+	}
+	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
+	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.2.1' );
+}
+add_action( 'wp_enqueue_scripts', 'ukgm_ga_enqueue_popup_style' );
+
+/**
+ * Markup for the floating launcher and dialog. Used in the footer and in tests.
+ */
+function ukgm_ga_popup_markup() {
+	$title_id = 'ukgm-ga-dialog-title';
+	$src      = WPMU_PLUGIN_URL . '/ukgm-golf-assist/ukgm-golf-assist-popup.js';
+	$src      = add_query_arg( 'ver', '0.2.1', $src );
+	$cfg      = array(
+		'restUrl'   => esc_url_raw( rest_url( 'ukgm/v1/ask' ) ),
+		'nonce'     => wp_create_nonce( 'ukgm_golf_assist' ),
+		'restNonce' => wp_create_nonce( 'wp_rest' ),
+		'maxLength' => UKGM_GA_MAX_QUESTION,
+		'fallback'  => UKGM_GA_FALLBACK,
+		'scriptUrl' => $src,
+	);
+	ob_start();
+	?>
+	<div class="ukgm-ga-root" id="ukgm-ga-root">
+		<button type="button" class="ukgm-ga-launcher" id="ukgm-ga-launcher" aria-haspopup="dialog" aria-expanded="false" aria-controls="ukgm-ga-dialog">Ask Golf Assist</button>
+		<div class="ukgm-ga-backdrop" id="ukgm-ga-backdrop" hidden></div>
+		<div class="ukgm-ga-dialog" id="ukgm-ga-dialog" role="dialog" aria-modal="true" aria-labelledby="<?php echo esc_attr( $title_id ); ?>" hidden>
+			<div class="ukgm-ga-dialog__head">
+				<h2 id="<?php echo esc_attr( $title_id ); ?>" class="ukgm-ga-dialog__title">Ask Golf Assist</h2>
+				<button type="button" class="ukgm-ga-dialog__close" id="ukgm-ga-close" aria-label="Close Ask Golf Assist">Close</button>
+			</div>
+			<div class="ukgm-ga-dialog__log" id="ukgm-ga-log" aria-live="polite" aria-relevant="additions"></div>
+			<form class="ukgm-ga-dialog__form" id="ukgm-ga-pop-form" action="#" method="post">
+				<label class="ukgm-ga-dialog__label" for="ukgm-ga-pop-q">Your question</label>
+				<textarea class="ukgm-ga-dialog__q" id="ukgm-ga-pop-q" name="question" rows="2" maxlength="<?php echo (int) UKGM_GA_MAX_QUESTION; ?>" required placeholder="e.g. 9-hole courses near Southport"></textarea>
+				<button class="ukgm-ga-dialog__ask ds-btn green" id="ukgm-ga-pop-ask" type="submit">Ask</button>
+			</form>
+			<p class="ukgm-ga-dialog__note"><?php echo esc_html( UKGM_GA_DISCLAIMER ); ?></p>
+		</div>
+		<script type="application/json" id="ukgm-ga-popup-config"><?php echo wp_json_encode( $cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_UNESCAPED_SLASHES ); ?></script>
+	</div>
+	<?php
+	return (string) ob_get_clean();
+}
+
+function ukgm_ga_popup_footer() {
+	if ( ! ukgm_ga_should_show_popup() ) {
+		return;
+	}
+	echo ukgm_ga_popup_markup(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup is escaped when built.
+	?>
+	<script>
+	(function(){
+		var cfgEl=document.getElementById('ukgm-ga-popup-config');
+		var loaded=false;
+		function load(){
+			if(loaded) return;
+			var cfg={};
+			try{ cfg=JSON.parse(cfgEl?cfgEl.textContent:'{}'); }catch(e){ return; }
+			if(!cfg.scriptUrl) return;
+			loaded=true;
+			var s=document.createElement('script');
+			s.src=cfg.scriptUrl;
+			s.defer=true;
+			document.body.appendChild(s);
+		}
+		var btn=document.getElementById('ukgm-ga-launcher');
+		if(btn){
+			btn.addEventListener('click', function(){
+				document.documentElement.setAttribute('data-ukgm-ga-open','1');
+				load();
+			});
+		}
+		if('requestIdleCallback' in window){ requestIdleCallback(load,{timeout:4000}); }
+		else { window.addEventListener('load', function(){ setTimeout(load,1); }); }
+	})();
+	</script>
+	<?php
+}
+add_action( 'wp_footer', 'ukgm_ga_popup_footer', 20 );

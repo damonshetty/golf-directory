@@ -1,0 +1,285 @@
+(function () {
+	var STORAGE_KEY = 'ukgmGaHistory';
+	var MAX_TURNS = 12;
+
+	function $(id) {
+		return document.getElementById(id);
+	}
+
+	function cfg() {
+		if (window.ukgmGolfAssist && window.ukgmGolfAssist.restUrl) return window.ukgmGolfAssist;
+		var el = $('ukgm-ga-popup-config');
+		if (!el) return null;
+		try {
+			return JSON.parse(el.textContent || '{}');
+		} catch (e) {
+			return null;
+		}
+	}
+
+	function text(el, value) {
+		el.textContent = value == null ? '' : String(value);
+	}
+
+	function loadHistory() {
+		try {
+			var raw = sessionStorage.getItem(STORAGE_KEY);
+			var list = raw ? JSON.parse(raw) : [];
+			return Array.isArray(list) ? list : [];
+		} catch (e) {
+			return [];
+		}
+	}
+
+	function saveHistory(list) {
+		try {
+			sessionStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(-MAX_TURNS)));
+		} catch (e) {
+			/* session-only; ignore quota / private mode */
+		}
+	}
+
+	function focusables(root) {
+		if (!root) return [];
+		var nodes = root.querySelectorAll(
+			'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+		);
+		return Array.prototype.filter.call(nodes, function (el) {
+			if (el.hasAttribute('hidden') || el.closest('[hidden]')) return false;
+			if (el.getAttribute('aria-hidden') === 'true') return false;
+			return el.getClientRects().length > 0;
+		});
+	}
+
+	function citeList(citations) {
+		var ul = document.createElement('ul');
+		ul.className = 'ukgm-ga-dialog__cites';
+		(citations || []).forEach(function (c) {
+			if (!c || !c.name || !c.listing_url) return;
+			if (!/^https?:\/\//i.test(c.listing_url)) return;
+			var li = document.createElement('li');
+			var a = document.createElement('a');
+			a.href = c.listing_url;
+			a.rel = 'noopener noreferrer';
+			text(a, c.name);
+			li.appendChild(a);
+			ul.appendChild(li);
+		});
+		return ul.childNodes.length ? ul : null;
+	}
+
+	function addMessage(log, item, opts) {
+		opts = opts || {};
+		var article = document.createElement('article');
+		var isUser = item.role === 'user';
+		article.className = 'ukgm-ga-dialog__msg ' + (isUser ? 'ukgm-ga-dialog__msg--user' : 'ukgm-ga-dialog__msg--assist');
+		if (opts.thinking) article.className += ' ukgm-ga-dialog__msg--thinking';
+		if (opts.id) article.id = opts.id;
+		var who = document.createElement('span');
+		who.className = 'ukgm-ga-dialog__who';
+		text(who, isUser ? 'You' : 'Golf Assist');
+		var body = document.createElement('p');
+		body.className = 'ukgm-ga-dialog__text' + (opts.thinking ? ' ukgm-ga-dialog__thinking' : '');
+		text(body, item.text);
+		article.appendChild(who);
+		article.appendChild(body);
+		if (!isUser) {
+			var cites = citeList(item.citations);
+			if (cites) article.appendChild(cites);
+		}
+		log.appendChild(article);
+		log.scrollTop = log.scrollHeight;
+		return article;
+	}
+
+	function renderHistory(log, history) {
+		log.replaceChildren();
+		if (!history.length) {
+			addMessage(log, {
+				role: 'assistant',
+				text: 'Ask about a course, area, or green fee we have checked.',
+			});
+			return;
+		}
+		history.forEach(function (item) {
+			if (!item || !item.role || !item.text) return;
+			addMessage(log, item);
+		});
+	}
+
+	var lastFocus = null;
+	var inerted = [];
+
+	function setBackgroundInert(on) {
+		inerted.forEach(function (el) {
+			if (on) {
+				el.setAttribute('inert', '');
+				el.setAttribute('aria-hidden', 'true');
+			} else {
+				el.removeAttribute('inert');
+				el.removeAttribute('aria-hidden');
+			}
+		});
+	}
+
+	function openPanel(ui) {
+		if (!ui.dialog.hasAttribute('hidden') && !ui.dialog.hidden) {
+			ui.input && ui.input.focus();
+			return;
+		}
+		lastFocus = document.activeElement;
+		ui.dialog.hidden = false;
+		ui.backdrop.hidden = false;
+		ui.launcher.setAttribute('aria-expanded', 'true');
+		document.body.style.overflow = 'hidden';
+		setBackgroundInert(true);
+		document.documentElement.removeAttribute('data-ukgm-ga-open');
+		var list = focusables(ui.dialog);
+		var target = ui.input || ui.close || list[0];
+		if (target) target.focus();
+	}
+
+	function closePanel(ui) {
+		if (ui.dialog.hidden) return;
+		ui.dialog.hidden = true;
+		ui.backdrop.hidden = true;
+		ui.launcher.setAttribute('aria-expanded', 'false');
+		document.body.style.overflow = '';
+		setBackgroundInert(false);
+		document.documentElement.removeAttribute('data-ukgm-ga-open');
+		if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+		else ui.launcher.focus();
+	}
+
+	function ask(ui, settings) {
+		var q = (ui.input.value || '').replace(/\s+/g, ' ').trim();
+		if (!q) {
+			ui.input.focus();
+			return;
+		}
+		if (settings.maxLength && q.length > settings.maxLength) {
+			addMessage(ui.log, { role: 'assistant', text: 'That question is too long. Please shorten it and try again.' });
+			return;
+		}
+		var history = loadHistory();
+		history.push({ role: 'user', text: q });
+		addMessage(ui.log, { role: 'user', text: q });
+		ui.input.value = '';
+		ui.askBtn.disabled = true;
+		var thinking = addMessage(
+			ui.log,
+			{ role: 'assistant', text: 'Golf Assist is thinking…' },
+			{ thinking: true, id: 'ukgm-ga-thinking' }
+		);
+		var headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+		if (settings.restNonce) headers['X-WP-Nonce'] = settings.restNonce;
+		fetch(settings.restUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: headers,
+			body: JSON.stringify({ question: q, nonce: settings.nonce || '' }),
+		})
+			.then(function (r) {
+				return r.json().then(function (body) {
+					return { ok: r.ok, body: body || {} };
+				});
+			})
+			.then(function (res) {
+				var body = res.body || {};
+				var fallback = settings.fallback || 'Golf Assist is unavailable, browse the listings.';
+				var item;
+				if (body.code && body.message) {
+					item = { role: 'assistant', text: String(body.message), unavailable: true };
+				} else if (!res.ok || body.unavailable || !body.answer) {
+					item = { role: 'assistant', text: fallback, unavailable: true };
+				} else {
+					item = { role: 'assistant', text: String(body.answer), citations: body.citations || [] };
+				}
+				if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
+				addMessage(ui.log, item);
+				history.push(item);
+				saveHistory(history);
+			})
+			.catch(function () {
+				if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
+				var item = {
+					role: 'assistant',
+					text: settings.fallback || 'Golf Assist is unavailable, browse the listings.',
+					unavailable: true,
+				};
+				addMessage(ui.log, item);
+				history.push(item);
+				saveHistory(history);
+			})
+			.then(function () {
+				ui.askBtn.disabled = false;
+				ui.input.focus();
+			});
+	}
+
+	function init() {
+		var settings = cfg();
+		var dialog = $('ukgm-ga-dialog');
+		var launcher = $('ukgm-ga-launcher');
+		var backdrop = $('ukgm-ga-backdrop');
+		var closeBtn = $('ukgm-ga-close');
+		var form = $('ukgm-ga-pop-form');
+		var input = $('ukgm-ga-pop-q');
+		var askBtn = $('ukgm-ga-pop-ask');
+		var log = $('ukgm-ga-log');
+		if (!settings || !settings.restUrl || !dialog || !launcher || !form || !input || !askBtn || !log || !closeBtn) return;
+		if (dialog.getAttribute('data-ukgm-ready') === '1') return;
+		dialog.setAttribute('data-ukgm-ready', '1');
+
+		var root = $('ukgm-ga-root');
+		inerted = Array.prototype.filter.call(document.body.children, function (el) {
+			return el !== root;
+		});
+
+		var ui = { dialog: dialog, launcher: launcher, backdrop: backdrop, close: closeBtn, form: form, input: input, askBtn: askBtn, log: log };
+		renderHistory(log, loadHistory());
+
+		launcher.addEventListener('click', function (ev) {
+			ev.preventDefault();
+			openPanel(ui);
+		});
+		closeBtn.addEventListener('click', function () {
+			closePanel(ui);
+		});
+		if (backdrop) {
+			backdrop.addEventListener('click', function () {
+				closePanel(ui);
+			});
+		}
+		form.addEventListener('submit', function (ev) {
+			ev.preventDefault();
+			ask(ui, settings);
+		});
+		dialog.addEventListener('keydown', function (ev) {
+			if (ev.key === 'Escape') {
+				ev.preventDefault();
+				closePanel(ui);
+				return;
+			}
+			if (ev.key !== 'Tab' || dialog.hidden) return;
+			var list = focusables(dialog);
+			if (!list.length) return;
+			var first = list[0];
+			var last = list[list.length - 1];
+			if (ev.shiftKey && document.activeElement === first) {
+				ev.preventDefault();
+				last.focus();
+			} else if (!ev.shiftKey && document.activeElement === last) {
+				ev.preventDefault();
+				first.focus();
+			}
+		});
+
+		if (document.documentElement.getAttribute('data-ukgm-ga-open') === '1') {
+			openPanel(ui);
+		}
+	}
+
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+	else init();
+})();
