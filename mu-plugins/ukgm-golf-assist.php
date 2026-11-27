@@ -81,6 +81,13 @@ function ukgm_ga_should_show_popup() {
 	if ( ukgm_ga_is_ask_page() ) {
 		return false;
 	}
+	// /wp-admin/ redirects to the front-end sign-in page; keep the bubble off there too.
+	if ( is_page( array( 'sign-in', 'register', 'account' ) ) ) {
+		return false;
+	}
+	if ( function_exists( 'is_login' ) && is_login() ) {
+		return false;
+	}
 	return true;
 }
 

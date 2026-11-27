@@ -75,6 +75,9 @@ if ( ! $ask_page ) {
 	$ask_page = get_page_by_path( 'ask' );
 }
 $say( $ask_page && ukgm_ga_post_is_ask_page( $ask_page ), 'the Ask Golf Assist page is treated as the ask page' );
+$signin = get_page_by_path( 'sign-in' );
+$say( $signin && ! ukgm_ga_post_is_ask_page( $signin ), 'the sign-in page is not treated as the ask page' );
+
 
 $listings = get_posts( array( 'post_type' => 'gd_place', 'name' => 'formby-golf-club', 'post_status' => 'publish', 'numberposts' => 1 ) );
 if ( $listings ) {
