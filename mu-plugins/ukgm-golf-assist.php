@@ -1,0 +1,349 @@
+<?php
+/**
+ * Plugin Name: UK Golf Map — Ask Golf Assist
+ * Description: Server-side proxy and widget for the private Golf Assist Q&A service. The access token never leaves the server. Off unless GOLF_ASSIST_ENABLED is true in wp-config.
+ * Version: 0.1.0
+ * Author: UK Golf Map
+ */
+defined( 'ABSPATH' ) || exit;
+
+const UKGM_GA_MAX_QUESTION = 400;
+const UKGM_GA_RATE_PER_HOUR = 10;
+const UKGM_GA_TIMEOUT = 20;
+const UKGM_GA_FALLBACK = 'Golf Assist is unavailable, browse the listings.';
+const UKGM_GA_DISCLAIMER = 'AI answers come from our checked listings; check with the club before you go.';
+
+/**
+ * Read a wp-config constant, then an environment variable. Never logs the value.
+ *
+ * @param mixed $default Default when unset.
+ * @return mixed
+ */
+function ukgm_ga_setting( $name, $default = '' ) {
+	if ( defined( $name ) ) {
+		return constant( $name );
+	}
+	$env = getenv( $name );
+	return false !== $env ? $env : $default;
+}
+
+/** Off unless GOLF_ASSIST_ENABLED is explicitly true (live default is off). */
+function ukgm_ga_enabled() {
+	$v = ukgm_ga_setting( 'GOLF_ASSIST_ENABLED', false );
+	if ( true === $v || 1 === $v ) {
+		return true;
+	}
+	return is_string( $v ) && in_array( strtolower( $v ), array( '1', 'true', 'yes', 'on' ), true );
+}
+
+function ukgm_ga_base_url() {
+	return untrailingslashit( esc_url_raw( (string) ukgm_ga_setting( 'GOLF_ASSIST_URL', '' ) ) );
+}
+
+function ukgm_ga_configured() {
+	return ukgm_ga_enabled() && ukgm_ga_base_url() && (string) ukgm_ga_setting( 'GOLF_ASSIST_TOKEN', '' ) !== '';
+}
+
+function ukgm_ga_sanitize_question( $raw ) {
+	$q = trim( wp_strip_all_tags( (string) $raw ) );
+	$q = preg_replace( '/\s+/u', ' ', $q );
+	return is_string( $q ) ? $q : '';
+}
+
+function ukgm_ga_client_ip() {
+	$ip = (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	return $ip !== '' ? $ip : '0.0.0.0';
+}
+
+/** Transient key uses a hash of the IP, not the raw address. */
+function ukgm_ga_rate_key() {
+	return 'ukgm_ga_rl_' . hash( 'sha256', ukgm_ga_client_ip() );
+}
+
+/**
+ * @return true|WP_Error
+ */
+function ukgm_ga_rate_allow() {
+	$key   = ukgm_ga_rate_key();
+	$count = (int) get_transient( $key );
+	if ( $count >= UKGM_GA_RATE_PER_HOUR ) {
+		return new WP_Error( 'ukgm_ga_rate', 'Too many questions. Please try again in a little while.', array( 'status' => 429 ) );
+	}
+	set_transient( $key, $count + 1, HOUR_IN_SECONDS );
+	return true;
+}
+
+/**
+ * Only https listing links, plus http on the local test site. Never javascript: or protocol-relative leftovers.
+ *
+ * @param array<string,mixed> $citation Citation from the API.
+ * @return array{name:string,listing_url:string}|null
+ */
+function ukgm_ga_public_citation( $citation ) {
+	if ( ! is_array( $citation ) ) {
+		return null;
+	}
+	$name = trim( wp_strip_all_tags( (string) ( $citation['name'] ?? '' ) ) );
+	$url  = trim( (string) ( $citation['listing_url'] ?? '' ) );
+	if ( $name === '' || $url === '' || ! preg_match( '#^https?://#i', $url ) ) {
+		return null;
+	}
+	$clean = esc_url_raw( $url, array( 'http', 'https' ) );
+	if ( $clean === '' ) {
+		return null;
+	}
+	return array(
+		'name'        => $name,
+		'listing_url' => $clean,
+	);
+}
+
+/**
+ * Browser-safe payload: answer text and citation links only.
+ *
+ * @param array<string,mixed> $body Decoded /api/ask response.
+ * @return array{answer:string,citations:array<int,array{name:string,listing_url:string}>}
+ */
+function ukgm_ga_inner_response( $body ) {
+	if ( isset( $body['response'] ) && is_array( $body['response'] ) ) {
+		return $body['response'];
+	}
+	return is_array( $body ) ? $body : array();
+}
+
+/**
+ * Browser-safe payload: answer text and citation links only.
+ *
+ * @param array<string,mixed> $body Decoded /api/ask response (envelope or inner AskResponse).
+ * @return array{answer:string,citations:array<int,array{name:string,listing_url:string}>,unavailable:bool}
+ */
+function ukgm_ga_public_payload( $body ) {
+	$inner  = ukgm_ga_inner_response( $body );
+	$answer = trim( wp_strip_all_tags( (string) ( $inner['answer'] ?? '' ) ) );
+	$cites  = array();
+	if ( isset( $inner['citations'] ) && is_array( $inner['citations'] ) ) {
+		foreach ( $inner['citations'] as $c ) {
+			$one = ukgm_ga_public_citation( $c );
+			if ( $one ) {
+				$cites[] = $one;
+			}
+		}
+	}
+	return array(
+		'answer'      => $answer,
+		'citations'   => $cites,
+		'unavailable' => false,
+	);
+}
+
+function ukgm_ga_unavailable_payload() {
+	return array(
+		'answer'      => UKGM_GA_FALLBACK,
+		'citations'   => array(),
+		'unavailable' => true,
+	);
+}
+
+/**
+ * POST to Golf Assist. Retries once on a cold-start style failure (timeout, 502/503/504).
+ *
+ * @return array<string,mixed>|WP_Error
+ */
+function ukgm_ga_call( $question ) {
+	$url   = ukgm_ga_base_url() . '/api/ask';
+	$token = (string) ukgm_ga_setting( 'GOLF_ASSIST_TOKEN', '' );
+	$args  = array(
+		'timeout' => UKGM_GA_TIMEOUT,
+		'headers' => array(
+			'Content-Type'       => 'application/json; charset=utf-8',
+			'Accept'             => 'application/json',
+			'X-GolfAssist-Token' => $token,
+		),
+		'body'    => wp_json_encode(
+			array(
+				'question' => $question,
+				'mode'     => 'llm',
+			)
+		),
+	);
+
+	$attempt = 0;
+	$res     = null;
+	while ( $attempt < 2 ) {
+		++$attempt;
+		$res = wp_remote_post( $url, $args );
+		if ( ! ukgm_ga_should_retry( $res ) ) {
+			break;
+		}
+	}
+
+	if ( is_wp_error( $res ) ) {
+		return $res;
+	}
+	$code = (int) wp_remote_retrieve_response_code( $res );
+	$raw  = (string) wp_remote_retrieve_body( $res );
+	if ( $code < 200 || $code >= 300 ) {
+		return new WP_Error( 'ukgm_ga_upstream', 'Upstream error', array( 'status' => $code >= 400 ? $code : 502 ) );
+	}
+	$data = json_decode( $raw, true );
+	if ( ! is_array( $data ) ) {
+		return new WP_Error( 'ukgm_ga_bad_json', 'Bad response', array( 'status' => 502 ) );
+	}
+	return $data;
+}
+
+/**
+ * @param array|WP_Error $res wp_remote_post result.
+ */
+function ukgm_ga_should_retry( $res ) {
+	if ( is_wp_error( $res ) ) {
+		$c = $res->get_error_code();
+		return in_array( $c, array( 'http_request_failed', 'http_request_timeout' ), true )
+			|| false !== stripos( (string) $res->get_error_message(), 'timed out' );
+	}
+	$code = (int) wp_remote_retrieve_response_code( $res );
+	return in_array( $code, array( 408, 425, 429, 500, 502, 503, 504 ), true );
+}
+
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'ukgm/v1',
+			'/ask',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => '__return_true',
+				'callback'            => 'ukgm_ga_rest_ask',
+				'args'                => array(
+					'question' => array(
+						'type'     => 'string',
+						'required' => true,
+					),
+					'nonce'    => array(
+						'type'     => 'string',
+						'required' => false,
+					),
+				),
+			)
+		);
+	}
+);
+
+/**
+ * @param WP_REST_Request $req Request.
+ * @return WP_REST_Response|WP_Error
+ */
+function ukgm_ga_rest_ask( $req ) {
+	if ( ! ukgm_ga_configured() ) {
+		return new WP_Error( 'ukgm_ga_off', 'Golf Assist is off.', array( 'status' => 404 ) );
+	}
+
+	$nonce = (string) $req->get_param( 'nonce' );
+	if ( $nonce === '' ) {
+		$nonce = (string) $req->get_header( 'x-wp-nonce' );
+	}
+	if ( ! wp_verify_nonce( $nonce, 'ukgm_golf_assist' ) ) {
+		return new WP_Error( 'ukgm_ga_nonce', 'Please refresh the page and try again.', array( 'status' => 403 ) );
+	}
+
+	$question = ukgm_ga_sanitize_question( $req->get_param( 'question' ) );
+	if ( $question === '' ) {
+		return new WP_Error( 'ukgm_ga_empty', 'Please type a question.', array( 'status' => 400 ) );
+	}
+	if ( strlen( $question ) > UKGM_GA_MAX_QUESTION ) {
+		return new WP_Error( 'ukgm_ga_long', 'That question is too long. Please shorten it and try again.', array( 'status' => 400 ) );
+	}
+
+	$allowed = ukgm_ga_rate_allow();
+	if ( is_wp_error( $allowed ) ) {
+		return $allowed;
+	}
+
+	$up = ukgm_ga_call( $question );
+	if ( is_wp_error( $up ) ) {
+		return rest_ensure_response( ukgm_ga_unavailable_payload() );
+	}
+	$out = ukgm_ga_public_payload( $up );
+	if ( $out['answer'] === '' ) {
+		return rest_ensure_response( ukgm_ga_unavailable_payload() );
+	}
+	return rest_ensure_response( $out );
+}
+
+function ukgm_ga_enqueue() {
+	if ( ! ukgm_ga_configured() ) {
+		return;
+	}
+	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
+	$ver  = '0.1.0';
+	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), $ver );
+	wp_enqueue_script( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.js', array(), $ver, true );
+	wp_localize_script(
+		'ukgm-golf-assist',
+		'ukgmGolfAssist',
+		array(
+			'restUrl'   => esc_url_raw( rest_url( 'ukgm/v1/ask' ) ),
+			'nonce'     => wp_create_nonce( 'ukgm_golf_assist' ),
+			'maxLength' => UKGM_GA_MAX_QUESTION,
+			'fallback'  => UKGM_GA_FALLBACK,
+		)
+	);
+}
+
+/**
+ * @param array<string,string>|string $atts Shortcode attributes.
+ */
+function ukgm_ga_render_widget( $atts = array() ) {
+	if ( ! ukgm_ga_configured() ) {
+		return '';
+	}
+	ukgm_ga_enqueue();
+	$atts    = shortcode_atts( array( 'title' => 'Ask Golf Assist' ), $atts, 'ukgm_golf_assist' );
+	$title   = sanitize_text_field( $atts['title'] );
+	$title_id = 'ukgm-ga-title-' . wp_unique_id();
+	ob_start();
+	?>
+	<section class="ukgm-ga" aria-labelledby="<?php echo esc_attr( $title_id ); ?>">
+		<h2 id="<?php echo esc_attr( $title_id ); ?>" class="ukgm-ga__title"><?php echo esc_html( $title ); ?></h2>
+		<form class="ukgm-ga__form" action="#" method="post">
+			<label class="ukgm-ga__label" for="ukgm-ga-q">Your question</label>
+			<textarea class="ukgm-ga__q" id="ukgm-ga-q" name="question" rows="3" maxlength="<?php echo (int) UKGM_GA_MAX_QUESTION; ?>" required placeholder="e.g. 9-hole courses near Southport"></textarea>
+			<p class="ukgm-ga__hint">Ask about a course, area, or green fee we have checked. Maximum <?php echo (int) UKGM_GA_MAX_QUESTION; ?> characters.</p>
+			<button class="ukgm-ga__btn ds-btn green" type="submit">Ask</button>
+		</form>
+		<div class="ukgm-ga__out" aria-live="polite" hidden></div>
+		<p class="ukgm-ga__note"><?php echo esc_html( UKGM_GA_DISCLAIMER ); ?></p>
+	</section>
+	<?php
+	return (string) ob_get_clean();
+}
+
+add_shortcode( 'ukgm_golf_assist', 'ukgm_ga_render_widget' );
+
+function ukgm_ga_register_block() {
+	if ( ! function_exists( 'register_block_type' ) ) {
+		return;
+	}
+	register_block_type(
+		'ukgm/golf-assist',
+		array(
+			'api_version'     => 3,
+			'title'           => 'Ask Golf Assist',
+			'description'     => 'A question box that asks Golf Assist through a server-side proxy. The access token never reaches the browser.',
+			'category'        => 'widgets',
+			'icon'            => 'format-chat',
+			'render_callback' => 'ukgm_ga_render_widget',
+			'attributes'      => array(
+				'title' => array(
+					'type'    => 'string',
+					'default' => 'Ask Golf Assist',
+				),
+			),
+			'supports'        => array(
+				'html' => false,
+			),
+		)
+	);
+}
+add_action( 'init', 'ukgm_ga_register_block' );

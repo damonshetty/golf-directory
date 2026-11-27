@@ -74,6 +74,7 @@ Important modules:
 | `inc/season.php`, `inc/fee-queue.php` | Season end dates; admin re-check queue |
 | `inc/privacy.php`, `inc/hardening.php` | No non-essential cookies; lock down user and GeoDirectory REST |
 | `mu-plugins/ukgm-stats.php` | Cookieless daily visitor totals (Dashboard → Visitor stats) |
+| `mu-plugins/ukgm-golf-assist.php` | Ask Golf Assist widget + `/wp-json/ukgm/v1/ask` proxy (off unless `GOLF_ASSIST_ENABLED`; token only in wp-config) |
 | `inc/reviews.php` | Reviews and comments off |
 | `inc/quizzes.php`, `inc/learn.php`, `inc/played.php` | Quizzes, lessons, "played it" — progress on the device only |
 

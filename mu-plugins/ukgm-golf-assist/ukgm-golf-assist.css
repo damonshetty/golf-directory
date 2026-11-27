@@ -1,0 +1,91 @@
+.ukgm-ga{
+	max-width:40rem;
+	margin:1.5rem 0;
+	padding:1.25rem 1.35rem 1.1rem;
+	background:#fff;
+	border:3px solid var(--ds-line,#1c2a1a);
+	border-radius:22px;
+	box-shadow:0 4px 0 var(--ds-line,#1c2a1a);
+	color:var(--ds-ink,#222);
+	font:600 1.05rem/1.45 "Nunito",Arial,sans-serif;
+}
+.ukgm-ga__title{
+	margin:0 0 .85rem;
+	font-size:1.45rem;
+	font-weight:800;
+	line-height:1.25;
+	color:var(--ds-ink,#222);
+}
+.ukgm-ga__label{
+	display:block;
+	font-weight:800;
+	margin-bottom:.35rem;
+}
+.ukgm-ga__q{
+	display:block;
+	width:100%;
+	box-sizing:border-box;
+	border:2.5px solid var(--ds-line,#1c2a1a);
+	border-radius:14px;
+	padding:.7rem .85rem;
+	font:600 1.05rem/1.4 "Nunito",Arial,sans-serif;
+	color:var(--ds-ink,#222);
+	background:#fff;
+	resize:vertical;
+	min-height:4.5rem;
+}
+.ukgm-ga__q:focus{
+	outline:3px solid var(--ds-green,#255f3a);
+	outline-offset:2px;
+}
+.ukgm-ga__hint{
+	margin:.4rem 0 .75rem;
+	font-size:.92rem;
+	font-weight:600;
+	color:#444;
+}
+.ukgm-ga__btn{
+	cursor:pointer;
+}
+.ukgm-ga__btn:disabled{
+	opacity:.7;
+	cursor:wait;
+}
+.ukgm-ga__btn:focus-visible{
+	outline:3px solid var(--ds-green,#255f3a);
+	outline-offset:3px;
+}
+.ukgm-ga__out{
+	margin:.9rem 0 .6rem;
+	padding:.9rem 1rem;
+	background:#f7f4ea;
+	border:2px solid var(--ds-line,#1c2a1a);
+	border-radius:16px;
+}
+.ukgm-ga__out[hidden]{display:none}
+.ukgm-ga__answer{
+	margin:0;
+	white-space:pre-wrap;
+}
+.ukgm-ga__cites{
+	margin:.75rem 0 0;
+	padding:0;
+	list-style:none;
+}
+.ukgm-ga__cites li{margin:.25rem 0}
+.ukgm-ga__cites a{
+	font-weight:800;
+	color:var(--ds-green,#255f3a);
+	text-decoration:underline;
+}
+.ukgm-ga__cites a:focus-visible{
+	outline:3px solid var(--ds-green,#255f3a);
+	outline-offset:2px;
+}
+.ukgm-ga__status{margin:0;font-weight:700}
+.ukgm-ga__note{
+	margin:.85rem 0 0;
+	font-size:.95rem;
+	font-weight:700;
+	color:#333;
+}
