@@ -322,3 +322,17 @@
 	body:has(.ukgm-ga-launcher) .ds-foot{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 	body.ds-venue-body:has(.ds-mbar):has(.ukgm-ga-launcher) .ds-foot,body:has(.ds-maptog):has(.ukgm-ga-launcher) .ds-foot{padding-bottom:calc(150px + env(safe-area-inset-bottom, 0px))}
 }
+/* 0.3.0 "Ask about this course" box on course pages */
+.ukgm-la label{display:block;font-weight:800;margin:.25rem 0 .35rem}
+.ukgm-la-note{font-size:.95rem;color:#3d4a43;margin:.2rem 0 .6rem}
+.ukgm-la-row{display:flex;gap:.5rem}
+.ukgm-la-row input{flex:1;min-width:0;min-height:44px;padding:.5rem .75rem;font:inherit;font-size:16px;border:2px solid #1c2a1a;border-radius:12px}
+.ukgm-la-go{min-height:44px;min-width:64px;padding:0 1rem;border:2px solid #1c2a1a;border-radius:12px;background:#255f3a;color:#fff;font:800 1rem/1 "Nunito",Arial,sans-serif;cursor:pointer}
+.ukgm-la-go:disabled{opacity:.6}
+.ukgm-la-row input:focus-visible,.ukgm-la-go:focus-visible,.ukgm-la-chip:focus-visible{outline:3px solid #255f3a;outline-offset:2px}
+.ukgm-la-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}
+.ukgm-la-chip{min-height:44px;padding:.35rem .8rem;border:2px solid #c9d8cd;border-radius:999px;background:#fff;color:#1c2a1a;font:700 .95rem/1.2 "Nunito",Arial,sans-serif;cursor:pointer}
+.ukgm-la-out .ukgm-la-a{margin:.75rem 0 .25rem;padding:.6rem .8rem;border-left:4px solid #255f3a;background:#eef7f0;border-radius:6px}
+.ukgm-la-out .ukgm-la-notstated,.ukgm-la-out .ukgm-la-outofscope,.ukgm-la-out .ukgm-la-refused{border-left-color:#8a6d00;background:#fff7dc}
+.ukgm-la-src{font-size:.92rem;color:#2f3b34;margin:.25rem 0 0;overflow-wrap:anywhere}
+.ukgm-la-src a{color:#1d5a35;text-decoration:underline}

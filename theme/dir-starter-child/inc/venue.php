@@ -1079,7 +1079,7 @@ function dirs_render_venue() {
 						<?php echo dirs_venue_tools( $r ); // Save / Compare / Share / Report a change // phpcs:ignore ?>
 					</header>
 					<?php if ( $banner ) : ?><div class="ds-banner" role="img" aria-label="<?php echo esc_attr( 'Illustration – no photos of this ' . dirs_n( 'one' ) . ' yet' ); ?>"></div><?php endif; ?>
-					<?php echo $abouth . $fach . $rulesh . $tickh . $gaph . $loch . $rev; // phpcs:ignore ?>
+					<?php echo $abouth . $fach . $rulesh . $tickh . $gaph . $loch . $rev . (string) apply_filters( 'dirs_venue_ask_box', '', $r ); // 0.4.3: "Ask about this course" (mu-plugin ukgm-golf-assist) // phpcs:ignore ?>
 				</div>
 				<aside class="ds-vside" aria-label="Key facts and contact"><?php echo $kfh . $cth . dirs_weather_box( $r ); // phpcs:ignore ?></aside>
 			</div>

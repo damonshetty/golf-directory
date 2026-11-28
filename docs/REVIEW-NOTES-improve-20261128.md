@@ -39,3 +39,20 @@ and course/county scrolled to the map), maps and the chat launcher masked, anima
 against `scripts/qa/visual/baseline/`, exit 1 over 0.5%. `.github/workflows/visual-check.yml` runs it on demand
 against a given URL (the test site is not public). Re-run on an unchanged site: 0.000% on all 9; a deliberately
 broken baseline fails with 14.3% (`qa/improve-20261128/visual-fail-demo/`).
+
+## 0.4.3 — "Ask about this course" (Golf Assist `DirectoryKit.Answers`, commit in /workspace/golf/golf-assist)
+
+- Engine: site-neutral .NET library `src/DirectoryKit.Answers` (Carp could adopt it: topics and wording are a JSON
+  profile). Answers ONLY from one listing's exported facts, every answer lists the official page + checked date,
+  "the listing doesn't say …" when a fact is missing, refusal for instruction-injection / prompt-leak, out-of-scope for
+  other venues (by name or comparison) and off-topic. Optional IChatClient phrasing behind `FactGuard` (every £, number
+  and URL must be in the cited facts); not wired in the API, so no model is ever called (AzureLive stays false).
+- API: `POST /api/listings/{id}/ask` in GolfAssist.Api. Facts: `tools/listing-check/export-facts.php` ->
+  `data/listing-facts/launch92.json` (re-export after any listing change).
+- Gate: `eval/listing-ask/cases.json` (11 golden, 16 red-team, 4 controls) run by `GolfAssist.Eval --listing-ask`,
+  added to `ci.yml` beside the existing eval and red-team gates. 31/31, citation correctness 1.0. The gate caught two
+  real bugs while being written ("Tee Time Golf Centre" matched "book a tee time"; "charge" was not a fee word).
+- Site: theme filter `dirs_venue_ask_box` after Location; mu-plugin `ukgm-golf-assist` 0.3.0 adds the box, a REST proxy
+  `/wp-json/ukgm/v1/listing-ask` (nonce, 400-char cap, per-IP hourly limit, token server-side), and JS that renders
+  text only. Off unless `GOLF_ASSIST_LISTING_URL` is set; the box test site points it at a local API on 127.0.0.1:5077
+  (not the Azure Container App). Screenshots: `qa/improve-20261128/ask/`.

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UK Golf Map — Ask Golf Assist
  * Description: Server-side proxy and widget for the private Golf Assist Q&A service. The access token never leaves the server. Off unless GOLF_ASSIST_ENABLED is true in wp-config.
- * Version: 0.2.3
+ * Version: 0.3.0
  * Author: UK Golf Map
  */
 defined( 'ABSPATH' ) || exit;
@@ -376,7 +376,7 @@ function ukgm_ga_enqueue() {
 		return;
 	}
 	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
-	$ver  = '0.2.4';
+	$ver  = '0.3.0';
 	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), $ver );
 	wp_enqueue_script( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.js', array(), $ver, true );
 	wp_localize_script(
@@ -490,7 +490,7 @@ function ukgm_ga_enqueue_popup_style() {
 		return;
 	}
 	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
-	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.2.4' );
+	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.3.0' );
 }
 add_action( 'wp_enqueue_scripts', 'ukgm_ga_enqueue_popup_style' );
 
@@ -570,3 +570,118 @@ function ukgm_ga_popup_footer() {
 	<?php
 }
 add_action( 'wp_footer', 'ukgm_ga_popup_footer', 20 );
+
+/* ------------------------------------------------------------------------------------------------------------------
+ * 0.3.0 "Ask about this course" (UK Golf Map 0.4.3). A small box on each course page that asks Golf Assist's
+ * listing-scoped endpoint POST {GOLF_ASSIST_LISTING_URL}/api/listings/{id}/ask. Answers come only from that listing's
+ * checked facts, each with the official page and the date it was read; "not stated" otherwise. The endpoint never
+ * calls a model. Off unless GOLF_ASSIST_LISTING_URL is set (the box test site points it at a local API on
+ * 127.0.0.1:5077). Same nonce, length cap and per-IP hourly limit as the main widget; the token stays server-side.
+ * ------------------------------------------------------------------------------------------------------------------ */
+function ukgm_la_base_url() {
+	return untrailingslashit( esc_url_raw( (string) ukgm_ga_setting( 'GOLF_ASSIST_LISTING_URL', '' ) ) );
+}
+function ukgm_la_on() {
+	return '' !== ukgm_la_base_url();
+}
+
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'ukgm/v1',
+			'/listing-ask',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => '__return_true',
+				'callback'            => 'ukgm_la_rest',
+				'args'                => array(
+					'id'       => array( 'type' => 'integer', 'required' => true ),
+					'question' => array( 'type' => 'string', 'required' => true ),
+				),
+			)
+		);
+	}
+);
+
+/** Only http(s) source links survive; anything else is dropped. */
+function ukgm_la_clean_sources( $raw ) {
+	$out = array();
+	foreach ( (array) $raw as $s ) {
+		$u = esc_url_raw( (string) ( $s['url'] ?? '' ), array( 'https', 'http' ) );
+		$d = (string) ( $s['checked_on'] ?? '' );
+		if ( '' !== $u && preg_match( '/^\d{4}-\d\d-\d\d$/', $d ) ) {
+			$out[] = array( 'url' => $u, 'checked' => wp_date( 'j M Y', strtotime( $d . ' 12:00:00' ) ) );
+		}
+	}
+	return array_slice( $out, 0, 4 );
+}
+
+function ukgm_la_rest( $req ) {
+	if ( ! ukgm_la_on() ) {
+		return new WP_Error( 'ukgm_la_off', 'Off.', array( 'status' => 404 ) );
+	}
+	$nonce = (string) $req->get_header( 'x-wp-nonce' );
+	if ( ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
+		return new WP_Error( 'ukgm_la_nonce', 'Please refresh the page and try again.', array( 'status' => 403 ) );
+	}
+	$id = (int) $req->get_param( 'id' );
+	if ( $id <= 0 || 'gd_place' !== get_post_type( $id ) || 'publish' !== get_post_status( $id ) ) {
+		return new WP_Error( 'ukgm_la_id', 'Unknown course.', array( 'status' => 404 ) );
+	}
+	$q = ukgm_ga_sanitize_question( $req->get_param( 'question' ) );
+	if ( '' === $q || strlen( $q ) > UKGM_GA_MAX_QUESTION ) {
+		return new WP_Error( 'ukgm_la_q', 'Please type a question of up to ' . UKGM_GA_MAX_QUESTION . ' characters.', array( 'status' => 400 ) );
+	}
+	$allowed = ukgm_ga_rate_allow();
+	if ( is_wp_error( $allowed ) ) {
+		return $allowed;
+	}
+	$headers = array( 'Content-Type' => 'application/json', 'Accept' => 'application/json' );
+	$tok     = (string) ukgm_ga_setting( 'GOLF_ASSIST_LISTING_TOKEN', '' );
+	if ( '' !== $tok ) {
+		$headers['X-GolfAssist-Token'] = $tok;
+	}
+	$res = wp_remote_post( ukgm_la_base_url() . '/api/listings/' . $id . '/ask', array( 'timeout' => 8, 'headers' => $headers, 'body' => wp_json_encode( array( 'question' => $q ) ) ) );
+	$body = is_wp_error( $res ) ? null : json_decode( (string) wp_remote_retrieve_body( $res ), true );
+	if ( ! is_array( $body ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
+		return rest_ensure_response( array( 'status' => 'Unavailable', 'text' => 'Golf Assist is unavailable. The facts are all on this page.', 'sources' => array() ) );
+	}
+	$text = (string) ( $body['text'] ?? '' );
+	$text = preg_replace( '/\s*Source: .*$/s', '', $text ); // sources are shown as links below the answer
+	return rest_ensure_response(
+		array(
+			'status'  => sanitize_key( (string) ( $body['status'] ?? '' ) ),
+			'text'    => wp_strip_all_tags( $text ),
+			'sources' => ukgm_la_clean_sources( $body['sources'] ?? array() ),
+		)
+	);
+}
+
+add_filter(
+	'dirs_venue_ask_box',
+	function ( $html, $r ) {
+		if ( ! ukgm_la_on() || empty( $r['post_id'] ) ) {
+			return $html;
+		}
+		$base = content_url( 'mu-plugins/ukgm-golf-assist' );
+		wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.3.0' );
+		wp_enqueue_script( 'ukgm-listing-ask', $base . '/ukgm-listing-ask.js', array(), '0.3.0', array( 'in_footer' => true, 'strategy' => 'defer' ) );
+		wp_localize_script( 'ukgm-listing-ask', 'UKGM_LA', array( 'endpoint' => esc_url_raw( rest_url( 'ukgm/v1/listing-ask' ) ), 'nonce' => wp_create_nonce( 'wp_rest' ) ) );
+		$name = html_entity_decode( (string) ( $r['post_title'] ?? 'this course' ), ENT_QUOTES );
+		$chips = '';
+		foreach ( array( 'What is the green fee?', 'Can visitors play?', 'Is there a dress code?' ) as $s ) {
+			$chips .= '<button type="button" class="ukgm-la-chip" data-q="' . esc_attr( $s ) . '">' . esc_html( $s ) . '</button>';
+		}
+		return $html . '<section class="ds-box ukgm-la" aria-labelledby="ukgm-la-h" data-id="' . (int) $r['post_id'] . '">'
+			. '<h2 id="ukgm-la-h">Ask about this course</h2>'
+			. '<p class="ukgm-la-note">Answers come only from the facts on this page, with the club’s own page and the date we read it. If the club doesn’t say, we say so.</p>'
+			. '<form class="ukgm-la-f"><label for="ukgm-la-q">Your question about ' . esc_html( $name ) . '</label>'
+			. '<div class="ukgm-la-row"><input id="ukgm-la-q" name="q" type="text" maxlength="' . (int) UKGM_GA_MAX_QUESTION . '" autocomplete="off" required placeholder="e.g. Do I need a handicap certificate?">'
+			. '<button type="submit" class="ukgm-la-go">Ask</button></div>'
+			. '<div class="ukgm-la-chips" role="group" aria-label="Example questions">' . $chips . '</div></form>'
+			. '<div class="ukgm-la-out" aria-live="polite"></div></section>';
+	},
+	10,
+	2
+);
