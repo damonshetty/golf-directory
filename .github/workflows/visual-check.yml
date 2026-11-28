@@ -1,0 +1,38 @@
+name: visual-check
+
+# Phone-size (390x844) screenshot regression check with map areas masked: scripts/qa/visual/visual-check.py.
+# The WordPress test site is not public, so this runs on demand against a URL you give it (a preview/staging copy
+# that sends the same pages). It never runs against the live site by default, and it never changes anything.
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Site to check, e.g. a staging copy"
+        required: true
+      threshold:
+        description: "Max % of pixels allowed to differ per page"
+        default: "0.5"
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright + Pillow (pinned)
+        run: |
+          pip install playwright==1.49.1 pillow==11.0.0
+          python -m playwright install --with-deps chromium
+      - name: Compare with committed baselines
+        run: python scripts/qa/visual/visual-check.py --base "${{ inputs.base_url }}" --threshold "${{ inputs.threshold }}" --out visual-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-check
+          path: visual-out/

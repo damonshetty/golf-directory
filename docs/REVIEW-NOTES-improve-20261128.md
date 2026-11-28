@@ -21,3 +21,21 @@ Breadcrumb (should-fix 5, and Grok Bot's steer): item 2 already pointed at `/gol
 the generic plural "Courses" while that page's H1 is "Golf courses", and course pages skipped the country that county
 pages show. Now site-wide (visible + JSON-LD, course, county, town and club pages):
 Home › Golf courses › England › West Yorkshire › Pudsey › Fulneck Golf Club (`copy.crumb_root`, `dirs_crumb_root()`).
+
+## (b) Listing data checker (Golf Assist repo, `DirectoryKit.ListingCheck`, commit in /workspace/golf/golf-assist)
+
+Site-neutral .NET 10 console + library with a JSON profile per site; xUnit tests; `.github/workflows/listing-check.yml`
+runs it against the committed export `data/listing-check/launch92.json` and proves a seeded-bug fixture fails.
+First run on the 92 found 15 errors. Fixed from official sources (DB backup `golf_dir-20261128-2145-pre-improve-b`):
+Tee Time Golf Centre `green_fee_9` £6 (same list as its £10 from price). Accepted exception: Gotts Park has no street
+or postcode on its own site (hidden, not guessed). Moving duplicated towns out of the street field was tried and
+reverted (it changed the rendered order); that is now a warning, and the RENDERED address line (exported with the
+theme's own `dirs_addr_join`) is what errors if a part shows twice. Result: 92 listings, 0 errors, 12 warnings.
+
+## (d) Phone-size screenshot checks
+
+`scripts/qa/visual/visual-check.py`: 9 shots at 390x844 (home, directory, county, two courses, compare, trip planner,
+and course/county scrolled to the map), maps and the chat launcher masked, animations frozen, per-page pixel diff
+against `scripts/qa/visual/baseline/`, exit 1 over 0.5%. `.github/workflows/visual-check.yml` runs it on demand
+against a given URL (the test site is not public). Re-run on an unchanged site: 0.000% on all 9; a deliberately
+broken baseline fails with 14.3% (`qa/improve-20261128/visual-fail-demo/`).
