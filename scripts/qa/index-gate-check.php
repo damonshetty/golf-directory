@@ -26,8 +26,16 @@ $ck = function ( $ok, $msg ) use ( &$fails ) {
 	$fails += $ok ? 0 : 1;
 };
 
-$cleanup = function () {
+// 0.4.1: this script tests the full wave-1 gate, so home-only mode (inc/index-gate.php) is switched off for the run and restored after.
+$prev_home_only = get_option( 'dirs_index_home_only', null );
+update_option( 'dirs_index_home_only', '0', false );
+$cleanup = function () use ( $prev_home_only ) {
 	delete_option( 'dirs_index_gate_override' );
+	if ( null === $prev_home_only ) {
+		delete_option( 'dirs_index_home_only' );
+	} else {
+		update_option( 'dirs_index_home_only', $prev_home_only, false );
+	}
 	if ( function_exists( 'wp_cache_flush' ) ) {
 		wp_cache_flush();
 	}
@@ -431,7 +439,7 @@ list( $sm_code, $off2 ) = $sitemap_urls();
 $ck( 200 === $sm_code && $off_sm === $off2, 'OFF sitemap restored exactly (' . count( $off2 ) . ')' );
 
 $cleanup();
-$ck( false === dirs_index_gate_on(), 'override deleted; dirs_index_gate_on() false' );
+$ck( dirs_index_home_only() || false === dirs_index_gate_on(), 'override deleted; dirs_index_gate_on() false (or home-only mode on)' );
 $ck( false === (bool) dirs_cfg( 'seo.index_gate.enabled', true ), 'committed switch still false at end' );
 $ck( '' === (string) get_option( 'dirs_index_gate_override', '' ), 'dirs_index_gate_override option removed' );
 

@@ -17,11 +17,17 @@ add_filter( 'wp_sitemaps_enabled', function ( $on ) {
 	if ( $on || (bool) get_option( 'dirs_sitemap_preview' ) ) {
 		return true;
 	}
+	if ( function_exists( 'dirs_index_home_only' ) && dirs_index_home_only() ) { // 0.4.1: home-only sitemap, blog_public stays 0
+		return true;
+	}
 	$host = wp_parse_url( home_url(), PHP_URL_HOST );
 	return in_array( $host, array( 'localhost', '127.0.0.1' ), true );
 } );
 
 add_filter( 'wp_sitemaps_add_provider', function ( $provider, $name ) {
+	if ( 'geodirlocations' === $name && function_exists( 'dirs_index_home_only' ) && dirs_index_home_only() ) { // 0.4.1: no county/town sitemaps while only the home page is indexable
+		return false;
+	}
 	return 'users' === $name ? false : $provider;
 }, 10, 2 );
 

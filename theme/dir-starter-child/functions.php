@@ -13,9 +13,10 @@
  */
 defined( 'ABSPATH' ) || exit;
 
+/** 0.4.1: home-only indexing (only the front page indexable, home-only sitemap; blog_public stays 0), inc/index-gate.php. */
 /** 0.4.0: Google Analytics 4 behind a cookie consent banner (Consent Mode v2; nothing sent before Accept); inc/consent.php. */
 /** 0.3.73: listing URLs /golf/; /location/ and /places/ 301 in one hop; no 404 slug guessing. */
-define( 'DIRS_VER', '0.4.0' );
+define( 'DIRS_VER', '0.4.1' );
 /**
  * 0.3.4 SECURITY: flags for every JSON printed inside a <script> (JSON-LD, map data). JSON_HEX_TAG stops "</script>"
  * in visitor text from closing the block; HEX_AMP/APOS/QUOT keep & ' " out of the markup too. Always use these (or

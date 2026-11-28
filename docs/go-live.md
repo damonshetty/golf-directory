@@ -25,6 +25,13 @@ A fuller checklist, including open items and the decisions still needed, is at `
 7. Leave weather off.
 8. Damon (and a reviewer) check the live site on a phone and a desktop. Still hidden from Google.
 
+## Home page only (0.4.1, 28 Nov 2026, Damon)
+
+Only the front page is indexable; every other URL stays `noindex`. No database change: `blog_public` stays **0** (core keeps its `X-Robots-Tag: noindex` on feeds and wp-json), and `inc/index-gate.php` replaces the meta robots value (`seo.index_gate.home_only` = true). The sitemap (`/wp-sitemap.xml`) lists only the home URL. robots.txt does not disallow `/`.
+- Off switch (back to everything noindex): `define('DIRS_INDEX_HOME_ONLY', false);` in wp-config.php, or option `dirs_index_home_only` = 0. Or redeploy 0.4.0.
+- Check: `bash scripts/qa/home-only-check.sh https://ukgolfmap.co.uk`
+- Later: the wave-1 procedure below replaces this (set `home_only` false, `enabled` true, and flip `blog_public`).
+
 ## Wave 1 on (one procedure — stays off until Damon says)
 
 Do these three things together, only after a live review and Damon's explicit yes. Do not run this on the test site as a “go live”.

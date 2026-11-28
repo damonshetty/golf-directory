@@ -767,6 +767,7 @@ return array(
 		// inc/data/wave1.csv (the earlier 400-course wave 1) is kept for reference.
 		'index_gate' => array(
 			'enabled'   => false,
+			'home_only' => true, // 0.4.1 (Damon 28 Nov): only the home page is indexable; every other URL stays noindex (inc/index-gate.php)
 			'wave_file' => 'inc/data/launch-set.csv',
 			'hub_min'   => 5,
 		),

@@ -24,13 +24,30 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-/** True when the launch index gate is on (config, or a localhost-only override). */
+/**
+ * 0.4.1 HOME-ONLY mode: only the front page may be indexed; every other URL stays noindex and the sitemap lists just the
+ * home URL. It needs no database change: blog_public stays 0 (so core keeps its noindex headers on feeds, wp-json and
+ * robots.txt), and this file replaces the meta robots value. Switch: wp-config.php DIRS_INDEX_HOME_ONLY (true|false),
+ * else option dirs_index_home_only ('1'|'0'), else config seo.index_gate.home_only. Off = everything noindex again.
+ */
+function dirs_index_home_only() {
+	if ( defined( 'DIRS_INDEX_HOME_ONLY' ) ) {
+		return (bool) DIRS_INDEX_HOME_ONLY;
+	}
+	$o = (string) get_option( 'dirs_index_home_only', '' );
+	if ( '1' === $o || '0' === $o ) {
+		return '1' === $o;
+	}
+	return (bool) dirs_cfg( 'seo.index_gate.home_only', false );
+}
+
+/** True when the launch index gate is on (config, home-only mode, or a localhost-only override). */
 function dirs_index_gate_on() {
 	$over = dirs_index_gate_override();
 	if ( null !== $over ) {
 		return $over;
 	}
-	return (bool) dirs_cfg( 'seo.index_gate.enabled', false );
+	return dirs_index_home_only() || (bool) dirs_cfg( 'seo.index_gate.enabled', false );
 }
 
 /**
@@ -61,7 +78,7 @@ function dirs_gate_wave1_ids() {
 	if ( null !== $m ) {
 		return $m;
 	}
-	$ids = dirs_gate_wave1_file_ids();
+	$ids = dirs_index_home_only() ? array() : dirs_gate_wave1_file_ids(); // 0.4.1: no courses in home-only mode
 	if ( ! $ids ) {
 		return $m = array();
 	}
@@ -167,6 +184,9 @@ function dirs_gate_current_indexable() {
 	if ( is_front_page() ) {
 		return true;
 	}
+	if ( dirs_index_home_only() ) { // 0.4.1: nothing but the front page
+		return false;
+	}
 
 	$pt = dirs_cfg( 'site.post_type', 'gd_place' );
 	if ( is_singular( $pt ) ) {
@@ -232,6 +252,9 @@ function dirs_gate_pages_sitemap() {
 			'loc'     => home_url( '/' ),
 			'lastmod' => get_post_modified_time( 'c', true, $home ),
 		);
+	}
+	if ( dirs_index_home_only() ) { // 0.4.1: the home URL only
+		return $list;
 	}
 	if ( function_exists( 'dirs_guides_live_list' ) && dirs_guides_live_list() ) {
 		$gl     = dirs_guides_live_list();
