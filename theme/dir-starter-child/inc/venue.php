@@ -336,6 +336,7 @@ function dirs_venue_title_for( $r ) {
 	$try  = array();
 	if ( '' !== $type ) {
 		$try[] = $head . ': ' . $type . ' | ' . $site;
+		$try[] = $name . ': ' . $type . ' | ' . $site; // 0.4.7 (FSR polish): keep ": Golf Course" (drop the town first)
 	}
 	$try[] = $head . ' | ' . $site;
 	$try[] = $head;
@@ -357,7 +358,7 @@ function dirs_venue_og_title_for( $r ) {
 	}
 	$fact = '';
 	if ( ! $closed ) {
-		$mp   = dirs_from_price( $r, array() );
+		$mp   = function_exists( 'dirs_fee_old_info' ) && dirs_fee_old_info( $r ) ? null : dirs_from_price( $r, array() ); // 0.4.7: no out-of-date fee
 		$fact = $mp ? $mp[1] . ' ' . dirs_money( $mp[0] ) : dirs_book( $r );
 	}
 	$out = $base;
@@ -373,8 +374,8 @@ function dirs_venue_og_title_for( $r ) {
 	return $out;
 }
 
-function dirs_venue_description() {
-	$r = dirs_venue_row();
+function dirs_venue_description( $r = null ) {
+	$r = $r ? $r : dirs_venue_row(); // 0.4.7: a row can be passed (listing-check export)
 	if ( ! $r ) {
 		return '';
 	}
@@ -391,15 +392,25 @@ function dirs_venue_description() {
 		$s = $name . ( $where ? ', ' . $where : '' ) . ': ' . dirs_closure_lc( $ci['chip'] ) . '. Check the ' . dirs_n( 'one' ) . '’s website before you travel.';
 		if ( dirs_reopen_pending( $r ) ) { $s = $name . ( $where ? ', ' . $where : '' ) . ': ' . lcfirst( dirs_reopen_sentence( (int) $r['post_id'] ) ); }
 	}
-	$mp = dirs_from_price( $r, array() );
+	$old = function_exists( 'dirs_fee_old_info' ) ? dirs_fee_old_info( $r ) : null;
+	$mp  = $old ? null : dirs_from_price( $r, array() ); // 0.4.7 (FSR MUST 2): an out-of-date fee never goes in the snippet
 	if ( $mp ) {
 		// 0.3.4: "Green fee from £95 (weekday, 18 holes, Summer 2026)": what it covers and the club's season label.
 		$pn = array( $mp[2] );
 		if ( $mp[1] === (string) dirs_cfg( 'prices.from_label', '' ) && ! $ci ) {
-			$pn[] = trim( (string) preg_replace( '/\s*\([^)]*\)/', '', dirs_v( $r, 'price_season' ) ) );
+			$pn[] = (string) preg_replace( '/^current$/i', '', trim( (string) preg_replace( '/\s*\([^)]*\)/', '', dirs_season_display( dirs_v( $r, 'price_season' ) ) ) ) ); // 0.4.7: no "undated" in snippets
 		}
-		$pn = function_exists( 'dirs_join_notes' ) ? dirs_join_notes( $pn ) : implode( ', ', array_filter( $pn, 'strlen' ) ); // 0.3.9
-		$s .= ' ' . $mp[1] . ' ' . dirs_money( $mp[0] ) . ( '' !== $pn ? ' (' . $pn . ')' : '' ) . '.';
+		// 0.4.7 (FSR polish): the fee sentence is shortened to fit the description limit (season, then what it covers),
+		// so the snippet never ends mid-bracket.
+		$lim = (int) dirs_cfg( 'seo.desc_max', 150 );
+		foreach ( array( $pn, array( $pn[0] ), array() ) as $try ) {
+			$tp  = function_exists( 'dirs_join_notes' ) ? dirs_join_notes( $try ) : implode( ', ', array_filter( $try, 'strlen' ) ); // 0.3.9
+			$fee = ' ' . $mp[1] . ' ' . dirs_money( $mp[0] ) . ( '' !== $tp ? ' (' . $tp . ')' : '' ) . '.';
+			if ( mb_strlen( $s . $fee ) <= $lim ) {
+				break;
+			}
+		}
+		$s .= $fee;
 	}
 	$go = dirs_is_golf( $r ) ? array() : (array) dirs_cfg( 'venue.golf_only', array() );
 	foreach ( (array) dirs_cfg( 'venue.strip', array() ) as $f => $fmt ) {
@@ -416,8 +427,18 @@ function dirs_venue_description() {
 	if ( mb_strlen( $s ) < 90 && ! $ci && function_exists( 'dirs_checked_date' ) && '' !== (string) dirs_checked_date( (int) $r['post_id'] ) ) {
 		$s .= ' Contact details and visitor info checked on the ' . dirs_n( 'one' ) . '’s own website.';
 	}
+	// 0.4.7 (FSR polish): never cut mid-phrase. Whole sentences are kept while they fit; only a first sentence that is
+	// longer than the limit on its own is shortened, at a comma, with "…".
 	if ( mb_strlen( $s ) > 230 ) {
-		$s = preg_replace( '/[,;]?\s+\S*$/u', '', mb_substr( $s, 0, 227 ) ) . '…';
+		$parts = preg_split( '/(?<=\.)\s+(?=[A-Z])/u', $s );
+		$keep  = '';
+		foreach ( $parts as $p ) {
+			if ( mb_strlen( trim( $keep . ' ' . $p ) ) > 230 ) {
+				break;
+			}
+			$keep = trim( $keep . ' ' . $p );
+		}
+		$s = '' !== $keep ? $keep : preg_replace( '/,[^,]*$/u', '', mb_substr( $s, 0, 228 ) ) . '…';
 	}
 	return $s;
 }
@@ -559,7 +580,8 @@ function dirs_venue_jsonld( $r ) {
 	foreach ( dirs_kind_prices( $r ) as $kp ) { // 0.3.0: driving range / crazy golf "from" prices
 		$pr[] = (float) $kp[4];
 	}
-	if ( $pr && ! dirs_reopen_pending( $r ) ) { // 0.3.68: no priceRange while temporarily closed
+	$feeold = function_exists( 'dirs_fee_old_info' ) && dirs_fee_old_info( $r ); // 0.4.7: no priceRange / Offer from an out-of-date fee
+	if ( $pr && ! $feeold && ! dirs_reopen_pending( $r ) ) { // 0.3.68: no priceRange while temporarily closed
 		$lo               = dirs_money( min( $pr ) );
 		$hi               = dirs_money( max( $pr ) );
 		$ld['priceRange'] = $lo === $hi ? $lo : $lo . '–' . $hi;
@@ -568,13 +590,13 @@ function dirs_venue_jsonld( $r ) {
 	// list. Only when that date is a real checked date (same rule as the visible "checked" label).
 	$gf  = dirs_money( $r['green_fee_from'] ?? '' );
 	$pcd = (string) dirs_v( $r, 'prices_checked' );
-	if ( null !== $gf && preg_match( '/^\d{4}-\d\d-\d\d$/', $pcd ) ) {
+	if ( null !== $gf && ! $feeold && preg_match( '/^\d{4}-\d\d-\d\d$/', $pcd ) ) {
 		$offer = array(
 			'@type'         => 'Offer',
-			'name'          => 'Visitor green fee (from)',
+			'name'          => 'Visitor green fee' . ( '' !== dirs_fee_covers( $r ) ? ' (' . dirs_fee_covers( $r ) . ')' : '' ), // 0.4.7: says what it buys
 			'price'         => number_format( (float) str_replace( array( ',', dirs_cfg( 'site.currency', '£' ) ), '', (string) $r['green_fee_from'] ), 2, '.', '' ),
 			'priceCurrency' => 'GBP',
-			'description'   => 'Lowest visitor green fee on the club\'s own price list, checked ' . $pcd . '.',
+			'description'   => 'Visitor green fee on the club\'s own price list, checked ' . $pcd . '.', // 0.4.7: not always the lowest (9-hole fees)
 		);
 		$pu = (string) dirs_v( $r, 'prices_url' );
 		if ( '' !== $pu ) {
@@ -770,6 +792,13 @@ function dirs_render_venue() {
 	/* trust line: recorded official-source check only, never the edit date. 0.3.2: "Checked on 8 October 2026 on the
 	   club’s website (example.co.uk)", naming and linking the source (inc/ai-search.php). */
 	$trust = dirs_venue_checked_html( $r );
+	// 0.4.7 (FSR: Sandiway hero "checked 18 Nov", price list "checked 8 Oct"): when the price list was read on an earlier
+	// day than the rest of the listing, the hero says so, so the two dates never look like a contradiction.
+	$tpc = (string) dirs_v( $r, 'prices_checked' );
+	$tlc = function_exists( 'dirs_checked_date' ) ? (string) dirs_checked_date( (int) $r['post_id'] ) : '';
+	if ( $trust && preg_match( '/^\d{4}-\d\d-\d\d$/', $tpc ) && preg_match( '/^\d{4}-\d\d-\d\d$/', $tlc ) && $tpc < $tlc && dirs_venue_prices( $r ) ) {
+		$trust .= ' · prices from its price list read on <time datetime="' . esc_attr( $tpc ) . '">' . esc_html( wp_date( 'j F Y', strtotime( $tpc . ' 12:00:00' ) ) ) . '</time>';
+	}
 	$summ  = dirs_venue_summary( $r ); // 0.3.2: plain summary from verified fields only
 
 	/* summary strip */
@@ -899,13 +928,14 @@ function dirs_render_venue() {
 			$ph .= '<tr><th scope="row">' . esc_html( $p[0] ) . '</th><td>' . esc_html( $p[1] ) . '</td></tr>';
 		}
 	}
+	$oldf = function_exists( 'dirs_fee_old_info' ) ? dirs_fee_old_info( $r ) : null;
 	$ph = '' !== $ph ? '<table class="ds-pt"><caption class="ds-sr">Prices</caption><tbody>' . $ph . '</tbody></table>' : '<p class="ds-np">' . esc_html( (string) dirs_cfg( dirs_is_golf( $r ) ? 'copy.no_price' : 'copy.no_price_other', 'Prices: see website' ) ) . '</p>';
 	// 0.3.58 (MR round 2): ONE fee line: "From £30 · checked 1 November 2026 · price list on club.co.uk", and the
 	// season as its own label. The source link is the club's own price page (prices_url).
 	if ( dirs_venue_prices( $r ) ) {
 		$pc   = dirs_v( $r, 'prices_checked' );
 		$pcl  = preg_match( '/^\d{4}-\d\d-\d\d$/', $pc ) ? wp_date( 'j F Y', strtotime( $pc . ' 12:00:00' ) ) : '';
-		$pss  = trim( (string) preg_replace( '/\s*\(([^()]*)\)/', ', $1', dirs_v( $r, 'price_season' ) ) );
+		$pss  = dirs_season_display( trim( (string) preg_replace( '/\s*\(((?:(?!undated|not dated)[^()])*)\)/i', ', $1', dirs_v( $r, 'price_season' ) ) ) ); // 0.4.7: plain words
 		$fp   = dirs_from_price( $r, array() );
 		$pu   = dirs_v( $r, 'prices_url' );
 		$bits = array();
@@ -916,11 +946,15 @@ function dirs_render_venue() {
 			$ph .= '<p class="ds-meta ds-pdate">' . implode( ' · ', $bits ) . ( '' !== $pss ? ' <span class="ds-season">' . esc_html( $pss ) . '</span>' : '' ) . '</p>';
 		}
 	}
+	if ( $oldf ) { // 0.4.7 (FSR MUST 2): out-of-date official prices stay on show, with a clear note first
+		$ph = '<p class="ds-oldfee" role="note">' . esc_html( $oldf['note'] ) . '</p>' . $ph;
+	}
 	if ( '' !== dirs_book( $r ) ) {
 		$ph .= '<dl class="ds-acc"><dt>Access</dt><dd>' . esc_html( (string) ( dirs_cfg( 'status', array() )[ dirs_v( $r, 'access' ) ][2] ?? dirs_book( $r ) ) ) . '</dd></dl>';
 	}
 	if ( '' !== dirs_v( $r, 'price_notes' ) ) {
 		list( $pn, $pdrop ) = dirs_note_safe_parts( dirs_v( $r, 'price_notes' ) ); // unsafe sentences are left out, the rest is shown
+		$pn = dirs_price_notes_display( $r, $pn ); // 0.4.7: the lead names the fee it describes
 		$webl = $web ? '<a href="' . esc_url( $web ) . '" rel="noopener" target="_blank">see the ' . esc_html( dirs_n( 'one' ) ) . '’s website<span class="ds-sr"> (opens in a new tab)</span></a>' : 'see the ' . esc_html( dirs_n( 'one' ) ) . '’s website';
 		$ph  .= '' === $pn ? '<p class="ds-rawna">Full price details: ' . $webl . '</p>' : '<details class="ds-raw"><summary>Full price details</summary><p>' . esc_html( $pn ) . '</p>' . ( $pdrop ? '<p class="ds-rawna">More price details: ' . $webl . '</p>' : '' ) . '</details>';
 	}
@@ -1084,7 +1118,7 @@ function dirs_render_venue() {
 				<aside class="ds-vside" aria-label="Key facts and contact"><?php echo $kfh . $cth . dirs_weather_box( $r ); // phpcs:ignore ?></aside>
 			</div>
 			<?php if ( $nbh || $nbmore ) : ?>
-			<section class="ds-sec ds-nearby" aria-labelledby="ds-nb-h"><h2 id="ds-nb-h"><?php echo esc_html( 'Nearby ' . dirs_n( 'many' ) . ' (by distance)' ); ?></h2><p class="ds-sub"><?php echo esc_html( $nbsub ); ?></p><?php echo $nbh ? '<ol class="ds-nbs">' . $nbh . '</ol>' : ''; // phpcs:ignore ?><?php echo $nbmore; // phpcs:ignore ?></section>
+			<section class="ds-sec ds-nearby" aria-labelledby="ds-nb-h"><h2 id="ds-nb-h"><?php echo esc_html( 'Nearby ' . dirs_n( 'many' ) ); ?></h2><p class="ds-sub"><?php echo esc_html( $nbsub ); ?></p><?php echo $nbh ? '<ol class="ds-nbs">' . $nbh . '</ol>' : ''; // phpcs:ignore ?><?php echo $nbmore; // phpcs:ignore ?></section>
 			<?php endif; ?>
 			<?php echo dirs_venue_more_links( $r, $nbpool, count( $near ) ); // 0.3.74: similar courses nearby + area guides // phpcs:ignore ?>
 		</div>

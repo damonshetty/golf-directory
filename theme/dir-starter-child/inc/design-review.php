@@ -35,7 +35,7 @@ function dirs_design_fee_cover( $r, $note ) {
 	} elseif ( ! $golf ) {
 		$cover = $note; // activity prices already say what they buy ("60 balls", "adult, 18 holes")
 	}
-	$season = trim( (string) preg_replace( '/\s*\([^)]*\)/', '', (string) ( $r['price_season'] ?? '' ) ) );
+	$season = (string) preg_replace( '/^current$/i', '', trim( (string) preg_replace( '/\s*\([^)]*\)/', '', dirs_season_display( (string) ( $r['price_season'] ?? '' ) ) ) ) ); // 0.4.7
 	if ( ! empty( $r['post_id'] ) && empty( $r['_old_fee'] ) && function_exists( 'dirs_season_ended' ) && dirs_season_ended( $r['post_id'] ) ) {
 		// MR round 5: the price stays on show (old official prices are never hidden), named as last season's rate
 		return array( implode( ', ', array_filter( array( $cover, dirs_season_ended_label( (string) ( $r['price_season'] ?? '' ), (int) ( $r['post_id'] ?? 0 ) ) ) ) ), '' !== $cover );
@@ -146,15 +146,18 @@ function dirs_design_round2( $html ) {
 		if ( $mp ) {
 			list( $txt, $known ) = dirs_design_fee_cover( $r, $mp[2] );
 			// 0.3.58 (MR round 2): no date or season in the strip; the one dated fee line sits under the fee table.
-			$season = trim( (string) preg_replace( '/\s*\([^)]*\)/', '', (string) ( $r['price_season'] ?? '' ) ) );
+			$season = (string) preg_replace( '/^current$/i', '', trim( (string) preg_replace( '/\s*\([^)]*\)/', '', dirs_season_display( (string) ( $r['price_season'] ?? '' ) ) ) ) );
 			$txt    = trim( (string) preg_replace( '/(^|,\s*|\s*·\s*)checked [A-Z][a-z]{2} \d{4}/', '', (string) $txt ), ' ,·' );
 			if ( '' !== $season && false !== strpos( $txt, $season ) ) {
 				$txt = trim( str_replace( $season, '', $txt ), ' ,·' );
 				$txt = trim( (string) preg_replace( '/(^|,\s*)(?:19|20)\d\d$/', '', $txt ), ' ,·' ); // 0.3.75: the season's added year ("9 holes, 2026") goes with it
 			}
 			if ( function_exists( 'dirs_season_ended' ) && dirs_season_ended( $r['post_id'] ?? 0 ) ) {
-				$lab = dirs_season_ended_label( (string) ( $r['price_season'] ?? '' ), (int) ( $r['post_id'] ?? 0 ) );
-				$txt = implode( ', ', array_filter( array( trim( str_replace( array( $lab, 'rate, season ended' ), '', $txt ), ' ,·' ), $lab ) ) );
+				$sl  = dirs_season_ended_label( (string) ( $r['price_season'] ?? '' ), (int) ( $r['post_id'] ?? 0 ) );
+				$lab = dirs_season_ended_label( (string) ( $r['price_season'] ?? '' ), (int) ( $r['post_id'] ?? 0 ), true ); // 0.4.7: with its dates
+				$txt = implode( ', ', array_filter( array( trim( str_replace( array( $sl, $lab, 'rate, now ended' ), '', $txt ), ' ,·' ), $lab ) ) );
+} elseif ( function_exists( 'dirs_fee_old_info' ) && ( $oi = dirs_fee_old_info( $r ) ) ) { // phpcs:ignore -- 0.4.7: prices from an earlier year
+				$txt = implode( ', ', array_filter( array( $txt, $oi['label'] ) ) );
 			}
 			// MR round 6: a current-season fee shows on the listing with its basis and the date we read it; only
 			// re-checked ones rank in guides (auto-read ones are labelled as read from the club's price notes)
@@ -165,6 +168,10 @@ function dirs_design_round2( $html ) {
 				$cov = trim( (string) preg_replace( array( '/£\s?[\d.,]+/', '/\s+/' ), array( '', ' ' ), (string) get_post_meta( (int) $r['post_id'], '_dirs_cur_covers', true ) ), ' ,;/' );
 				$nm  = dirs_cur_season_name( (string) get_post_meta( (int) $r['post_id'], '_dirs_cur_season', true ) );
 				$txt .= ' · ' . trim( ( $nm ?: 'Current' ) . ' £' . ( floor( (float) $cf ) == (float) $cf ? (int) $cf : number_format( (float) $cf, 2 ) ) . ( '' !== $cov ? ' (' . $cov . ')' : '' ) ) . ( $rd ? ', ' . ( 0 === strpos( $src, 'recheck ' ) ? 're-checked ' : 'read from club price notes ' ) . gmdate( 'j M Y', $rd ) : '' );
+			}
+			// 0.4.7 (FSR polish): "From £15 · 9 holes" next to the course's own "9 holes" chip said it twice
+			if ( preg_match( '#<p class="ds-strip">.*?<span>(\d+ holes)</span>#s', $html, $hc ) && 0 === strcasecmp( trim( $txt ), $hc[1] ) ) {
+				$txt = '';
 			}
 			$add = $known ? esc_html( $txt ) : implode( ' · ', array_filter( array( esc_html( $txt ), '<a href="#ds-kf-h">see fee table</a>' ) ) );
 			// venue strip: "Green fee from £95" -> "From £95 · 2026 season · see fee table"

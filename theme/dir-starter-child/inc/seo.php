@@ -155,6 +155,25 @@ function dirs_seo_cut( $s, $max, $ell = '' ) {
 		return $s;
 	}
 	$c = mb_substr( $s, 0, $max - mb_strlen( $ell ) + 1 );
+	if ( '' !== $ell ) {
+		// 0.4.7 (FSR polish: "Green fee from £138 (18…"): a description ends at a whole sentence when one fits (no "…"),
+		// else at the last comma outside brackets, never inside a bracket or mid-phrase.
+		if ( preg_match( '/^(.{70,})\.(?=\s)/su', mb_substr( $s, 0, $max + 1 ), $m ) ) {
+			return $m[1] . '.';
+		}
+		$d = 0;
+		$best = -1;
+		for ( $i = 0, $n = mb_strlen( $c ); $i < $n; $i++ ) {
+			$ch = mb_substr( $c, $i, 1 );
+			$d += '(' === $ch ? 1 : ( ')' === $ch ? -1 : 0 );
+			if ( 0 === $d && ( ',' === $ch || ';' === $ch ) ) {
+				$best = $i;
+			}
+		}
+		if ( $best > 60 ) {
+			return rtrim( mb_substr( $c, 0, $best ), ' ,;' ) . $ell;
+		}
+	}
 	$c = preg_replace( '/\s+\S*$/u', '', $c );
 	return rtrim( $c, " ,;:–-|(" ) . $ell;
 }

@@ -66,7 +66,7 @@ function dirs_trip_find( $lat, $lon, $a ) {
 			continue;
 		}
 		$fee = null !== $r['green_fee_weekday'] ? (float) $r['green_fee_weekday'] : ( null !== $r['green_fee_from'] ? (float) $r['green_fee_from'] : null );
-		if ( $cap && ( null === $fee || $fee <= 0 || $fee > $cap || ! preg_match( '/^\d{4}-\d\d-\d\d/', (string) $r['prices_checked'] ) ) ) { // 0.4.6: budget only on hand-checked fees
+		if ( $cap && ( null === $fee || $fee <= 0 || $fee > $cap || '' === dirs_prices_checked_ymd( $r ) || ( function_exists( 'dirs_fee_old_info' ) && dirs_fee_old_info( $r ) ) ) ) { // 0.4.6: budget only on hand-checked fees; 0.4.7: never on an out-of-date one
 			continue;
 		}
 		// 0.4.6: no API = no ranking. Listed A to Z (the old score ranked on visitor notes, booking links and
@@ -151,7 +151,10 @@ function dirs_trip_fees( $r ) {
 	}
 	// 0.4.6: the "from" price shows whenever it differs from the weekday fee (it is often the price the plan ranks on)
 	if ( null !== $r['green_fee_from'] && (float) $r['green_fee_from'] > 0 && (float) $r['green_fee_from'] !== (float) ( $r['green_fee_weekday'] ?? 0 ) ) {
-		array_unshift( $o, 'From ' . dirs_gbp( $r['green_fee_from'] ) );
+		// 0.4.7 (FSR polish): a day limit on the from fee goes with it ("From £15 (Mondays only)")
+		$cv = function_exists( 'dirs_fee_covers' ) ? dirs_fee_covers( $r ) : '';
+		$dl = preg_match( '/\b((?:mon|tues|wednes|thurs|fri|satur|sun)days)\s+only\b/i', $cv, $dm ) ? $dm[1] . ' only' : ( preg_match( '/\b((?:mon|tues|wednes|thurs|fri|satur|sun)days)\b/i', $cv, $dm ) ? $dm[1] . ' only' : '' );
+		array_unshift( $o, 'From ' . dirs_gbp( $r['green_fee_from'] ) . ( '' !== $dl ? ' (' . $dl . ')' : '' ) );
 	}
 	return implode( ' · ', $o );
 }
@@ -166,7 +169,7 @@ function dirs_trip_course_html( $r, $day = 0 ) {
 		$h .= '<dt>Holes</dt><dd>' . esc_html( str_replace( ',', ' and ', $r['holes'] ) ) . '</dd>';
 	}
 	if ( '' !== ( $f = dirs_trip_fees( $r ) ) ) {
-		$h .= '<dt>Green fees</dt><dd>' . esc_html( $f ) . ( $r['price_season'] ? ' <small>(' . esc_html( $r['price_season'] ) . ')</small>' : '' ) . '</dd>';
+		$h .= '<dt>Green fees</dt><dd>' . esc_html( $f ) . ( $r['price_season'] ? ' <small>(' . esc_html( trim( (string) preg_replace( '/\s*\(the club doesn’t date this price list\)$/', ', not dated by the club', dirs_season_display( $r['price_season'] ) ) ) ) . ')</small>' : '' ) . ( function_exists( 'dirs_fee_old_info' ) && ( $oi = dirs_fee_old_info( $r ) ) ? '<br><small class="tp-old">' . esc_html( $oi['note'] ) . '</small>' : '' ) . '</dd>';
 	}
 	if ( '' !== (string) $r['visitor_times'] ) {
 		$h .= '<dt>Visitors</dt><dd>' . esc_html( $r['visitor_times'] ) . '</dd>';

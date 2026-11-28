@@ -524,6 +524,53 @@ function dirs_fee_covers( $r ) {
 	$c = trim( (string) preg_replace( array( '/\s*\(([^()]*)\)/', '/,\s*,/' ), array( ', $1', ',' ), $c ), " ,\t" );
 	return mb_strlen( $c ) > 60 ? '' : $c;
 }
+/**
+ * 0.4.7 (FSR 28 Nov polish): the club's season label in plain words. "current (undated)", "(undated 'from' prices)",
+ * ", undated" -> "current (the club doesn't date this price list)". Everything else is the club's own wording.
+ */
+function dirs_season_display( $s ) {
+	$s = (string) $s;
+	if ( ! preg_match( '/undated|not dated/i', $s ) ) {
+		return trim( $s );
+	}
+	$s = preg_replace( array( '/\s*\((?:current,?\s*)?(?:year not stated,\s*)?(?:undated|not dated)[^()]*\)/i', '/,?\s*\b(?:current,\s*)?(?:undated|not dated)\b/i', '/\(\s*\)/' ), '', $s );
+	$s = trim( (string) $s, " ,;\t" );
+	return ( '' === $s ? 'current' : $s ) . ' (the club doesn’t date this price list)';
+}
+/** The day a person read the price list (YYYY-MM-DD), also from "date not given, seen on the club's site on 2026-11-18". */
+function dirs_prices_checked_ymd( $r ) {
+	$pc = (string) dirs_v( $r, 'prices_checked' );
+	if ( preg_match( '/^(\d{4}-\d\d-\d\d)/', $pc, $m ) || preg_match( '/seen on the [a-z]+\W?s (?:own )?site on (\d{4}-\d\d-\d\d)/i', $pc, $m ) ) {
+		return $m[1];
+	}
+	return '';
+}
+/**
+ * 0.4.7 (FSR 28 Nov, MUST 1: Marsden "From £12" over "The from price is for: …18 holes…"): the stored price notes open
+ * with "The from price is for: <what green_fee_from buys>". When the page's "From" price is a different, cheaper fee
+ * (the 9-hole fee), that lead names the stored green_fee_from by its amount instead, so it never contradicts the From.
+ */
+function dirs_price_notes_display( $r, $text ) {
+	$text = (string) $text;
+	if ( ! preg_match( '/^\s*The from price is for:\s*/i', $text, $m ) ) {
+		return $text;
+	}
+	$cur = (string) dirs_cfg( 'site.currency', '£' );
+	$gf  = dirs_money( $r['green_fee_from'] ?? '' ) ? (float) str_replace( array( ',', $cur ), '', (string) $r['green_fee_from'] ) : null;
+	$fp  = dirs_from_price( $r, array() );
+	if ( null === $gf || ! $fp || abs( (float) $fp[0] - $gf ) < 0.005 ) {
+		return $text;
+	}
+	return 'The ' . dirs_money( $gf ) . ' fee is for: ' . substr( $text, strlen( $m[0] ) );
+}
+/** Hole count a fee text names (9 or 18), or 0: "9 holes", "nine-hole", "18 Holes", "twice round" (18). */
+function dirs_text_holes( $t ) {
+	$t = strtolower( (string) $t );
+	$t = preg_replace( '/\(\s*9[- ]hole course\s*\)|9[- ]hole (?:short )?course/', ' ', $t ); // "18 holes (9-hole course)" buys 18
+	$n = preg_match( '/\b(9|nine)[- ]holes?\b/', $t );
+	$e = preg_match( '/\b(18|eighteen)[- ]holes?\b|twice round/', $t );
+	return $n && ! $e ? 9 : ( $e && ! $n ? 18 : 0 );
+}
 function dirs_price_label( $k ) {
 	foreach ( (array) dirs_cfg( 'prices.groups', array() ) as $rows ) {
 		if ( isset( $rows[ $k ] ) ) {
@@ -604,6 +651,10 @@ function dirs_venue_prices( $r ) {
 			$isMin = null !== $hv && in_array( $k, $head, true ) && abs( $v - $hv ) < 0.005;
 			if ( 'green_fee_from' === $k ) {
 				$cv = dirs_fee_covers( $r );
+				$tw = dirs_money( $r['green_fee_twilight'] ?? '' ) ? (float) str_replace( array( ',', dirs_cfg( 'site.currency', '£' ) ), '', (string) $r['green_fee_twilight'] ) : null;
+				if ( $isMin && null !== $tw && $tw < $v - 0.005 ) {
+					$label = 'Standard visitor green fee'; // 0.4.7 (FSR polish): a cheaper twilight fee exists, so not "Cheapest"
+				}
 				if ( $isMin ) {
 					$label .= '' !== $cv ? ': ' . $cv : '';
 				} else {
@@ -623,6 +674,10 @@ function dirs_venue_prices( $r ) {
 	// 0.2.0: per-course "from" prices at a multi-course venue (config prices.subunit_field, "Course | 95 | season").
 	foreach ( dirs_course_fees( $r ) as $cf ) {
 		$cs = trim( (string) preg_replace( '/\s*\(([^()]*)\)/', ', $1', $cf[2] ), ' ,' ); // 0.3.75: no "(… (fairway mats))"
+		if ( preg_match( '/undated|not dated/i', $cs ) ) { // 0.4.7: plain words
+			$cs = trim( (string) preg_replace( '/\s*\(the club doesn’t date this price list\)$/', '', dirs_season_display( $cs ) ), ' ,' );
+			$cs = trim( (string) preg_replace( '/^current,?\s*/i', '', $cs ) . ', not dated by the club', ' ,' );
+		}
 		$out[ (string) dirs_cfg( 'prices.subunit_group', 'By course' ) ][] = array( $cf[0] . ( '' !== $cs ? ' (' . $cs . ')' : '' ), $cf[1] );
 	}
 	// 0.3.0: driving range / par 3 / footgolf / crazy golf "from" prices with what they buy ("£6 (50 balls)").

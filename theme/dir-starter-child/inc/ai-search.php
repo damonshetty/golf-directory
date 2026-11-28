@@ -58,7 +58,9 @@ function dirs_join_notes( $parts ) {
 function dirs_price_date_label( $r ) {
 	$season = dirs_v( $r, 'price_season' );
 	if ( '' !== $season ) {
-		return trim( (string) preg_replace( '/\s*\(([^()]*)\)/', ', $1', $season ) ); // no brackets inside brackets
+		$u = (bool) preg_match( '/undated|not dated/i', $season ); // 0.4.7: plain words, no "undated"
+		$season = trim( (string) preg_replace( '/\s*\(([^()]*)\)/', ', $1', $u ? preg_replace( '/\s*\(the club doesn’t date this price list\)$/', '', dirs_season_display( $season ) ) : $season ) ); // no brackets inside brackets
+		return $u ? trim( $season . ', not dated by the club', ' ,' ) : $season;
 	}
 	$pc = dirs_v( $r, 'prices_checked' );
 	return preg_match( '/^\d{4}-\d\d-\d\d$/', $pc ) ? 'checked ' . wp_date( 'F Y', strtotime( $pc . ' 12:00:00' ) ) : '';

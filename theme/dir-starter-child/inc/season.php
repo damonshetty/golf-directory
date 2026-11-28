@@ -81,16 +81,71 @@ function dirs_season_end_date( $season, $checked = '' ) {
 	return sprintf( '%04d-%02d-%02d', $ey, $em, $ed );
 }
 
-/** "Summer 2026 rate, season ended" label wording. */
-function dirs_season_ended_label( $season, $pid = 0 ) {
+/**
+ * 0.4.7 (FSR 28 Nov, MUST 2): "Summer 2026 rate, now ended" (short, cards) or, with $long, the dates the club gives:
+ * "Summer 2026 rate (1 April – 31 October 2026), now ended". Wording only; the dates come from the club's own season text.
+ */
+function dirs_season_ended_label( $season, $pid = 0, $long = false ) {
 	$end  = $pid ? (string) get_post_meta( (int) $pid, '_dirs_season_end', true ) : '';
 	$yr   = preg_match( '/^(\d{4})-(\d\d)/', $end, $e ) ? ( (int) $e[2] <= 3 && preg_match( '/winter/i', (string) $season ) ? ( $e[1] - 1 ) . '/' . substr( $e[1], 2 ) : $e[1] ) : '2026';
-	$name = preg_match( '/\b(summer|high season|peak|mid season|low season)\b/i', (string) $season, $m ) ? ucfirst( strtolower( $m[1] ) ) : 'Season';
-	return $name . ' ' . $yr . ' rate, season ended';
+	$name = preg_match( '/\b(summer|winter|high season|peak|mid season|low season)\b/i', (string) strtok( (string) $season, ';' ), $m ) ? ucfirst( strtolower( $m[1] ) ) . ' ' : '';
+	$rng  = $long ? dirs_season_range_text( (string) $season, $end ) : '';
+	return $name . $yr . ' rate' . ( '' !== $rng ? ' (' . $rng . ')' : '' ) . ', now ended';
 }
 
+/** "1st April - 31st October" + end 2026-10-31 -> "1 April – 31 October 2026"; no range stated -> "until 31 October 2026". */
+function dirs_season_range_text( $season, $end = '' ) {
+	$full = array( 'jan' => 'January', 'feb' => 'February', 'mar' => 'March', 'apr' => 'April', 'may' => 'May', 'jun' => 'June', 'jul' => 'July', 'aug' => 'August', 'sep' => 'September', 'oct' => 'October', 'nov' => 'November', 'dec' => 'December' );
+	$s    = preg_replace( '/(\d{1,2})\s*(st|nd|rd|th)\b/i', '$1', (string) $season );
+	$D    = '(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s*(20\d\d|\d\d)\b)?';
+	$ey   = preg_match( '/^(\d{4})-(\d\d)-(\d\d)$/', (string) $end, $em ) ? $em[1] : '';
+	if ( preg_match( '/' . $D . '\s*(?:-|–|—|to|until)\s*(?:the\s+)?' . $D . '/i', $s, $m ) ) {
+		$y2 = ! empty( $m[6] ) ? ( 2 === strlen( $m[6] ) ? '20' . $m[6] : $m[6] ) : $ey;
+		return (int) $m[1] . ' ' . $full[ strtolower( $m[2] ) ] . ' – ' . (int) $m[4] . ' ' . $full[ strtolower( $m[5] ) ] . ( '' !== $y2 ? ' ' . $y2 : '' );
+	}
+	if ( '' !== $ey ) {
+		return 'until ' . (int) $em[3] . ' ' . array_values( $full )[ (int) $em[2] - 1 ] . ' ' . $ey;
+	}
+	return '';
+}
+
+/**
+ * The stored "from" fee's season is over: the season-end job set _dirs_season_ended, or the stored end date
+ * (_dirs_season_end, from the club's own season wording) is before today. 0.4.7: the date check means a fee whose season
+ * ends on 31 Dec is shown as ended from 1 Jan without waiting for the job.
+ */
 function dirs_season_ended( $post_id ) {
-	return (bool) get_post_meta( (int) $post_id, '_dirs_season_ended', true );
+	if ( get_post_meta( (int) $post_id, '_dirs_season_ended', true ) ) {
+		return true;
+	}
+	$end = (string) get_post_meta( (int) $post_id, '_dirs_season_end', true );
+	return (bool) preg_match( '/^\d{4}-\d\d-\d\d$/', $end ) && $end < wp_date( 'Y-m-d' );
+}
+
+/**
+ * 0.4.7 (FSR 28 Nov, MUST 2; Damon's rule): an official price that is out of date still shows, but only with a clear
+ * note, and it is never used in the title, meta description, og:title, JSON-LD priceRange/Offer or the trip ranking.
+ * Out of date = its season has ended (above), or every year the club's price text names is before this year
+ * (Delamere "May – September 2025"). array( 'label' => short, 'note' => full sentence, 'reason' => why ) or null.
+ */
+function dirs_fee_old_info( $r ) {
+	$pid    = (int) ( $r['post_id'] ?? 0 );
+	$season = function_exists( 'dirs_v' ) ? (string) dirs_v( $r, 'price_season' ) : (string) ( $r['price_season'] ?? '' );
+	$advice = 'Check the current price on the club’s website before you go.';
+	if ( $pid && dirs_season_ended( $pid ) && ( '' !== $season || '' !== (string) get_post_meta( $pid, '_dirs_season_end', true ) ) ) {
+		$long = dirs_season_ended_label( $season, $pid, true );
+		return array( 'label' => dirs_season_ended_label( $season, $pid ), 'note' => $long . '. ' . $advice, 'reason' => 'season ended ' . (string) get_post_meta( $pid, '_dirs_season_end', true ) );
+	}
+	$txt = '' !== trim( $season ) ? $season : (string) ( function_exists( 'dirs_v' ) ? dirs_v( $r, 'price_notes' ) : ( $r['price_notes'] ?? '' ) );
+	if ( preg_match_all( '/\b(20\d\d)\b/', $txt, $yy ) ) {
+		$y = max( array_map( 'intval', $yy[1] ) );
+		if ( $y < (int) wp_date( 'Y' ) ) {
+			$rng = preg_match( '/((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(?:-|–|—|to)\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?)\s*' . $y . '/i', $txt, $rm ) ? preg_replace( '/\s*(?:-|–|—|to)\s*/', ' – ', $rm[1] ) . ' ' . $y : '';
+			$lab = $y . ' prices' . ( '' !== $rng ? ' (' . $rng . ')' : '' );
+			return array( 'label' => $y . ' prices, not this year’s', 'note' => $lab . ', not this year’s. ' . $advice, 'reason' => 'prices dated ' . $y );
+		}
+	}
+	return null;
 }
 
 /** "Winter (1 Nov - 31 Mar): 18 holes £70" -> "Winter (1 Nov - 31 Mar)": the season words before the first price. */
