@@ -95,3 +95,23 @@ BreadcrumbList).
   LCP 2.0s, 17 requests. Screenshots: qa/improve-20261128/compare/{before,after}-{390,1280}[-full].png.
 - Seen, not changed: Sandiway's "from £120" is a Summer 2026 rate marked "season ended" in the note (it is labelled;
   belongs to the next fee recheck).
+
+## 0.4.6 — /trip-planner/ backed by the .NET trip API (golf-assist `DirectoryKit.Trips`)
+
+- `GET /api/trips/plan?lat&lon&r&days&budget&base` in GolfAssist.Api (no model, no network). The page still
+  geocodes the base itself, then asks the API when `DIRS_TRIP_API` is defined (test box: local 127.0.0.1:5077).
+- Ranking rule (shown on the page): ranked ONLY on green fees a person checked on the club's own price list
+  (`prices_checked` dated), cheapest first, ties A to Z. Distance only decides what's in range; approximate pins,
+  undated / auto-read fees, 9-hole-only "from" prices, visitor notes and booking links never move a course.
+  The old PHP score (distance minus bonuses for visitor notes, any fee, booking link) is gone.
+- Every planned course has "Why it's on your plan": distance (straight line, your limit), visitor access with the
+  check date, its rank and the fee it ranks on with the price-list check date, budget fit; cautions for approximate
+  pin, price-list season, visitor days not listed, "can't say if it's within £30".
+- "Also in range, not ranked" (A to Z, with the reason) and "Left out: N members only …; N hand-checked green fee over
+  £30" lines. With a budget, only hand-checked fees can count as within budget (API and the fallback).
+- API down / not configured: same courses A to Z, no ranking, and the page says so
+  (qa/improve-20261128/trip/fallback-no-api-leeds-low-390-full.png).
+- Tests: DirectoryKit 45 (8 new trips: order ignores distance, unranked A-Z never "within budget", short-round
+  fee, exclusions, approximate pin, and launch data from 5 bases ranks only hand-checked fees); GolfAssist 394
+  (TripPlanApiTests). axe 0 violations on two plans at 390/1280; Lighthouse trip plan 99/100/100/69 LCP 2.0s 18 req.
+  Pixel-contrast flagged `.tp-rule` only where the floating launcher sits in the full-page capture (false positive).

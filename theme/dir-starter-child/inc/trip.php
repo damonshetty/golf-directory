@@ -66,16 +66,80 @@ function dirs_trip_find( $lat, $lon, $a ) {
 			continue;
 		}
 		$fee = null !== $r['green_fee_weekday'] ? (float) $r['green_fee_weekday'] : ( null !== $r['green_fee_from'] ? (float) $r['green_fee_from'] : null );
-		if ( $cap && ( null === $fee || $fee <= 0 || $fee > $cap ) ) {
+		if ( $cap && ( null === $fee || $fee <= 0 || $fee > $cap || ! preg_match( '/^\d{4}-\d\d-\d\d/', (string) $r['prices_checked'] ) ) ) { // 0.4.6: budget only on hand-checked fees
 			continue;
 		}
-		// Prefer courses with visitor info and a published fee, then nearest.
-		$r['score'] = $mi - ( '' !== (string) $r['visitor_times'] ? 6 : 0 ) - ( $fee ? 4 : 0 ) - ( '' !== (string) $r['booking_url'] ? 2 : 0 );
-		$c[]        = $r;
+		// 0.4.6: no API = no ranking. Listed A to Z (the old score ranked on visitor notes, booking links and
+		// unchecked fees; the trip API now ranks on hand-checked fees only).
+		$c[] = $r;
 	}
-	usort( $c, function ( $x, $y ) { return $x['score'] <=> $y['score']; } );
+	usort( $c, function ( $x, $y ) { return strcasecmp( $x['post_title'], $y['post_title'] ); } );
 	usort( $s, function ( $x, $y ) { return $x['mi'] <=> $y['mi']; } );
 	return array( array_slice( $c, 0, $a['days'] + 3 ), array_slice( $s, 0, 6 ) );
+}
+
+/**
+ * 0.4.6: the plan comes from the Golf Assist trip API (DirectoryKit.Trips, GET /api/trips/plan) when DIRS_TRIP_API is
+ * defined (wp-config; e.g. the local Golf Assist on the test box). The API says WHY each course is listed and ranks
+ * ONLY on hand-checked green fees (prices_checked dated after a person read the club's price list): never on
+ * distance, visitor notes, booking links, approximate pins or auto-read / undated prices.
+ * No API (not configured, down, slow): the same courses are listed A to Z with no ranking (dirs_trip_find, below).
+ */
+function dirs_trip_api_plan( $g, $a ) {
+	if ( ! defined( 'DIRS_TRIP_API' ) || '' === (string) DIRS_TRIP_API ) {
+		return null;
+	}
+	$cap = (int) dirs_trip_budgets()[ $a['bud'] ][1];
+	$url = add_query_arg( array_filter( array( 'lat' => round( (float) $g[0], 5 ), 'lon' => round( (float) $g[1], 5 ), 'r' => $a['mi'], 'days' => $a['days'], 'budget' => $cap ?: null, 'base' => (string) $g[2] ) ), rtrim( (string) DIRS_TRIP_API, '/' ) . '/api/trips/plan' );
+	$key = 'dirs_tp_' . md5( $url );
+	$hit = get_transient( $key );
+	if ( is_array( $hit ) ) {
+		return $hit;
+	}
+	$res = wp_remote_get( $url, array( 'timeout' => 4, 'redirection' => 0, 'headers' => array( 'Accept' => 'application/json' ) ) );
+	if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
+		return null;
+	}
+	$j = json_decode( (string) wp_remote_retrieve_body( $res ), true );
+	if ( ! is_array( $j ) || ! isset( $j['days'], $j['ranked'], $j['unranked'] ) ) {
+		return null;
+	}
+	set_transient( $key, $j, 10 * MINUTE_IN_SECONDS );
+	return $j;
+}
+/** Venue rows (as dirs_trip_find returns them) for plan items, with the API's distance. */
+function dirs_trip_rows_for( $items ) {
+	global $wpdb;
+	$ids = array_values( array_filter( array_map( function ( $i ) { return (int) ( $i['id'] ?? 0 ); }, (array) $items ) ) );
+	if ( ! $ids ) {
+		return array();
+	}
+	$rows = $wpdb->get_results( 'SELECT d.* FROM ' . dirs_join() . ' WHERE d.post_id IN (' . implode( ',', $ids ) . ')', ARRAY_A ); // phpcs:ignore -- ints only
+	$by   = array();
+	foreach ( (array) $rows as $r ) {
+		$by[ (int) $r['post_id'] ] = $r;
+	}
+	$o = array();
+	foreach ( (array) $items as $i ) {
+		$id = (int) ( $i['id'] ?? 0 );
+		if ( isset( $by[ $id ] ) ) {
+			$o[] = $by[ $id ] + array( 'mi' => (float) ( $i['distance_miles'] ?? 0 ), 'why' => (array) ( $i['reasons'] ?? array() ), 'care' => (array) ( $i['cautions'] ?? array() ), 'rank' => $i['rank'] ?? null );
+		}
+	}
+	return $o;
+}
+function dirs_trip_why_html( $r ) {
+	if ( empty( $r['why'] ) && empty( $r['care'] ) ) {
+		return '';
+	}
+	$h = '<div class="tp-why"><p class="tp-whyh">Why it’s on your plan</p><ul>';
+	foreach ( (array) $r['why'] as $w ) {
+		$h .= '<li>' . esc_html( (string) $w ) . '</li>';
+	}
+	foreach ( (array) $r['care'] as $w ) {
+		$h .= '<li class="tp-care"><span class="ds-sr">Note: </span>' . esc_html( (string) $w ) . '</li>';
+	}
+	return $h . '</ul></div>';
 }
 
 function dirs_trip_fees( $r ) {
@@ -85,8 +149,9 @@ function dirs_trip_fees( $r ) {
 			$o[] = $l . ' ' . dirs_gbp( $r[ $k ] );
 		}
 	}
-	if ( ! $o && null !== $r['green_fee_from'] && (float) $r['green_fee_from'] > 0 ) {
-		$o[] = 'From ' . dirs_gbp( $r['green_fee_from'] );
+	// 0.4.6: the "from" price shows whenever it differs from the weekday fee (it is often the price the plan ranks on)
+	if ( null !== $r['green_fee_from'] && (float) $r['green_fee_from'] > 0 && (float) $r['green_fee_from'] !== (float) ( $r['green_fee_weekday'] ?? 0 ) ) {
+		array_unshift( $o, 'From ' . dirs_gbp( $r['green_fee_from'] ) );
 	}
 	return implode( ' · ', $o );
 }
@@ -109,7 +174,7 @@ function dirs_trip_course_html( $r, $day = 0 ) {
 	if ( '' !== (string) $r['visitor_rules'] ) {
 		$h .= '<dt>Rules</dt><dd>' . esc_html( $r['visitor_rules'] ) . '</dd>';
 	}
-	$h .= '</dl>';
+	$h .= '</dl>' . dirs_trip_why_html( $r ); // 0.4.6: why it's listed, before the nearby places
 	$poi = dirs_trip_poi( $r['post_id'] );
 	if ( $poi && $day ) {
 		$by = array();
@@ -171,13 +236,22 @@ function dirs_trip_render() {
 			$h .= '<h2 id="tp-h">We couldn’t find that place</h2><p>Try a nearby town or the first part of a postcode, such as CT1.</p></section>';
 		} else {
 			list( $cs, $ss ) = dirs_trip_find( (float) $g[0], (float) $g[1], $a );
+			$api             = dirs_trip_api_plan( $g, $a );
+			$unr             = array();
+			if ( $api ) {
+				$plan_rows = dirs_trip_rows_for( $api['days'] );
+				$day_ids   = array_map( function ( $r ) { return (int) $r['post_id']; }, $plan_rows );
+				$cs        = array_merge( $plan_rows, array_values( array_filter( dirs_trip_rows_for( $api['ranked'] ), function ( $r ) use ( $day_ids ) { return ! in_array( (int) $r['post_id'], $day_ids, true ); } ) ) );
+				$unr       = array_values( array_filter( dirs_trip_rows_for( $api['unranked'] ), function ( $r ) use ( $day_ids ) { return ! in_array( (int) $r['post_id'], $day_ids, true ); } ) );
+			}
 			$h .= '<h2 id="tp-h">' . esc_html( sprintf( 'Your %d-day golf trip from %s', $a['days'], $g[2] ) ) . '</h2>';
 			$h .= '<p class="gq-meta">' . esc_html( 'Courses within ' . $a['mi'] . ' miles' . ( 'dt' === $a['mode'] ? ' (about ' . $a['dt'] . ' minutes’ drive, estimated from straight-line distance)' : '' ) . ' · ' . dirs_trip_budgets()[ $a['bud'] ][0] ) . '</p>';
+			$h .= '<p class="gq-note tp-rule">' . esc_html( $api ? (string) $api['ranking_rule'] : 'Listed A to Z. We only rank courses on green fees checked on each club’s own price list, and that ranking isn’t available right now.' ) . '</p>';
 			$h .= '<p class="tp-act"><button type="button" class="gq-btn" onclick="window.print()">Print this plan</button> <a href="' . esc_url( dirs_trip_url( array_filter( array( 'from' => $a['from'], 'by' => $a['mode'], 'r' => $a['r'], 'dt' => $a['dt'], 'days' => $a['days'], 'budget' => $a['bud'] ) ) ) ) . '">Link to share this plan</a></p>';
 			if ( ! $cs ) {
 				$h .= '<p>No checked courses matched. Try a bigger distance or a higher budget.</p>';
 			} else {
-				$plan = array_slice( $cs, 0, $a['days'] );
+				$plan = $api ? dirs_trip_rows_for( $api['days'] ) : array_slice( $cs, 0, $a['days'] );
 				foreach ( $plan as $i => $r ) {
 					$h .= dirs_trip_course_html( $r, $i + 1 );
 				}
@@ -187,13 +261,28 @@ function dirs_trip_render() {
 				if ( count( $plan ) >= 2 ) {
 					$h .= '<p class="tp-act"><a class="gq-btn gq-btn2" href="' . esc_url( add_query_arg( 'v', implode( ',', array_map( function ( $r ) { return (int) $r['post_id']; }, array_slice( $plan, 0, 3 ) ) ), home_url( '/compare/' ) ) ) . '">Compare these courses side by side</a></p>';
 				}
-				$alt = array_slice( $cs, $a['days'] );
-				if ( $alt ) {
-					$h .= '<h3>Other options</h3><ul class="tp-alt">';
-					foreach ( $alt as $r ) {
-						$h .= '<li><a href="' . esc_url( get_permalink( (int) $r['post_id'] ) ) . '">' . esc_html( html_entity_decode( $r['post_title'], ENT_QUOTES ) ) . '</a> <small>' . esc_html( dirs_miles_away( $r['mi'] ) . ( ( $f = dirs_trip_fees( $r ) ) ? ' · ' . $f : '' ) ) . '</small></li>';
+				$alt = $api ? array_slice( $cs, count( $plan ) ) : array_slice( $cs, $a['days'] );
+				$li  = function ( $r ) {
+					$why = ! empty( $r['rank'] ) ? 'Ranked #' . (int) $r['rank'] . ' on its checked green fee' : '';
+					foreach ( (array) ( $r['why'] ?? array() ) as $w ) {
+						if ( 0 === strpos( (string) $w, 'Not ranked: ' ) ) {
+							$why = (string) $w;
+						}
 					}
-					$h .= '</ul>';
+					return '<li><a href="' . esc_url( get_permalink( (int) $r['post_id'] ) ) . '">' . esc_html( html_entity_decode( $r['post_title'], ENT_QUOTES ) ) . '</a> <small>' . esc_html( dirs_miles_away( $r['mi'] ) . ( ( $f = dirs_trip_fees( $r ) ) ? ' · ' . $f : '' ) . ( '' !== $why ? ' · ' . $why : '' ) ) . '</small></li>';
+				};
+				if ( $alt ) {
+					$h .= '<h3>' . ( $api ? 'Other ranked options' : 'Other options' ) . '</h3><ul class="tp-alt">' . implode( '', array_map( $li, $alt ) ) . '</ul>';
+				}
+				if ( $unr ) {
+					$h .= '<h3>Also in range, not ranked</h3><p class="gq-note">Their green fee hasn’t been checked on the club’s own price list yet (or only a 9-hole fee is published), so we don’t rank them. A to Z.</p><ul class="tp-alt">' . implode( '', array_map( $li, $unr ) ) . '</ul>';
+				}
+				if ( $api && ! empty( $api['excluded'] ) ) {
+					$ex = array();
+					foreach ( (array) $api['excluded'] as $e ) {
+						$ex[] = (int) $e['count'] . ' ' . (string) $e['reason'];
+					}
+					$h .= '<p class="gq-note">Left out: ' . esc_html( implode( '; ', $ex ) ) . '.</p>';
 				}
 			}
 			$h .= '<h3>Places to stay at golf venues</h3>';

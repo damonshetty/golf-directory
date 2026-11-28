@@ -80,3 +80,6 @@
 .tp-form label[for=tp-f]{flex-direction:column;align-items:stretch;gap:4px}
 .tp-form input[name=from]{box-sizing:border-box;width:100%;max-width:360px;min-height:44px}
 .tp-form,.tp-form fieldset{max-width:100%;box-sizing:border-box;min-width:0}
+/* 0.4.6 trip planner: "Why it's on your plan" (from the trip API: distance, visitor access, checked fee rank) */
+.tp-why{margin:10px 0;padding:8px 12px;background:#f2f8f3;border-left:4px solid #2a7d56;border-radius:6px}.tp-whyh{margin:0 0 4px;font-weight:800}.tp-why ul{margin:0;padding-left:18px}.tp-why li{margin:3px 0}.tp-why .tp-care{color:#5a4300;list-style:"! ";}
+.tp-rule{margin:6px 0 10px}
