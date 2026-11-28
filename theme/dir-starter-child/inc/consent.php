@@ -77,6 +77,19 @@ add_action( 'wp_head', function () {
 	echo '<script id="dirs-cc-js">window.dirsCC=' . dirs_json_script( array( 'id' => dirs_ga_id() ) ) . ';' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput
 }, 2 );
 
+/**
+ * 0.4.9: where "Cookie settings" and the banner's policy link go: the published Cookie policy page, else the Privacy
+ * Policy's cookie section, else '' (nothing published yet). A real page only, never a 404.
+ */
+function dirs_cookie_policy_url() {
+	foreach ( array( 'cookie-policy' => '', 'privacy-policy' => '#analytics' ) as $slug => $frag ) {
+		$p = get_page_by_path( $slug );
+		if ( $p && 'publish' === $p->post_status ) {
+			return get_permalink( $p ) . $frag;
+		}
+	}
+	return '';
+}
 /** The banner markup (hidden until the script decides to show it). Printed once, early in <body>. */
 function dirs_cc_banner() {
 	static $done = false;
@@ -84,9 +97,9 @@ function dirs_cc_banner() {
 		return;
 	}
 	$done = true;
-	$pp   = get_page_by_path( 'privacy-policy' );
-	$link = ( $pp && 'publish' === $pp->post_status )
-		? '<a href="' . esc_url( get_permalink( $pp ) ) . '#analytics">Read our cookie policy</a>'
+	$cu   = dirs_cookie_policy_url();
+	$link = '' !== $cu
+		? '<a href="' . esc_url( $cu ) . '">Read our cookie policy</a>'
 		: '<span>Our cookie policy is coming soon.</span>';
 	?>
 <div id="dirs-cc" class="dirs-cc" role="region" aria-labelledby="dirs-cc-t" tabindex="-1" hidden>

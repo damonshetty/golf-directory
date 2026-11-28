@@ -904,7 +904,7 @@ return array(
 	),
 	'legal'   => array(
 		// Footer links show only when the page exists AND is published. Placeholders in templates/ say "draft".
-		'pages' => array( 'about' => 'About', 'contact' => 'Contact', 'privacy-policy' => 'Privacy', 'terms-and-conditions' => 'Terms' ),
+		'pages' => array( 'about' => 'About', 'contact' => 'Contact', 'privacy-policy' => 'Privacy', 'cookie-policy' => 'Cookie policy', 'terms-and-conditions' => 'Terms' ), // 0.4.9: cookie policy (test copy)
 	),
 
 	/* ---------------------------------------------------------------- 0.3.57 supply side (Venue Growth builder-ideas.md) */

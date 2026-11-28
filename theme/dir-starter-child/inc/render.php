@@ -102,7 +102,7 @@ function dirs_render_footer() {
 <footer class="ds-foot">
 	<div class="ds-wrap ds-fin">
 		<a class="ds-brand ds-fb" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo dirs_logo_html( 42, true ); // phpcs:ignore ?><span><?php echo esc_html( dirs_site_name() ); ?></span></a>
-		<nav aria-label="Footer"><a href="<?php echo esc_url( $L['add'] ); ?>"><?php echo esc_html( (string) dirs_cfg( 'copy.add_listing', 'Add a ' . dirs_n( 'one' ) ) ); ?></a><?php echo $legal; // phpcs:ignore ?><?php if ( function_exists( 'dirs_ga_on' ) && dirs_ga_on() ) : // 0.4.0: only when the GA consent banner is on (inc/consent.php) ?><a href="<?php echo esc_url( home_url( '/privacy-policy/' ) ); ?>#analytics" data-dirs-cc-open hidden>Cookie settings</a><?php endif; ?></nav>
+		<nav aria-label="Footer"><a href="<?php echo esc_url( $L['add'] ); ?>"><?php echo esc_html( (string) dirs_cfg( 'copy.add_listing', 'Add a ' . dirs_n( 'one' ) ) ); ?></a><?php echo $legal; // phpcs:ignore ?><?php if ( function_exists( 'dirs_ga_on' ) && dirs_ga_on() ) : // 0.4.0: only when the GA consent banner is on (inc/consent.php) ?><a href="<?php echo esc_url( function_exists( 'dirs_cookie_policy_url' ) ? dirs_cookie_policy_url() : home_url( '/privacy-policy/#analytics' ) ); ?>" data-dirs-cc-open hidden>Cookie settings</a><?php endif; ?></nav>
 		<?php echo dirs_credits_html(); // phpcs:ignore ?>
 	</div>
 	<p class="ds-wrap ds-srcline"><?php echo esc_html( (string) dirs_cfg( 'copy.source_line', '' ) ); ?></p>
