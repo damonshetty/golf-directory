@@ -426,13 +426,14 @@ function dirs_venue_crumbs( $r ) {
 	// 0.3.75 (review: Fulneck's crumb 2 "Courses" pointed at its town page): Location Manager filters the gd_place archive
 	// link with the listing's own town on a listing page, so the directory root is built from the path. The town now has
 	// its own crumb after the county: Home › Courses › West Yorkshire › Pudsey › Fulneck Golf Club.
-	$c     = array( array( 'Home', home_url( '/' ) ), array( dirs_n( 'Many' ), home_url( '/' . dirs_places_path() . '/' ) ) );
+	$c     = array( array( 'Home', home_url( '/' ) ), array( dirs_crumb_root(), home_url( '/' . dirs_places_path() . '/' ) ) );
 	$pk    = dirs_primary_kind( $r ); // 0.3.0: Home › Driving ranges › West Yorkshire › name
 	if ( '' !== $pk && 'golf' !== $pk && ! empty( dirs_kind_term_ids()[ $pk ] ) ) {
 		$c[1] = array( (string) dirs_kind( $pk )['label'], dirs_kind_url( $pk ) );
 	}
-	$first = array_values( dirs_countries() )[0] ?? '';
-	if ( dirs_has( $r['country'] ?? '' ) && $first !== $r['country'] ) {
+	// 0.4.2: the country crumb is always shown (it was skipped for England), so a course page's trail matches its county
+	// page: Home › Golf courses › England › West Yorkshire › Pudsey › Fulneck Golf Club.
+	if ( dirs_has( $r['country'] ?? '' ) ) {
 		$c[] = array( $r['country'], dirs_country_url( $r['country'] ) );
 	}
 	$cty = (string) ( $r['county'] ?? ( $r['region'] ?? '' ) );

@@ -79,6 +79,7 @@ return array(
 		'add_intro'          => 'Tell us about a course that is missing. We check every detail against the club’s own website before it goes live.',
 		'about_heading'      => 'About this course',
 		'source_line'        => 'Details come from each club’s own website and are checked by hand. Always confirm prices and visitor times with the club before you travel.',
+		'crumb_root'         => 'Golf courses', // 0.4.2: breadcrumb item 2 = the /golf/ page's own H1 (was the generic plural "Courses")
 		'no_price'           => 'See the club’s website for green fees', // 0.2.0: a pointer, not an "unknown" label (decision 8 Oct: unknowns hidden)
 		'no_price_other'     => 'See the venue’s website for prices',   // 0.3.0: the same pointer for ranges, pitch and putt, footgolf, crazy golf
 		'empty_area'         => 'No courses listed here yet.',

@@ -426,7 +426,7 @@ function dirs_listing_url( $changes = array(), $page = 1 ) {
 	return $args ? $base . '?' . http_build_query( $args, '', '&', PHP_QUERY_RFC3986 ) : $base;
 }
 function dirs_listing_breadcrumbs( $c ) {
-	$items = array( array( 'Home', home_url( '/' ) ), array( dirs_n( 'Many' ), dirs_places_url() ) );
+	$items = array( array( 'Home', home_url( '/' ) ), array( dirs_crumb_root(), dirs_places_url() ) );
 	$lm = function_exists( 'dirs_lm_place_from_global' ) ? dirs_lm_place_from_global() : null;
 	// 0.3.0: a kind's pages: Home › Driving ranges › England › West Yorkshire › Leeds (each a driving-range page).
 	$ck = dirs_ctx_kind_one();

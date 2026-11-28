@@ -376,7 +376,7 @@ function ukgm_ga_enqueue() {
 		return;
 	}
 	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
-	$ver  = '0.2.3';
+	$ver  = '0.2.4';
 	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), $ver );
 	wp_enqueue_script( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.js', array(), $ver, true );
 	wp_localize_script(
@@ -490,7 +490,7 @@ function ukgm_ga_enqueue_popup_style() {
 		return;
 	}
 	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
-	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.2.3' );
+	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.2.4' );
 }
 add_action( 'wp_enqueue_scripts', 'ukgm_ga_enqueue_popup_style' );
 

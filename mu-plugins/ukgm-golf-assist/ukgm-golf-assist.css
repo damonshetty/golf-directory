@@ -310,3 +310,15 @@
 		box-shadow:0 -4px 0 var(--ds-line,#1c2a1a);
 	}
 }
+/* 0.2.4 (UK Golf Map 0.4.2, review must-fix 6 "mobile chrome covers content"): on phones the launcher sat on top of
+   the course page's Call / Directions / Website bar and the list pages' floating Map / Compare buttons. It now
+   stacks above whichever bottom control is showing, and the footer keeps room so the last lines are never covered. */
+@media (max-width:760px){
+	.ukgm-ga-launcher{padding:.55rem .9rem;font-size:.95rem}
+	body.ds-venue-body:has(.ds-mbar) .ukgm-ga-launcher{bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
+	body.ds-venue-body.ds-vacts-on .ukgm-ga-launcher{bottom:max(.75rem, env(safe-area-inset-bottom, 0px))}
+	body:has(.ds-maptog) .ukgm-ga-launcher,body.ds-hascbar .ukgm-ga-launcher{bottom:calc(80px + env(safe-area-inset-bottom, 0px))}
+	body.ds-hascbar:has(.ds-maptog) .ukgm-ga-launcher{bottom:calc(146px + env(safe-area-inset-bottom, 0px))}
+	body:has(.ukgm-ga-launcher) .ds-foot{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
+	body.ds-venue-body:has(.ds-mbar):has(.ukgm-ga-launcher) .ds-foot,body:has(.ds-maptog):has(.ukgm-ga-launcher) .ds-foot{padding-bottom:calc(150px + env(safe-area-inset-bottom, 0px))}
+}

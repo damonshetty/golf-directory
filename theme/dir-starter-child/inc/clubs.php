@@ -335,7 +335,7 @@ add_action( 'wp', function () {
 		echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => dirs_n( 'Many' ) . ' run by ' . $name, 'url' => $hub, 'numberOfItems' => $n, 'itemListElement' => $items ), DIRS_JSON_SCRIPT ) . "</script>\n";
 		echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => array(
 			array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ),
-			array( '@type' => 'ListItem', 'position' => 2, 'name' => dirs_n( 'Many' ), 'item' => dirs_places_url() ),
+			array( '@type' => 'ListItem', 'position' => 2, 'name' => dirs_crumb_root(), 'item' => dirs_places_url() ),
 			array( '@type' => 'ListItem', 'position' => 3, 'name' => $name ),
 		) ), DIRS_JSON_SCRIPT ) . "</script>\n";
 	}, 3 );
@@ -422,7 +422,7 @@ function dirs_render_club_hub( $gi, $slug ) {
 	$intro_cover = dirs_club_membership_confirmed( $slug ) ? 'One ' . $name . ' membership covers all of them.' : '';
 	$bc = array(
 		'<a href="' . esc_url( home_url( '/' ) ) . '">Home</a>',
-		'<a href="' . esc_url( dirs_places_url() ) . '">' . esc_html( dirs_n( 'Many' ) ) . '</a>',
+		'<a href="' . esc_url( dirs_places_url() ) . '">' . esc_html( dirs_crumb_root() ) . '</a>',
 		'<span aria-current="page">' . esc_html( $name ) . '</span>',
 	);
 	$mapdata = array(

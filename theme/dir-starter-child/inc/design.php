@@ -28,7 +28,7 @@ function dirs_design_defs() {
 			'label' => 'Clubhouse Editorial',
 			'fonts' => array( 'fraunces-500-700.woff2', 'inter-400-750.woff2' ),
 			'theme' => '#14432f',
-			'name'  => 'Golf Gazetteer',
+			'name'  => 'UK Golf Map', // 0.4.2: old working name removed from the unused skins too
 			'copy'  => array(
 				'home_h1'            => 'Where to play golf in the UK',
 				'home_lead'          => 'Green fees, visitor rules and tee-time links for golf courses, driving ranges and crazy golf across the UK, taken from each club’s own website and dated.',
@@ -40,7 +40,7 @@ function dirs_design_defs() {
 			'label' => 'Clubhouse Editorial+',
 			'fonts' => array( 'fraunces-500-700.woff2', 'inter-400-750.woff2' ),
 			'theme' => '#14432f',
-			'name'  => 'Golf Gazetteer',
+			'name'  => 'UK Golf Map', // 0.4.2: old working name removed from the unused skins too
 			'mark'  => 'a',
 			'copy'  => array(
 				'home_h1'            => 'Where to play golf in the UK',

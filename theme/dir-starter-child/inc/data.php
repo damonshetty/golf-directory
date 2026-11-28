@@ -296,6 +296,10 @@ function dirs_county_repeats_town( $county, $town ) {
 	return false;
 }
 /** Country slug => name, in the order shown on the site (config places.countries). */
+/** 0.4.2: label of breadcrumb item 2 (the all-venues page), matching that page's H1. */
+function dirs_crumb_root() {
+	return (string) dirs_cfg( 'copy.crumb_root', dirs_n( 'Many' ) );
+}
 function dirs_countries() {
 	$o = array();
 	foreach ( (array) dirs_cfg( 'places.countries', array() ) as $name => $x ) {
