@@ -24,6 +24,7 @@ PAGES = {
     "course-fulneck": "/golf/fulneck-golf-club/",
     "course-royal-liverpool": "/golf/royal-liverpool-golf-club/",
     "compare": "/compare/",
+    "compare-three": "/compare/?v=19474,20198,19476",  # 0.4.5 phone cards (one per course, checked date, Not stated)
     "trip-planner": "/trip-planner/",
     # scrolled to the map section, so the mask is exercised and the area round the map is still compared
     "course-fulneck-map": "/golf/fulneck-golf-club/#.ds-vmap",

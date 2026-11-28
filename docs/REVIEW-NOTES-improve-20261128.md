@@ -80,3 +80,18 @@ BreadcrumbList).
 - Ask script now inline (2 KB) so the course page stays at 20 requests.
 - Lighthouse mobile 0.4.4: home 99/100/100/100 LCP 2.1s (21 req, unchanged from 0.4.1); county 99/100/100/69 LCP 2.0s;
   course 99/100/100/69 LCP 2.1s. SEO 69 = test-site noindex.
+
+## 0.4.5 — /compare/ (existing page improved, not replaced)
+
+- Phones (< 600px): one card per course, stacked; each fact is a label/value row in the same order as the table
+  (replaces the stacked-by-fact view). Under each name: "Checked on the club's website 18 Nov 2026" (exact day,
+  new `dirs_day_label()`); the table header shows "Checked <date>" too, and the "Info last checked" row is a day.
+- Gaps read "Not stated" (was "Not listed"); the lead says it means we haven't found it on the club's own website.
+  Note: the fact-check skill hides unknowns on listing pages; a comparison needs a value in every cell, so this page
+  is the one place a gap is shown (in italics), as the brief asked.
+- Filled comparisons stay noindex (unchanged); bare /compare/ stays indexable. No new requests.
+- Tests: axe 0 violations (390/1280, 1 and 3 courses), pixel contrast 0 fails, no sideways scroll at 390
+  (scrollWidth 390), new visual baseline `compare-three`. Lighthouse compare (3 courses): 99/100/100/61 (noindex)
+  LCP 2.0s, 17 requests. Screenshots: qa/improve-20261128/compare/{before,after}-{390,1280}[-full].png.
+- Seen, not changed: Sandiway's "from £120" is a Summer 2026 rate marked "season ended" in the note (it is labelled;
+  belongs to the next fee recheck).

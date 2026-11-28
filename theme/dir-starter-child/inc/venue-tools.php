@@ -45,6 +45,11 @@ function dirs_month_label( $ymd ) {
 function dirs_checked_label( $id ) {
 	return dirs_month_label( dirs_checked_date( $id ) );
 }
+/** 0.4.5: "18 Nov 2026" (the compare page shows the exact day each course was checked). */
+function dirs_day_label( $ymd ) {
+	$m = dirs_month_label( $ymd );
+	return '' !== $m ? (int) substr( (string) $ymd, 8, 2 ) . ' ' . $m : '';
+}
 
 /* ---------------- Directions ---------------- */
 /**
@@ -305,7 +310,7 @@ function dirs_yn_cell( $v ) {
 }
 function dirs_render_compare() {
 	$ids = dirs_compare_ids();
-	$nl  = '<span class="ds-nl">Not listed</span>';
+	$nl  = '<span class="ds-nl">Not stated</span>'; // 0.4.5: "Not stated" (the club's own site doesn't say, or we haven't found it)
 	if ( ! $ids ) {
 		$h = ( '<p class="ds-lead">Tick <b>Compare</b> on up to 3 ' . dirs_n( 'many' ) . ', then come back here to see them side by side.</p>' )
 			. '<p>Compare green fees (weekday, weekend and twilight), visitor times, handicap rules, holes, facilities and places to stay, all taken from each club’s own website. Your list stays in this browser only.</p>'
@@ -366,7 +371,7 @@ function dirs_render_compare() {
 					$val = is_numeric( $r['latitude'] ) ? esc_html( dirs_miles_away( dirs_haversine( $from[0], $from[1], (float) $r['latitude'], (float) $r['longitude'] ) ) ) : '';
 					break;
 				case '@checked':
-					$val = esc_html( dirs_checked_label( $id ) );
+					$val = esc_html( dirs_day_label( dirs_checked_date( $id ) ) );
 					break;
 				default:
 					// 0.3.0: golf-only facts (par, dress code...) stay blank for a driving range or crazy golf course
@@ -389,6 +394,7 @@ function dirs_render_compare() {
 		$name  = html_entity_decode( $r['title'], ENT_QUOTES );
 		$place = implode( ', ', array_filter( array( $r['city'] ?? '', $r['county'] ?? ( $r['region'] ?? '' ) ) ) );
 		$head .= '<th scope="col"><a class="ds-cvn" href="' . esc_url( get_permalink( $x['id'] ) ) . '">' . esc_html( $name ) . '</a>' . ( $place ? '<span class="ds-cvl">' . esc_html( $place ) . '</span>' : '' )
+			. ( dirs_checked_date( $x['id'] ) ? '<span class="ds-cmck">Checked ' . esc_html( dirs_day_label( dirs_checked_date( $x['id'] ) ) ) . '</span>' : '' )
 			. '<button type="button" class="ds-cvx" data-ds-cmp-rm="' . (int) $x['id'] . '">Remove<span class="ds-sr"> ' . esc_html( $name ) . ' from the comparison</span></button></th>';
 	}
 	$head .= '</tr>';
@@ -401,32 +407,35 @@ function dirs_render_compare() {
 		}
 		$body .= '</tr>';
 	}
-	// 1.5.52: phones (under 600px) get the same facts stacked by fact, one line per venue, numbered 1-3 to match the venue list
-	// and the sticky key, so nothing is cut off and no sideways swipe is needed. The table stays for wider screens.
-	$vl  = '';
-	$key = '';
+	// 0.4.5: phones (under 600px): one card per course, stacked; inside it every fact is a row (label, value), the same
+	// order as the table, "Not stated" for a gap, and the date we checked the club's own site under the name.
+	// Replaces the 1.5.52 stacked-by-fact view (three short lines per fact were hard to read course by course).
+	$cards = '';
 	foreach ( $cols as $i => $x ) {
 		$r     = $x['r'];
 		$num   = $i + 1;
 		$name  = html_entity_decode( $r['title'], ENT_QUOTES );
 		$place = implode( ', ', array_filter( array( $r['city'] ?? '', $r['county'] ?? ( $r['region'] ?? '' ) ) ) );
-		$vl   .= '<li class="ds-cmv"><span class="ds-cmb b' . $num . '" aria-hidden="true">' . $num . '</span><div class="ds-cmvt"><a class="ds-cvn" href="' . esc_url( get_permalink( $x['id'] ) ) . ( '"><span class="ds-sr">' . dirs_n( 'One' ) . ' ' ) . $num . ': </span>' . esc_html( $name ) . '</a>' . ( $place ? '<span class="ds-cvl">' . esc_html( $place ) . '</span>' : '' ) . '</div>'
-			. '<button type="button" class="ds-cvx" data-ds-cmp-rm="' . (int) $x['id'] . '">Remove<span class="ds-sr"> ' . esc_html( $name ) . '</span></button></li>';
-		$key  .= '<li><span class="ds-cmb b' . $num . '">' . $num . '</span>' . esc_html( dirs_short_venue( $name ) ) . '</li>';
-	}
-	$facts = '';
-	foreach ( $rows as $k => $lab ) {
-		$facts .= '<section class="ds-cmf"><h2>' . esc_html( $lab ) . '</h2><ul>';
-		foreach ( $cols as $i => $x ) {
-			$v      = (string) ( $x['c'][ $k ] ?? '' );
-			$facts .= '<li><span class="ds-cmb b' . ( $i + 1 ) . '" aria-hidden="true">' . ( $i + 1 ) . '</span><span class="ds-cmt"><span class="ds-cmn">' . esc_html( dirs_short_venue( html_entity_decode( $x['r']['title'], ENT_QUOTES ) ) ) . '</span><span class="ds-cmval">' . ( '' !== trim( wp_strip_all_tags( $v ) ) ? $v : $nl ) . '</span></span></li>';
+		$chk   = dirs_day_label( dirs_checked_date( $x['id'] ) );
+		$hid   = 'ds-cmc-' . (int) $x['id'];
+		$dl    = '';
+		foreach ( $rows as $k => $lab ) {
+			if ( 'chk' === $k ) {
+				continue; // shown under the name
+			}
+			$v   = (string) ( $x['c'][ $k ] ?? '' );
+			$dl .= '<div class="ds-cmr"><dt>' . esc_html( $lab ) . '</dt><dd>' . ( '' !== trim( wp_strip_all_tags( $v ) ) ? $v : $nl ) . '</dd></div>';
 		}
-		$facts .= '</ul></section>';
+		$cards .= '<li class="ds-cmcard"><section aria-labelledby="' . $hid . '"><header class="ds-cmch"><span class="ds-cmb b' . $num . '" aria-hidden="true">' . $num . '</span><div class="ds-cmvt">'
+			. '<h2 id="' . $hid . '" class="ds-cmh"><a class="ds-cvn" href="' . esc_url( get_permalink( $x['id'] ) ) . '">' . esc_html( $name ) . '</a></h2>'
+			. ( $place ? '<span class="ds-cvl">' . esc_html( $place ) . '</span>' : '' )
+			. '<span class="ds-cmck">' . ( '' !== $chk ? 'Checked on the club’s website ' . esc_html( $chk ) : 'Check date not recorded' ) . '</span></div>'
+			. '<button type="button" class="ds-cvx" data-ds-cmp-rm="' . (int) $x['id'] . '">Remove<span class="ds-sr"> ' . esc_html( $name ) . '</span></button></header>'
+			. '<dl class="ds-cmdl">' . $dl . '</dl></section></li>';
 	}
-	$h  = ( '<p class="ds-lead">From each ' . dirs_n( 'one' ) . '\'s own website, as listed on our ' . dirs_n( 'one' ) . ' pages. “Not listed” means we don\'t have it yet, so check with the ' . dirs_n( 'one' ) . '.</p>' );
+	$h  = ( '<p class="ds-lead">From each ' . dirs_n( 'one' ) . '\'s own website, as listed on our ' . dirs_n( 'one' ) . ' pages. “Not stated” means we haven\'t found it on the club\'s own website, so check with the club.</p>' );
 	$h .= $n > 1 ? '' : ( '<p class="ds-note-box">Add one or two more ' . dirs_n( 'many' ) . ' to compare them side by side.</p>' );
-	$h .= ( '<div class="ds-cmstack"><ol class="ds-cmvl" aria-label="' . dirs_n( 'Many' ) . ' being compared">' ) . $vl . '</ol>'
-		. ( $n > 1 ? '<div class="ds-cmkey" aria-hidden="true"><ul>' . $key . '</ul></div>' : '' ) . $facts . '</div>';
+	$h .= ( '<div class="ds-cmstack"><ol class="ds-cmcards" aria-label="' . dirs_n( 'Many' ) . ' being compared">' ) . $cards . '</ol></div>';
 	$h .= ( '<div class="ds-ctwrap" role="region" aria-label="' . dirs_n( 'One' ) . ' comparison table" tabindex="0"><table class="ds-ctbl n' ) . $n . '"><caption class="ds-sr">Comparing ' . $n . ( ' ' . dirs_n( 'one' ) ) . ( 1 === $n ? '' : 's' ) . '</caption><thead>' . $head . '</thead><tbody>' . $body . '</tbody></table></div>';
 	$h .= '<p class="ds-abtns"><a class="ds-btn" href="' . esc_url( dirs_places_url() ) . ( '">Add another ' . dirs_n( 'one' ) . '</a><button type="button" class="ds-btn" data-ds-cmp-clear>Clear comparison</button></p>' );
 	return dirs_tool_shell( ( 'Compare ' . dirs_n( 'many' ) ), $h, 'compare', 'is-compare' );

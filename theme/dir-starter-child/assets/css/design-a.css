@@ -238,7 +238,7 @@ body.ds-design,body.ds-design.home{background:var(--dz-bg)}
 }
 
 body.ds-design :is(button,input,select,textarea,option,summary,.ds-tbtn,.ds-tbtn *,.ds-svdn,.ds-cbar,.ds-cbar *,.ds-sharepop,.ds-sharepop *,.ds-toast,.leaflet-container,.leaflet-container *,.ds-pin,.ds-clu,.ds-cmb,.ds-qchip,.ds-qchip *,.ds-tog *){font-family:var(--dz-body)}
-body.ds-design .ds-cmf h2{font-family:var(--dz-display)}
+body.ds-design .ds-cmh{font-family:var(--dz-display)}
 
 /* "From £30 · weekday, 18 holes, 2026": what the headline price covers (inc/design.php adds the text) */
 .ds-design .dz-fc{font-size:.8em;font-weight:500;color:var(--dz-muted);letter-spacing:0}
