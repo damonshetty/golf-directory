@@ -23,6 +23,9 @@ html.dirs-cc-on .ukgm-ga-launcher{bottom:calc(var(--dirs-cc-h,0px) + 24px)}
 .dirs-cc-btns{width:100%;gap:10px}
 .dirs-cc button{min-width:0;padding:10px 8px}
 html.dirs-cc-on .ukgm-ga-launcher{bottom:calc(var(--dirs-cc-h,0px) + 20px)}
+/* 0.4.7 (FSR 28 Nov, MUST 3): on phones the Ask launcher waits until the cookie question is answered, so it never
+   covers the banner's buttons (390x844, 360x740). It comes back as soon as the banner closes. */
+html.dirs-cc-on .ukgm-ga-launcher,.dirs-cc:not([hidden]) ~ .ukgm-ga-launcher{display:none!important}
 }
 @media (prefers-reduced-motion:no-preference){.dirs-cc button{transition:background .15s}}
 @media (forced-colors:active){.dirs-cc,.dirs-cc button{border-color:CanvasText}}
