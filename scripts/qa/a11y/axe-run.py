@@ -1,6 +1,7 @@
 import json,sys
 from playwright.sync_api import sync_playwright
-AXE=open('__import__('os').environ.get('AXE_JS','/workspace/golf/qa/tools/axe.min.js')').read()
+import os
+AXE=open(os.environ.get('AXE_JS','/workspace/golf/qa/tools/axe.min.js')).read()
 pages=['/','/golf/england/cheshire/','/golf/england/west-yorkshire/pudsey/','/golf/fulneck-golf-club/','/golf/royal-liverpool-golf-club/','/compare/','/trip-planner/','/golf/','/clubs/']
 out=sys.argv[1] if len(sys.argv)>1 else '/tmp/axe.json'
 res={}

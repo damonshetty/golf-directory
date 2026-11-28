@@ -4,7 +4,8 @@ Reports worst-case (2nd percentile) contrast vs AA (4.5, or 3 for large text).""
 import sys,io,json
 from PIL import Image
 from playwright.sync_api import sync_playwright
-AXE=open('__import__('os').environ.get('AXE_JS','/workspace/golf/qa/tools/axe.min.js')').read()
+import os
+AXE=open(os.environ.get('AXE_JS','/workspace/golf/qa/tools/axe.min.js')).read()
 def lum(c):
     def ch(v):
         v/=255; return v/12.92 if v<=0.03928 else ((v+0.055)/1.055)**2.4
