@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UK Golf Map — Ask Golf Assist
  * Description: Server-side proxy and widget for the private Golf Assist Q&A service. The access token never leaves the server. Off unless GOLF_ASSIST_ENABLED is true in wp-config.
- * Version: 0.3.1
+ * Version: 0.3.2
  * Author: UK Golf Map
  */
 defined( 'ABSPATH' ) || exit;
@@ -494,6 +494,14 @@ function ukgm_ga_enqueue_popup_style() {
 }
 add_action( 'wp_enqueue_scripts', 'ukgm_ga_enqueue_popup_style' );
 
+/** Floating button label: "Ask about UK golf" on course pages that show the "Ask about this course" box. */
+function ukgm_ga_popup_label() {
+	if ( function_exists( 'ukgm_la_on' ) && ukgm_la_on() && is_singular( 'gd_place' ) ) {
+		return 'Ask about UK golf';
+	}
+	return 'Ask Golf Assist';
+}
+
 /**
  * Markup for the floating launcher and dialog. Used in the footer and in tests.
  */
@@ -511,15 +519,18 @@ function ukgm_ga_popup_markup() {
 		'welcome'     => UKGM_GA_WELCOME,
 		'suggestions' => UKGM_GA_SUGGESTIONS,
 	);
+	// 0.3.2 (FSR 28 Nov): a course page already has its own "Ask about this course" box, so the floating button there
+	// says what it is for instead ("Ask about UK golf"), and the two never read as the same thing twice.
+	$label = ukgm_ga_popup_label();
 	ob_start();
 	?>
 	<div class="ukgm-ga-root" id="ukgm-ga-root">
-		<button type="button" class="ukgm-ga-launcher" id="ukgm-ga-launcher" aria-haspopup="dialog" aria-expanded="false" aria-controls="ukgm-ga-dialog">Ask Golf Assist</button>
+		<button type="button" class="ukgm-ga-launcher" id="ukgm-ga-launcher" aria-haspopup="dialog" aria-expanded="false" aria-controls="ukgm-ga-dialog"><?php echo esc_html( $label ); ?></button>
 		<div class="ukgm-ga-backdrop" id="ukgm-ga-backdrop" hidden></div>
 		<div class="ukgm-ga-dialog" id="ukgm-ga-dialog" role="dialog" aria-modal="true" aria-labelledby="<?php echo esc_attr( $title_id ); ?>" hidden>
 			<div class="ukgm-ga-dialog__head">
-				<h2 id="<?php echo esc_attr( $title_id ); ?>" class="ukgm-ga-dialog__title">Ask Golf Assist</h2>
-				<button type="button" class="ukgm-ga-dialog__close" id="ukgm-ga-close" aria-label="Close Ask Golf Assist">Close</button>
+				<h2 id="<?php echo esc_attr( $title_id ); ?>" class="ukgm-ga-dialog__title"><?php echo esc_html( $label ); ?></h2>
+				<button type="button" class="ukgm-ga-dialog__close" id="ukgm-ga-close" aria-label="<?php echo esc_attr( 'Close ' . $label ); ?>">Close</button>
 			</div>
 			<div class="ukgm-ga-dialog__log" id="ukgm-ga-log" aria-live="polite" aria-relevant="additions"></div>
 			<form class="ukgm-ga-dialog__form" id="ukgm-ga-pop-form" action="#" method="post">
