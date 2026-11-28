@@ -48,7 +48,8 @@ function dirs_lean_js() {
 		|| ( function_exists( 'dirs_is_location_hub' ) && dirs_is_location_hub() )
 		|| get_query_var( 'dirs_club' )
 		|| get_query_var( 'dirs_guide' ) // 0.3.55: guide pages use the same cards (review: they loaded full AUI + jQuery, perf 94)
-		|| is_page( array( 'saved', 'compare', 'report-a-change', 'sign-in', 'register', 'suggest-a-course', 'claim-listing', 'club-badge' ) );
+		|| is_page( array( 'saved', 'compare', 'report-a-change', 'sign-in', 'register', 'suggest-a-course', 'claim-listing', 'club-badge' ) )
+		|| is_page( array( 'privacy-policy', 'cookie-policy', 'contact', 'about', 'terms-and-conditions', 'how-we-check' ) ); // 0.4.11: plain text pages (FSR legal drafts loaded full AUI + jQuery, perf 94)
 	return $lean = (bool) apply_filters( 'dirs_lean_js', $lean );
 }
 function dirs_lean_css() {

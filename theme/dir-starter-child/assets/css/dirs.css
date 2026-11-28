@@ -1458,3 +1458,7 @@ body.ds-nomap .ds-mapstrip{grid-template-columns:1fr}
 .ds-vmore a,.ds-feat-a li a{font-weight:700;color:var(--ds-dark)}
 @media (max-width:900px){.ds-feat-l{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.ds-feat-l,.ds-vmore{grid-template-columns:1fr;gap:12px}}
+
+/* 0.4.11: "Cookie settings" button inside the Cookie policy page text */
+.ds-doc-body .ds-cc-open{background:#fff;color:var(--ds-dark);border-color:var(--ds-green);font:inherit;font-weight:800;min-height:44px;cursor:pointer}
+.ds-doc-body .ds-cc-open:hover{background:#eef6ef}
