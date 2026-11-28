@@ -295,11 +295,17 @@ function dirs_county_repeats_town( $county, $town ) {
 	}
 	return false;
 }
-/** Country slug => name, in the order shown on the site (config places.countries). */
 /** 0.4.2: label of breadcrumb item 2 (the all-venues page), matching that page's H1. */
 function dirs_crumb_root() {
 	return (string) dirs_cfg( 'copy.crumb_root', dirs_n( 'Many' ) );
 }
+/** 0.4.4: link of breadcrumb item 2 -- always the plain all-venues page. dirs_places_url() can carry the current
+ *  location (GeoDirectory rewrites the archive link on location pages), which made item 2 on a county page link
+ *  back to that county page, visible crumb and BreadcrumbList alike. */
+function dirs_crumb_root_url() {
+	return home_url( '/' . dirs_places_path() . '/' );
+}
+/** Country slug => name, in the order shown on the site (config places.countries). */
 function dirs_countries() {
 	$o = array();
 	foreach ( (array) dirs_cfg( 'places.countries', array() ) as $name => $x ) {

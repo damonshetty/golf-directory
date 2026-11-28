@@ -426,7 +426,7 @@ function dirs_venue_crumbs( $r ) {
 	// 0.3.75 (review: Fulneck's crumb 2 "Courses" pointed at its town page): Location Manager filters the gd_place archive
 	// link with the listing's own town on a listing page, so the directory root is built from the path. The town now has
 	// its own crumb after the county: Home › Courses › West Yorkshire › Pudsey › Fulneck Golf Club.
-	$c     = array( array( 'Home', home_url( '/' ) ), array( dirs_crumb_root(), home_url( '/' . dirs_places_path() . '/' ) ) );
+	$c     = array( array( 'Home', home_url( '/' ) ), array( dirs_crumb_root(), dirs_crumb_root_url() ) );
 	$pk    = dirs_primary_kind( $r ); // 0.3.0: Home › Driving ranges › West Yorkshire › name
 	if ( '' !== $pk && 'golf' !== $pk && ! empty( dirs_kind_term_ids()[ $pk ] ) ) {
 		$c[1] = array( (string) dirs_kind( $pk )['label'], dirs_kind_url( $pk ) );

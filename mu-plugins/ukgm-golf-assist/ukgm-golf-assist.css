@@ -336,3 +336,5 @@
 .ukgm-la-out .ukgm-la-notstated,.ukgm-la-out .ukgm-la-outofscope,.ukgm-la-out .ukgm-la-refused{border-left-color:#8a6d00;background:#fff7dc}
 .ukgm-la-src{font-size:.92rem;color:#2f3b34;margin:.25rem 0 0;overflow-wrap:anywhere}
 .ukgm-la-src a{color:#1d5a35;text-decoration:underline}
+/* WCAG 2.4.11: keyboard focus scrolls clear of the floating launcher */
+html:has(.ukgm-ga-launcher){scroll-padding-bottom:88px}

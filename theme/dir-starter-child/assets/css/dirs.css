@@ -1384,7 +1384,7 @@ a.ds-chip.k:hover,a.ds-chip.k:focus-visible{border-color:var(--ds-line);text-dec
 .ds-dot2.ds-dot-near,.ds-key i.kn{background:#cfd8c8;border-color:#8a9682;opacity:.75}
 .ds-loctype-nl{cursor:default}
 .ds-loc-nearmore{color:#5b6455;font-size:.92em}
-.ds-home-cty h3{margin:1em 0 .3em;font-size:1.05rem}.ds-home-cty ul{columns:3 14em;padding:0;list-style:none;margin:0}.ds-home-cty li{break-inside:avoid;padding:2px 0}.ds-home-cty span{color:#6b7466;font-size:.88em}
+.ds-home-cty h3{margin:1em 0 .3em;font-size:1.05rem}.ds-home-cty ul{columns:3 14em;padding:0;list-style:none;margin:0}.ds-home-cty li{break-inside:avoid;padding:2px 0}.ds-home-cty span{color:#555d4f;font-size:.88em}
 
 /* 0.3.37 home "Play and learn" box: pastel cards, 1 col phone, 2 col tablet, 4 col desktop */
 .ds-play-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
@@ -1452,7 +1452,7 @@ body.ds-nomap .ds-mapstrip{grid-template-columns:1fr}
 .ds-feat-l{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;list-style:none;padding:0;margin:8px 0 0}
 .ds-feat-a{background:#fffdf4;border:2px solid #e6dfc4;border-radius:16px;padding:12px 14px;color:#4a5446;font-size:15px}
 .ds-feat-c{font-weight:800;font-size:17px;color:var(--ds-dark);text-decoration:underline;text-decoration-color:#c9c2a8;text-underline-offset:3px}
-.ds-feat-a ul{list-style:none;padding:0;margin:6px 0 0}.ds-feat-a li{padding:2px 0}.ds-feat-a span,.ds-vmore span{color:#6b7466;font-size:.88em}
+.ds-feat-a ul{list-style:none;padding:0;margin:6px 0 0}.ds-feat-a li{padding:2px 0}.ds-feat-a span,.ds-vmore span{color:#555d4f;font-size:.88em}
 .ds-vmore{display:grid;grid-template-columns:1fr 1fr;gap:30px}
 .ds-vmore h2{font-size:22px}.ds-vmore ul{list-style:none;padding:0;margin:8px 0 0}.ds-vmore li{padding:3px 0}
 .ds-vmore a,.ds-feat-a li a{font-weight:700;color:var(--ds-dark)}

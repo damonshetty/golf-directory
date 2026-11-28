@@ -56,3 +56,27 @@ broken baseline fails with 14.3% (`qa/improve-20261128/visual-fail-demo/`).
   `/wp-json/ukgm/v1/listing-ask` (nonce, 400-char cap, per-IP hourly limit, token server-side), and JS that renders
   text only. Off unless `GOLF_ASSIST_LISTING_URL` is set; the box test site points it at a local API on 127.0.0.1:5077
   (not the Azure Container App). Screenshots: `qa/improve-20261128/ask/`.
+
+## 0.4.4 — WCAG 2.2 AA pass, breadcrumb, structured data
+
+Tools (in `scripts/qa/a11y/`, `AXE_JS=` path to axe-core 4.x): `axe-run.py` (wcag2a/aa, 2.1, 2.2, best-practice on
+9 pages x 390/1280), `contrast-px.py` (pixel contrast for text axe can't decide: gradients / pseudo backgrounds),
+`focus-check.py` (tab through: visible focus, focus hidden by fixed bars), `crumb-check.py` (visible crumb vs
+BreadcrumbList).
+
+- axe: 0 violations on all 16 page/width runs before and after. Remaining "incomplete": Leaflet zoom +/− (symbol
+  label, fine).
+- Fixed: county / town / clubs crumb item 2 "Golf courses" linked back to the current county (GeoDirectory rewrites
+  the archive link with the current location) in the visible crumb AND BreadcrumbList. New `dirs_crumb_root_url()`
+  (always /golf/) used everywhere item 2 is built. crumb-check: every course / county / town / country page now
+  reads Home › Golf courses (/golf/) › country › … and the JSON-LD matches the visible names.
+- Fixed: "Towns in …" counts #6b7466 measured 4.30:1 on the cream card -> #555d4f (> 5.5:1).
+- Fixed: list map `div` had aria-label with no role -> role="region".
+- Fixed (2.4.11): focus could land under the floating Golf Assist launcher on the home page -> scroll-padding-bottom.
+- Checked, not changed: search box focus ring is on the wrapper (`.ds-search:focus-within`, 3px outline); map pin
+  numbers white on #2a7d56 = 5.04:1 (tool false positive); home has WebSite + Organization; course pages have one
+  @graph (WebPage, GolfCourse with address, sameAs official site, priceRange only from checked fees, geo only for a
+  confirmed pin — Royal Liverpool's pin is approximate so it has no geo, by design). Nothing duplicated.
+- Ask script now inline (2 KB) so the course page stays at 20 requests.
+- Lighthouse mobile 0.4.4: home 99/100/100/100 LCP 2.1s (21 req, unchanged from 0.4.1); county 99/100/100/69 LCP 2.0s;
+  course 99/100/100/69 LCP 2.1s. SEO 69 = test-site noindex.

@@ -440,7 +440,7 @@ add_action( 'wp', function () {
 
 		$crumbs = array(
 			array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ),
-			array( '@type' => 'ListItem', 'position' => 2, 'name' => dirs_crumb_root(), 'item' => dirs_places_url() ) /* 1.5.55: all venues (the archive link carries the current location here) */,
+			array( '@type' => 'ListItem', 'position' => 2, 'name' => dirs_crumb_root(), 'item' => dirs_crumb_root_url() ) /* 1.5.55: all venues (the archive link carries the current location here) */,
 		);
 		$pos = 3;
 		if ( 'country' === $loc['type'] ) {
@@ -756,7 +756,7 @@ function dirs_render_location() {
 	// Breadcrumbs.
 	$bc = array(
 		'<a href="' . esc_url( home_url( '/' ) ) . '">Home</a>',
-		'<a href="' . esc_url( dirs_places_url() ) . '">' . esc_html( dirs_crumb_root() ) . '</a>',
+		'<a href="' . esc_url( dirs_crumb_root_url() ) . '">' . esc_html( dirs_crumb_root() ) . '</a>',
 	);
 	$bc[] = '<a href="' . esc_url( dirs_country_url( $loc['country'] ) ) . '">' . esc_html( $loc['country'] ) . '</a>'; // 1.5.55
 	if ( 'city' === $loc['type'] ) {
@@ -899,7 +899,7 @@ function dirs_render_location_country( $loc ) {
 
 	$bc = array(
 		'<a href="' . esc_url( home_url( '/' ) ) . '">Home</a>',
-		'<a href="' . esc_url( dirs_places_url() ) . '">' . esc_html( dirs_crumb_root() ) . '</a>',
+		'<a href="' . esc_url( dirs_crumb_root_url() ) . '">' . esc_html( dirs_crumb_root() ) . '</a>',
 		'<span aria-current="page">' . esc_html( $loc['country'] ) . '</span>',
 	);
 	$aw = dirs_area_word( $loc['country'], true, count( $counties ) );

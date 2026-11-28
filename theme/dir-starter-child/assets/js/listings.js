@@ -277,6 +277,7 @@
 		}
 		map.addLayer( nearLayer ); map.addLayer( others ); map.addLayer( numGroup ); // after the view is set (markercluster needs a zoom)
 		var n = ( D.ids || [] ).length;
+		box.setAttribute( 'role', 'region' ); // aria-label needs a role on a div (WCAG 4.1.2)
 		box.setAttribute( 'aria-label', 'Map of ' + n + ' ' + ( n === 1 ? N1 : NM ) + '. Numbered pins match the numbered results.' );
 		readyCbs.forEach( function ( cb ) { cb(); } ); readyCbs = [];
 		var sz0 = map.getSize();
