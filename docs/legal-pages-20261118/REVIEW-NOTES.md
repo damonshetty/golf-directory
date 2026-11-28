@@ -46,7 +46,7 @@ A matching block template, `templates/page-how-we-check.html`, was added so a pr
 
 Described as they are now, not as Carp’s live site:
 
-- No Google Analytics, no Independent Analytics, no cookie banner, no Accept/Decline.
+- 28 Nov 2026 (theme 0.4.0): Google Analytics 4 (G-5NZRRLP5PY) runs only after Accept on a cookie banner (Consent Mode v2, nothing sent to Google before Accept). No Independent Analytics. The cookieless ukgm-stats counter still runs with no consent. Policy section `#analytics` has TO CONFIRM marks: Google's data processing terms, and GA data retention (2 or 14 months).
 - Cookies: WordPress login cookies only, and only if you are signed in.
 - Saved / Compare / “Played it” and quiz scores stay in the browser (local storage).
 - Maps: browser loads tiles (OSM on the test site; Stadia planned for launch) → the tile host can see the visitor’s IP. Pins are in our database.

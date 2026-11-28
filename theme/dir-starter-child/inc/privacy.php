@@ -1,6 +1,8 @@
 <?php
 /**
  * 1.5.31 (LEGAL-PAGES): keep the site free of non-essential cookies / browser storage, so no cookie banner is needed
+ * (0.4.0: Google Analytics 4 was added behind an opt-in consent banner, inc/consent.php; everything else here still holds.
+ * The only browser storage that consent adds before Accept is the choice itself, localStorage "dirs-consent".)
  * (ICO "Guidance on the use of storage and access technologies", final 29 Apr 2026).
  *
  * - GeoDirectory's "recently viewed" script writes the list of venues you looked at to localStorage (gd_recently_viewed)

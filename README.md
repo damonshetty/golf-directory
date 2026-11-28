@@ -93,7 +93,8 @@ Choices already in the theme and research, not slogans:
 - Reviews and visitor comments are off, so the site is not running a user-to-user comments board.
 - Quiz, daily game and `/learn/` progress stay on the device; they are not stored as an account profile (`inc/quizzes.php`, `inc/learn.php`, `inc/played.php`).
 - Non-essential cookies and "recently viewed" browser storage are removed, so a cookie banner is not required for those features (`inc/privacy.php`). GeoDirectory's guest-author cookie is not set, because guests cannot submit listings.
-- A cookieless visitor counter (`mu-plugins/ukgm-stats.php`) records daily totals only: no cookies, no IP addresses, no user agents. It can be switched off from the Privacy page once that draft is published. We do not use Google Analytics or Independent Analytics.
+- A cookieless visitor counter (`mu-plugins/ukgm-stats.php`) records daily totals only: no cookies, no IP addresses, no user agents. It can be switched off from the Privacy page once that draft is published. We do not use Independent Analytics.
+- Google Analytics 4 (`G-5NZRRLP5PY`, theme 0.4.0, `inc/consent.php`) runs only after a visitor presses Accept on the cookie banner (Consent Mode v2: all four signals denied by default, only `analytics_storage` granted on Accept). Before Accept, and after Reject, nothing is sent to Google and gtag.js is not downloaded. Our own QA traffic (`X-UKGM-Check` header or `ukgm_check` cookie) gets no banner and no GA. Switch it off with `define('DIRS_GA_ENABLED', false)` in wp-config.php or `wp option update dirs_ga_enabled 0`; change the ID with `DIRS_GA_ID` or the `dirs_ga_id` option.
 - Public REST access to WordPress usernames and to GeoDirectory's full data API is blocked; author archives 404 when signed out (`inc/hardening.php`).
 - Legal page wording, the ICO fee and the public site name remain for the owner to confirm.
 
