@@ -115,3 +115,16 @@ BreadcrumbList).
   fee, exclusions, approximate pin, and launch data from 5 bases ranks only hand-checked fees); GolfAssist 394
   (TripPlanApiTests). axe 0 violations on two plans at 390/1280; Lighthouse trip plan 99/100/100/69 LCP 2.0s 18 req.
   Pixel-contrast flagged `.tp-rule` only where the floating launcher sits in the full-page capture (false positive).
+
+## Change watcher (golf-assist `DirectoryKit.Watch`, no theme change)
+
+- Site-neutral, flag-only .NET worker (`change-watch`, Azure-Functions timer shape, runs locally). Fetches official
+  fee / visitor pages, hashes the normalised fee/visitor lines, appends "to recheck" rows to a tracker CSV. Never
+  edits listings. RFC 9309 robots.txt, honest UA `UKGolfMapChangeWatcher/0.1 (+https://ukgolfmap.co.uk/report-a-change/; …)`,
+  >= 10 s between any two requests, one at a time, 5-site dry-run cap.
+- Dry run 28 Nov 22:37–22:39 UTC on 5 official sites (Fulneck, Lightcliffe, Queensbury, Cheadle, Knutsford; 7 pages
+  + 5 robots.txt = 12 requests, every gap 10.0 s): fees pages seeded from the copies saved earlier today all
+  "Unchanged" (stable hashing on real pages), 2 visitor pages baselined, 0 tracker rows. Report:
+  qa/improve-20261128/watch/watch-20261128-223753.md.
+- Before scheduled use: publish a contact / "about our checker" page (live /contact/ is 404) and point the UA at it.
+- Carp alignment: golf-assist docs/DIRECTORYKIT-CARP-ALIGNMENT.md (Carp code read only, nothing changed there).
