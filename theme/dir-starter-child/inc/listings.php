@@ -289,14 +289,15 @@ function dirs_listing_meta_description() {
 	$c  = dirs_listing_ctx();
 	$d0 = $c['loc'] && '' === $c['kw'] ? preg_replace( '/:.*$/', '', $c['labels']['h1'] ) : $c['labels']['h1'];
 	$d  = false !== strpos( $d0, ': ' . dirs_count_noun( $c['total'] ) ) ? $d0 . ' listed' : $d0 . ( false !== strpos( $d0, ':' ) ? ' – ' : ': ' ) . dirs_count_noun( $c['total'] ) . ' listed'; // 0.3.1: count once
-	if ( $c['loc'] ) {
-		$d .= ' ' . $c['labels']['radius_phrase'];
+	$d   .= '.';
+	$tail = ' Prices, visitor details and a map are checked against each club’s own website.'; // 0.4.12: a complete sentence, never "…"
+	if ( $c['loc'] && ! empty( $c['labels']['radius_phrase'] ) ) {
+		$try = rtrim( $d, '.' ) . ' ' . trim( $c['labels']['radius_phrase'], " ." ) . '.' . $tail;
+		if ( mb_strlen( $try ) <= (int) dirs_cfg( 'seo.desc_max', 155 ) ) {
+			return $try;
+		}
 	}
-	$d .= '.';
-	if ( null !== $c['st']['min'] ) {
-		$d .= ' ' . dirs_cfg( 'prices.from_label', 'From' ) . ' ' . dirs_money( $c['st']['min'] ) . '.';
-	}
-	return $d . ' Prices, details and a map, with the month each ' . ( ! empty( $GLOBALS['dirs_list_mixed'] ) ? 'listing' : dirs_n( 'one' ) ) . '’s details were last checked.';
+	return $d . $tail;
 }
 /**
  * Indexable = no search, sort, radius or empty result; at most ONE filter, and that filter is marked 'indexable' in the

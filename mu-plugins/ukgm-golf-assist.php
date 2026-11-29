@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UK Golf Map — Ask Golf Assist
  * Description: Server-side proxy and widget for the private Golf Assist Q&A service. The access token never leaves the server. Off unless GOLF_ASSIST_ENABLED is true in wp-config.
- * Version: 0.3.2
+ * Version: 0.3.3
  * Author: UK Golf Map
  */
 defined( 'ABSPATH' ) || exit;
@@ -376,7 +376,7 @@ function ukgm_ga_enqueue() {
 		return;
 	}
 	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
-	$ver  = '0.3.1';
+	$ver  = '0.3.3';
 	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), $ver );
 	wp_enqueue_script( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.js', array(), $ver, true );
 	wp_localize_script(
@@ -490,7 +490,7 @@ function ukgm_ga_enqueue_popup_style() {
 		return;
 	}
 	$base = WPMU_PLUGIN_URL . '/ukgm-golf-assist';
-	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.3.1' );
+	wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.3.3' );
 }
 add_action( 'wp_enqueue_scripts', 'ukgm_ga_enqueue_popup_style' );
 
@@ -676,7 +676,7 @@ add_filter(
 			return $html;
 		}
 		$base = content_url( 'mu-plugins/ukgm-golf-assist' );
-		wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.3.1' );
+		wp_enqueue_style( 'ukgm-golf-assist', $base . '/ukgm-golf-assist.css', array(), '0.3.3' );
 		// 0.3.1: the 2 KB script is printed inline in the footer (no extra request; keeps the course page in its request budget).
 		wp_register_script( 'ukgm-listing-ask', false, array(), '0.3.1', array( 'in_footer' => true ) );
 		wp_enqueue_script( 'ukgm-listing-ask' );

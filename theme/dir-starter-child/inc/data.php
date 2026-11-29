@@ -571,6 +571,39 @@ function dirs_text_holes( $t ) {
 	$e = preg_match( '/\b(18|eighteen)[- ]holes?\b|twice round/', $t );
 	return $n && ! $e ? 9 : ( $e && ! $n ? 18 : 0 );
 }
+
+/** 0.4.12 (FSR 29 Nov): true when a cheaper public visitor fee exists than $from (twilight, 9 holes, another column, or a visitor amount in the price notes). Junior, member, hire and deposit amounts are ignored. */
+function dirs_has_cheaper_public_fee( $r, $from ) {
+	if ( null === $from ) {
+		return false;
+	}
+	$cur = (string) dirs_cfg( 'site.currency', '£' );
+	foreach ( array( 'green_fee_twilight', 'green_fee_9', 'green_fee_weekday', 'green_fee_weekend' ) as $k ) {
+		if ( ! dirs_money( $r[ $k ] ?? '' ) ) {
+			continue;
+		}
+		$v = (float) str_replace( array( ',', $cur ), '', (string) $r[ $k ] );
+		if ( $v < (float) $from - 0.005 ) {
+			return true;
+		}
+	}
+	$notes = (string) ( $r['price_notes'] ?? '' );
+	if ( ! preg_match_all( '/£\s*([\d,]+(?:\.\d+)?)/', $notes, $mm, PREG_OFFSET_CAPTURE ) ) {
+		return false;
+	}
+	foreach ( $mm[1] as $hit ) {
+		$v = (float) str_replace( ',', '', $hit[0] );
+		if ( $v >= (float) $from - 0.005 ) {
+			continue;
+		}
+		$pre = strtolower( substr( $notes, max( 0, $hit[1] - 55 ), 55 ) );
+		if ( preg_match( '/junior|child|under[- ]?\d|member|buggy|trolley|hire|deposit|society|with a member|guest of a member/i', $pre ) ) {
+			continue;
+		}
+		return true;
+	}
+	return false;
+}
 function dirs_price_label( $k ) {
 	foreach ( (array) dirs_cfg( 'prices.groups', array() ) as $rows ) {
 		if ( isset( $rows[ $k ] ) ) {
@@ -651,9 +684,8 @@ function dirs_venue_prices( $r ) {
 			$isMin = null !== $hv && in_array( $k, $head, true ) && abs( $v - $hv ) < 0.005;
 			if ( 'green_fee_from' === $k ) {
 				$cv = dirs_fee_covers( $r );
-				$tw = dirs_money( $r['green_fee_twilight'] ?? '' ) ? (float) str_replace( array( ',', dirs_cfg( 'site.currency', '£' ) ), '', (string) $r['green_fee_twilight'] ) : null;
-				if ( $isMin && null !== $tw && $tw < $v - 0.005 ) {
-					$label = 'Standard visitor green fee'; // 0.4.7 (FSR polish): a cheaper twilight fee exists, so not "Cheapest"
+				if ( $isMin && dirs_has_cheaper_public_fee( $r, $v ) ) {
+					$label = 'Standard visitor green fee'; // 0.4.12: any cheaper public visitor fee (twilight, PM, notes), not only twilight
 				}
 				if ( $isMin ) {
 					$label .= '' !== $cv ? ': ' . $cv : '';

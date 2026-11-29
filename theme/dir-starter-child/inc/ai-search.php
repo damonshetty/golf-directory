@@ -135,18 +135,32 @@ function dirs_venue_summary( $r ) {
 		$lab    = (string) $st[1];
 		$bits[] = ( 'members' === $st[0] && false === stripos( $lab, 'only' ) ) ? $lab . ' only' : $lab;
 	}
-	$mp = dirs_from_price( $r, $pk ? array( $pk ) : array() );
-	$dl = dirs_price_date_label( $r );
-	if ( $mp && '' !== $dl ) {
+	$mp  = dirs_from_price( $r, $pk ? array( $pk ) : array() );
+	$dl  = dirs_price_date_label( $r );
+	$old = function_exists( 'dirs_fee_old_info' ) ? dirs_fee_old_info( $r ) : null;
+	if ( $mp && ( '' !== $dl || $old ) ) {
 		$note = trim( (string) $mp[2] );
 		if ( $note === dirs_price_label( 'green_fee_from' ) ) {
 			$note = '';
 		}
-		$lab    = $mp[1] === (string) dirs_cfg( 'prices.from_label', '' ) ? strtolower( $mp[1] ) : 'prices from';
-		$bits[] = $lab . ' ' . dirs_money( $mp[0] ) . ' (' . dirs_join_notes( array( $note, $dl ) ) . ')'; // 0.3.9: no repeated season
+		if ( $old ) {
+			// 0.4.12 (FSR 29 Nov): never state an ended from-price as current. Sandiway pattern:
+			// "last published green fee from £120 (Summer 2026, 1 April – 31 October, now ended)."
+			$paren = dirs_join_notes( array( $note, $dl ) );
+			if ( ! preg_match( '/now ended|not this year/i', $paren ) ) {
+				$paren .= ( '' !== $paren ? ', ' : '' ) . ( false !== stripos( (string) $old['label'], 'not this year' ) ? $old['label'] : 'now ended' );
+			}
+			$bits[] = 'last published green fee from ' . dirs_money( $mp[0] ) . ( '' !== $paren ? ' (' . $paren . ')' : '' );
+		} else {
+			$lab    = $mp[1] === (string) dirs_cfg( 'prices.from_label', '' ) ? strtolower( $mp[1] ) : 'prices from';
+			$bits[] = $lab . ' ' . dirs_money( $mp[0] ) . ' (' . dirs_join_notes( array( $note, $dl ) ) . ')'; // 0.3.9: no repeated season
+		}
 	}
 	if ( $bits ) {
 		$out[] = dirs_ucfirst( implode( '; ', $bits ) ) . '.';
+	}
+	if ( $old && $mp ) {
+		$out[] = 'Check the current price on the club’s website before you go.';
 	}
 
 	// 4. Booking: only the vetted link the club itself publishes.

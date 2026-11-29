@@ -139,6 +139,14 @@ function dirs_design_round2( $html ) {
 			}
 			$html = str_replace( $cm[0], '<tr><th scope="row">Green fee from</th>' . $cells . '</tr>', $html );
 		}
+		// 0.4.12: phone compare cards use <div class="ds-cmr"><dt>Green fee from</dt><dd>£120</dd></div>, not a table row.
+		$html = dirs_design_each( $html, '<li class="ds-cmcard"', '#^(<li class="ds-cmcard".*?<dt>Green fee from</dt><dd>)(.*?)(</dd>)#s', function ( $m ) {
+			if ( ! preg_match( '/href="([^"]+)"/', $m[0], $hm ) ) {
+				return $m[0];
+			}
+			$id = dirs_design_url_id( $hm[1] );
+			return $m[1] . ( $id && false !== strpos( $m[2], '£' ) ? dirs_design_fee_dd( $m[2], dirs_venue_row( $id ) ) : $m[2] ) . $m[3];
+		} );
 	}
 	if ( false !== strpos( $html, '<aside class="ds-vside"' ) && is_singular() ) {
 		$r  = dirs_venue_row( get_queried_object_id() );
@@ -148,14 +156,34 @@ function dirs_design_round2( $html ) {
 			// 0.3.58 (MR round 2): no date or season in the strip; the one dated fee line sits under the fee table.
 			$season = (string) preg_replace( '/^current$/i', '', trim( (string) preg_replace( '/\s*\([^)]*\)/', '', dirs_season_display( (string) ( $r['price_season'] ?? '' ) ) ) ) );
 			$txt    = trim( (string) preg_replace( '/(^|,\s*|\s*·\s*)checked [A-Z][a-z]{2} \d{4}/', '', (string) $txt ), ' ,·' );
-			if ( '' !== $season && false !== strpos( $txt, $season ) ) {
+			$ended  = function_exists( 'dirs_season_ended' ) && dirs_season_ended( $r['post_id'] ?? 0 );
+			// 0.4.12: don't strip a short season token ("October") out of the cover — Howley was
+			// "From £50 · Visitor, , Summer 2026 rates, Summer 2026 rate (until 31 October 2026), now ended".
+			if ( ! $ended && '' !== $season && false !== strpos( $txt, $season ) ) {
 				$txt = trim( str_replace( $season, '', $txt ), ' ,·' );
 				$txt = trim( (string) preg_replace( '/(^|,\s*)(?:19|20)\d\d$/', '', $txt ), ' ,·' ); // 0.3.75: the season's added year ("9 holes, 2026") goes with it
 			}
-			if ( function_exists( 'dirs_season_ended' ) && dirs_season_ended( $r['post_id'] ?? 0 ) ) {
-				$sl  = dirs_season_ended_label( (string) ( $r['price_season'] ?? '' ), (int) ( $r['post_id'] ?? 0 ) );
+			if ( $ended ) {
 				$lab = dirs_season_ended_label( (string) ( $r['price_season'] ?? '' ), (int) ( $r['post_id'] ?? 0 ), true ); // 0.4.7: with its dates
-				$txt = implode( ', ', array_filter( array( trim( str_replace( array( $sl, $lab, 'rate, now ended' ), '', $txt ), ' ,·' ), $lab ) ) );
+				$keep = array();
+				foreach ( preg_split( '/\s*,\s*/', (string) $txt ) as $bit ) {
+					$bit = trim( $bit, " ,·" );
+					if ( '' === $bit || preg_match( '/^visitors?$/i', $bit ) ) {
+						continue;
+					}
+					if ( preg_match( '/now ended/i', $bit ) ) {
+						continue;
+					}
+					// drop "Summer 2026 rates" when the label already says "Summer 2026 rate (…), now ended".
+					// Don't use the date in brackets (Howley: "October" must stay; "until 31 October 2026" is the range).
+					$core = strtolower( preg_replace( '/\([^)]*\)/', '', $lab ) );
+					$stem = strtolower( preg_replace( '/s$/', '', $bit ) );
+					if ( '' !== $stem && false !== strpos( $core, $stem ) ) {
+						continue;
+					}
+					$keep[] = $bit;
+				}
+				$txt = implode( ', ', array_filter( array( implode( ', ', $keep ), $lab ) ) );
 } elseif ( function_exists( 'dirs_fee_old_info' ) && ( $oi = dirs_fee_old_info( $r ) ) ) { // phpcs:ignore -- 0.4.7: prices from an earlier year
 				$txt = implode( ', ', array_filter( array( $txt, $oi['label'] ) ) );
 			}

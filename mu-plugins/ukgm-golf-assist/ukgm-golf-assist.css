@@ -319,6 +319,9 @@
 	body.ds-venue-body.ds-vacts-on .ukgm-ga-launcher{bottom:max(.75rem, env(safe-area-inset-bottom, 0px))}
 	body:has(.ds-maptog) .ukgm-ga-launcher,body.ds-hascbar .ukgm-ga-launcher{bottom:calc(80px + env(safe-area-inset-bottom, 0px))}
 	body.ds-hascbar:has(.ds-maptog) .ukgm-ga-launcher{bottom:calc(146px + env(safe-area-inset-bottom, 0px))}
+	/* 0.3.3 / theme 0.4.12: Name A–Z + Filters sit at the bottom of the first screen on list pages. */
+	body:has(.ds-filters .ds-sortw) .ukgm-ga-launcher{bottom:calc(124px + env(safe-area-inset-bottom, 0px))}
+	body.ds-fab-on:has(.ds-filters .ds-sortw) .ukgm-ga-launcher,body.ds-mapview:has(.ds-filters .ds-sortw) .ukgm-ga-launcher,body.ds-hascbar:has(.ds-filters .ds-sortw) .ukgm-ga-launcher{bottom:calc(150px + env(safe-area-inset-bottom, 0px))}
 	body:has(.ukgm-ga-launcher) .ds-foot{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
 	body.ds-venue-body:has(.ds-mbar):has(.ukgm-ga-launcher) .ds-foot,body:has(.ds-maptog):has(.ukgm-ga-launcher) .ds-foot{padding-bottom:calc(150px + env(safe-area-inset-bottom, 0px))}
 }

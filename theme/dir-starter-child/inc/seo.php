@@ -140,7 +140,7 @@ add_action( 'wp', function () {
 /*
  * 0.3.25 (Carp lessons) theme-level head rules, applied to whatever printed the tags (theme, GeoDirectory, BlockStrap):
  *  - <title> capped at seo.title_max (60): the " | Site" suffix goes first, then cut at a word.
- *  - meta description capped at seo.desc_max (150) at a word, with "…". Only the printed tag changes: no editor field
+ *  - meta description capped at seo.desc_max (155) at a whole sentence or clause, never mid-phrase. Only the printed tag changes: no editor field
  *    (post excerpt, GeoDirectory/Yoast SEO boxes if added later) is ever rewritten.
  *  - og:title / og:description / og:url / og:type / og:image added when missing, and og:title always the page's own title
  *    (custom templates had shown the blog page's title on Everything Carp). 0.3.72: og:url always matches the canonical
@@ -154,28 +154,31 @@ function dirs_seo_cut( $s, $max, $ell = '' ) {
 	if ( mb_strlen( $s ) <= $max ) {
 		return $s;
 	}
-	$c = mb_substr( $s, 0, $max - mb_strlen( $ell ) + 1 );
+	// 0.4.12 (FSR 29 Nov): never cut mid-phrase. A description ends at a whole sentence, else at the last
+	// comma or semicolon outside brackets, as a complete clause — never with a trailing "…".
 	if ( '' !== $ell ) {
-		// 0.4.7 (FSR polish: "Green fee from £138 (18…"): a description ends at a whole sentence when one fits (no "…"),
-		// else at the last comma outside brackets, never inside a bracket or mid-phrase.
-		if ( preg_match( '/^(.{70,})\.(?=\s)/su', mb_substr( $s, 0, $max + 1 ), $m ) ) {
+		$win = mb_substr( $s, 0, $max );
+		if ( preg_match( '/^(.{40,})\.(?=\s|$)/su', $win, $m ) ) {
 			return $m[1] . '.';
 		}
-		$d = 0;
+		$d    = 0;
 		$best = -1;
-		for ( $i = 0, $n = mb_strlen( $c ); $i < $n; $i++ ) {
-			$ch = mb_substr( $c, $i, 1 );
+		for ( $i = 0, $n = mb_strlen( $win ); $i < $n; $i++ ) {
+			$ch = mb_substr( $win, $i, 1 );
 			$d += '(' === $ch ? 1 : ( ')' === $ch ? -1 : 0 );
 			if ( 0 === $d && ( ',' === $ch || ';' === $ch ) ) {
 				$best = $i;
 			}
 		}
-		if ( $best > 60 ) {
-			return rtrim( mb_substr( $c, 0, $best ), ' ,;' ) . $ell;
+		if ( $best > 40 ) {
+			return rtrim( mb_substr( $win, 0, $best ), ' ,;' ) . '.';
 		}
+		$c = preg_replace( '/\s+\S*$/u', '', $win );
+		return rtrim( $c, " ,;:–-|(" ) . '.';
 	}
+	$c = mb_substr( $s, 0, $max );
 	$c = preg_replace( '/\s+\S*$/u', '', $c );
-	return rtrim( $c, " ,;:–-|(" ) . $ell;
+	return rtrim( $c, " ,;:–-|(" );
 }
 function dirs_seo_title_cap( $t ) {
 	$max = (int) dirs_cfg( 'seo.title_max', 60 );

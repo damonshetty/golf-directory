@@ -252,10 +252,33 @@ function dirs_compare_examples() {
 	return '<h2>Try a comparison</h2><ul class="ds-cmp-ex">' . $o . '</ul>';
 }
 /** 0.3.42: the bare /compare/ page is an indexable landing page; a filled comparison (?v=) stays noindex. */
+/** 0.4.12: a filled compare title always names every course, never mid-name. Shorten by dropping "Golf Club"/"Golf Course" when needed; never cut. */
+function dirs_compare_title( $ids ) {
+	$sfx   = ' | ' . get_bloginfo( 'name' );
+	$names = array_map( function ( $i ) { return html_entity_decode( get_the_title( $i ), ENT_QUOTES ); }, $ids );
+	$fmt   = function ( $ns ) {
+		$ns = array_values( $ns );
+		if ( count( $ns ) <= 1 ) {
+			return $ns ? $ns[0] : '';
+		}
+		return implode( ', ', array_slice( $ns, 0, -1 ) ) . ' and ' . $ns[ count( $ns ) - 1 ];
+	};
+	$t = 'Compare: ' . $fmt( $names ) . $sfx;
+	$max = (int) dirs_cfg( 'seo.title_max', 59 );
+	if ( mb_strlen( $t ) <= $max ) {
+		return $t;
+	}
+	$short = array_map( function ( $n ) { return trim( preg_replace( '/\s+Golf (?:Club|Course)$/i', '', $n ) ); }, $names );
+	return 'Compare: ' . $fmt( $short ) . $sfx; // may be over the usual cap; never truncated mid-name
+}
 add_filter( 'pre_get_document_title', function ( $t ) {
 	if ( is_page( 'compare' ) ) {
 		$ids = dirs_compare_ids();
-		return $ids ? 'Compare: ' . implode( ' vs ', array_map( function ( $i ) { return html_entity_decode( get_the_title( $i ), ENT_QUOTES ); }, $ids ) ) . ' | ' . get_bloginfo( 'name' ) : 'Compare golf courses side by side: fees and visitor info | ' . get_bloginfo( 'name' );
+		if ( $ids ) {
+			$GLOBALS['dirs_title_nocut'] = true; // 0.4.12: dirs_seo_title_cap must not cut this mid-name
+			return dirs_compare_title( $ids );
+		}
+		return 'Compare golf courses side by side: fees and visitor info | ' . get_bloginfo( 'name' );
 	}
 	return $t;
 }, 2100 );
@@ -265,7 +288,7 @@ add_action( 'wp_head', function () {
 	}
 	$ids = dirs_compare_ids();
 	if ( ! $ids ) {
-		printf( '<meta name="description" content="%s">' . "\n", esc_attr( 'Compare up to three UK golf courses side by side: weekday, weekend and twilight green fees, visitor times, handicap rules and places to stay, from each club’s own website.' ) );
+		printf( '<meta name="description" content="%s">' . "\n", esc_attr( 'Compare up to three UK golf courses side by side, including green fees, visitor times and facilities, each taken from the club’s own website.' ) );
 	}
 	$g = array( array( '@type' => 'WebPage', 'name' => 'Compare golf courses', 'url' => home_url( '/compare/' ) ), array( '@type' => 'BreadcrumbList', 'itemListElement' => array( array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ), array( '@type' => 'ListItem', 'position' => 2, 'name' => 'Compare golf courses' ) ) ) );
 	if ( $ids ) {

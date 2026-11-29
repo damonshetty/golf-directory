@@ -72,7 +72,7 @@ return array(
 		'country_notes'      => array(),               // country => extra sentence on its location pages (permits, rules...)
 		'no_results'         => 'Nothing found. Try a different spelling or widen your filters.',
 		'home_lead'          => 'Golf courses, driving ranges, pitch and putt, footgolf and crazy golf: prices and opening times from each venue’s own website.',
-		'home_description'   => 'Find golf across the UK: golf courses, driving ranges, par 3 and pitch and putt, footgolf and crazy golf, with green fees, prices, visitor rules and opening times checked against each venue’s own website.',
+		'home_description'   => 'Find UK golf courses, driving ranges, par 3, footgolf and crazy golf, with green fees and visitor details checked against each venue’s own website.',
 		'search_placeholder' => 'Course, town or postcode',
 		'search_example'     => 'Try “links in Fife”, “driving range near Leeds”, “crazy golf Cornwall” or a postcode',
 		'add_listing'        => 'Add a course',
@@ -751,7 +751,7 @@ return array(
 	'seo'     => array(
 		'home_title' => '%s – UK golf courses, ranges, par 3 and more', // 0.3.25: one 'golf' only (the name), < 60 chars (0.3.47: 57)
 		'title_max'  => 59, // 0.3.47 (Carp lesson 8): strictly under 60
-		'desc_max'   => 150,
+		'desc_max'   => 155, // 0.4.12: complete sentences, never mid-phrase
 		'noindex_unreviewed' => true, // listings stay noindex (and out of the sitemap) until "Owner reviewed" is ticked
 		// 0.3.26 (Carp lessons 18 Oct): the ONE sitemap (WordPress core, inc/indexing.php). robots.txt gets a single
 		// "Sitemap:" line built from the current home URL + this path, so it follows the live domain after the switch-on.
