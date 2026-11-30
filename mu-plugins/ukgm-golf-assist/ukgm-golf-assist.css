@@ -341,3 +341,6 @@
 .ukgm-la-src a{color:#1d5a35;text-decoration:underline}
 /* WCAG 2.4.11: keyboard focus scrolls clear of the floating launcher */
 html:has(.ukgm-ga-launcher){scroll-padding-bottom:88px}
+/* 0.3.4: labelled links inside answer text (never bare URLs) */
+.ukgm-ga__answer a,.ukgm-ga-dialog__text a,.ukgm-la-a a{color:var(--ds-green,#1d5a35);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.ukgm-ga__answer a:focus-visible,.ukgm-ga-dialog__text a:focus-visible,.ukgm-la-a a:focus-visible{outline:3px solid var(--ds-green,#255f3a);outline-offset:2px}

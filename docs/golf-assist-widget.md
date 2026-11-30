@@ -37,6 +37,15 @@ define( 'GOLF_ASSIST_POPUP', true );  // default is false; leave false to keep o
 
 The popup loads its CSS when the switch is on, and lazy-loads its JavaScript on first click or when the browser is idle, so listing pages do not pay for the script on first paint. The `/ask/` shortcode page is unchanged.
 
+## Links in answers (0.3.4, 30 Nov 2026)
+
+Answer text from Golf Assist can contain links (listing pages, the club's site, booking pages). All three front ends
+(`/ask/` widget, popup, "Ask about this course") turn them into labelled links (course name, "Club website",
+"Booking", "Green fees", or the site's host name) with DOM calls only (`textContent`, never `innerHTML`). Only
+`http`/`https` links are made; outside links open in a new tab with `rel="noopener nofollow"`. No bare URL is
+shown in the answer text. The source list under the answer is unchanged. Playwright check:
+`node scripts/qa/golf-assist-links.spec.js` (needs :8083 and the local API on 127.0.0.1:5077).
+
 ## Tests
 
 ```bash
