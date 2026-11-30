@@ -21,6 +21,62 @@
 		el.textContent = value == null ? '' : String(value);
 	}
 
+	// 0.3.4 (30 Nov 2026): links inside answer text are labelled anchors, never bare URLs. Built with the DOM only
+	// (textContent, never innerHTML); only http(s) links; outside links open in a new tab with rel="noopener nofollow".
+	// The source list under the answer is unchanged. Keep this block identical in ukgm-golf-assist.js,
+	// ukgm-golf-assist-popup.js and ukgm-listing-ask.js (scripts/qa/golf-assist-links-check.py checks it).
+	var UKGM_URL_RE = /\bhttps?:\/\/[^\s<>"'|]+/gi;
+	function ukgmSafeUrl(raw) {
+		try {
+			var u = new URL(raw, window.location.href);
+			return u.protocol === 'https:' || u.protocol === 'http:' ? u : null;
+		} catch (e) {
+			return null;
+		}
+	}
+	function ukgmSameUrl(a, b) {
+		var x = ukgmSafeUrl(a), y = ukgmSafeUrl(b);
+		return !!(x && y && x.host === y.host && x.pathname.replace(/\/$/, '') === y.pathname.replace(/\/$/, ''));
+	}
+	function ukgmLinkLabel(u, raw, before, citations) {
+		if (/(official site|website)\s*:\s*$/i.test(before)) return 'Club website';
+		if (/book[^:]*:\s*$/i.test(before)) return 'Booking';
+		if (/(green fees?|prices?|price list|fees?)\s*:\s*$/i.test(before)) return 'Green fees';
+		var name = '';
+		(citations || []).forEach(function (c) {
+			if (!name && c && c.name && c.listing_url && ukgmSameUrl(c.listing_url, raw)) name = String(c.name);
+		});
+		if (name) return before.indexOf(name) !== -1 ? 'Course page' : name;
+		if (u.host === window.location.host) return 'Course page';
+		return u.hostname.replace(/^www\./i, '');
+	}
+	function ukgmLinkText(el, value, citations) {
+		var s = value == null ? '' : String(value);
+		var last = 0, m;
+		el.textContent = '';
+		UKGM_URL_RE.lastIndex = 0;
+		while ((m = UKGM_URL_RE.exec(s))) {
+			var raw = m[0].replace(/[.,;:!?)\]]+$/, '');
+			var end = m.index + raw.length;
+			var before = s.slice(s.lastIndexOf('\n', m.index - 1) + 1, m.index);
+			el.appendChild(document.createTextNode(s.slice(last, m.index)));
+			var u = ukgmSafeUrl(raw);
+			if (u) {
+				var a = document.createElement('a');
+				a.href = u.href;
+				a.textContent = ukgmLinkLabel(u, raw, before, citations);
+				if (u.host !== window.location.host) {
+					a.target = '_blank';
+					a.rel = 'noopener nofollow';
+				}
+				el.appendChild(a);
+			}
+			last = end;
+			UKGM_URL_RE.lastIndex = end || 1;
+		}
+		el.appendChild(document.createTextNode(s.slice(last)));
+	}
+
 	function suggestionChips(suggestions, onPick) {
 		if (typeof onPick !== 'function') return null;
 		var list = (suggestions || []).map(function (s) { return String(s || '').trim(); }).filter(Boolean).slice(0, 8);
@@ -101,7 +157,8 @@
 		text(who, isUser ? 'You' : 'Golf Assist');
 		var body = document.createElement('p');
 		body.className = 'ukgm-ga-dialog__text' + (opts.thinking ? ' ukgm-ga-dialog__thinking' : '');
-		text(body, item.text);
+		if (isUser || opts.thinking) text(body, item.text);
+		else ukgmLinkText(body, item.text, item.citations);
 		article.appendChild(who);
 		article.appendChild(body);
 		if (!isUser) {
