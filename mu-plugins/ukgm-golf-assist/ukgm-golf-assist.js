@@ -11,7 +11,7 @@
 	// 0.3.4 (30 Nov 2026): links inside answer text are labelled anchors, never bare URLs. Built with the DOM only
 	// (textContent, never innerHTML); only http(s) links; outside links open in a new tab with rel="noopener nofollow".
 	// The source list under the answer is unchanged. Keep this block identical in ukgm-golf-assist.js,
-	// ukgm-golf-assist-popup.js and ukgm-listing-ask.js (scripts/qa/golf-assist-links.spec.js checks it).
+	// ukgm-golf-assist-popup.js and ukgm-listing-ask.js (scripts/qa/golf-assist-links-check.py checks it).
 	var UKGM_URL_RE = /\bhttps?:\/\/[^\s<>"'|]+/gi;
 	function ukgmSafeUrl(raw) {
 		try {

@@ -44,7 +44,7 @@ Answer text from Golf Assist can contain links (listing pages, the club's site, 
 "Booking", "Green fees", or the site's host name) with DOM calls only (`textContent`, never `innerHTML`). Only
 `http`/`https` links are made; outside links open in a new tab with `rel="noopener nofollow"`. No bare URL is
 shown in the answer text. The source list under the answer is unchanged. Playwright check:
-`node scripts/qa/golf-assist-links.spec.js` (needs :8083 and the local API on 127.0.0.1:5077).
+`python3 scripts/qa/golf-assist-links-check.py` (needs :8083, the local API on 127.0.0.1:5077 and, for the Formby popup step, a local demo API on 127.0.0.1:5078).
 
 ## Tests
 

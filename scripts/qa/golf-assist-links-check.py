@@ -61,6 +61,14 @@ def main():
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     base = a.base.rstrip("/")
+    # 0. the link block is identical in the three scripts
+    js = Path(__file__).resolve().parents[2] / "mu-plugins" / "ukgm-golf-assist"
+    blocks = []
+    for f in ["ukgm-golf-assist.js", "ukgm-golf-assist-popup.js", "ukgm-listing-ask.js"]:
+        t = (js / f).read_text()
+        i, j = t.find("// 0.3.4 (30 Nov 2026): links inside answer text"), t.find("el.appendChild(document.createTextNode(s.slice(last)));")
+        blocks.append(t[i:j] if i >= 0 and j > i else None)
+    expect(None not in blocks and len(set(blocks)) == 1, "link block identical in the three scripts")
     with sync_playwright() as p:
         b = p.chromium.launch()
         ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, extra_http_headers={"X-UKGM-Check": "1"})
