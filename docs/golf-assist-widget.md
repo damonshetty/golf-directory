@@ -46,6 +46,21 @@ Answer text from Golf Assist can contain links (listing pages, the club's site, 
 shown in the answer text. The source list under the answer is unchanged. Playwright check:
 `python3 scripts/qa/golf-assist-links-check.py` (needs :8083, the local API on 127.0.0.1:5077 and, for the Formby popup step, a local demo API on 127.0.0.1:5078).
 
+
+## Stale nonce / "Cookie check failed" (0.3.5)
+
+WordPress core returns `rest_cookie_invalid_nonce` with the message **Cookie check failed** when the popup
+sends a stale or mismatched `X-WP-Nonce`. That is not the analytics cookie banner. Accept or Reject in
+Cookie settings does not change the chat check (consent is stored in `localStorage` as `dirs-consent` and
+is never sent to `/wp-json/ukgm/v1/ask`).
+
+The usual cause is a tab left open (or a restored tab) after the WordPress nonce lifetime of 12–24 hours.
+Until this version is deployed, a hard refresh of the page gets a fresh token and the chat works again.
+
+From 0.3.5 the widgets call `GET /wp-json/ukgm/v1/ask-boot` once after that error, swap in a fresh nonce,
+and retry. If the retry still fails, they show "Please refresh the page and try again." instead of
+"Cookie check failed".
+
 ## Tests
 
 ```bash

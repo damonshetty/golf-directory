@@ -1,4 +1,4 @@
-/* "Ask about this course" (ukgm-golf-assist 0.3.4). Plain DOM, no dependencies; text only (never innerHTML from the API). */
+/* "Ask about this course" (ukgm-golf-assist 0.3.5). Plain DOM, no dependencies; text only (never innerHTML from the API). */
 (function () {
 	// 0.3.4 (30 Nov 2026): links inside answer text are labelled anchors, never bare URLs. Built with the DOM only
 	// (textContent, never innerHTML); only http(s) links; outside links open in a new tab with rel="noopener nofollow".
@@ -73,12 +73,39 @@
       out.appendChild(s);
     }
   }
+  function isStale(j) { return !!(j && (j.code === 'rest_cookie_invalid_nonce' || j.code === 'ukgm_la_nonce')); }
+  function postAsk(text) {
+    return fetch(UKGM_LA.endpoint, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': UKGM_LA.nonce },
+      body: JSON.stringify({ id: parseInt(box.getAttribute('data-id'), 10), question: text }) })
+      .then(function (r) {
+        return r.json().then(function (j) {
+          if (r.ok) return j;
+          return { _err: j || {}, status: 'error', text: (j && j.message) ? j.message : 'Please try again.' };
+        });
+      });
+  }
+  function refreshNonce() {
+    var url = UKGM_LA.bootUrl || (UKGM_LA.endpoint || '').replace(/\/listing-ask\/?$/, '/ask-boot');
+    return fetch(url, { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+      .then(function (r) { if (!r.ok) throw new Error('boot'); return r.json(); })
+      .then(function (body) {
+        if (body && body.restNonce) UKGM_LA.nonce = String(body.restNonce);
+        else throw new Error('boot');
+      });
+  }
   function ask(text) {
     if (!text) return; go.disabled = true; out.textContent = ''; out.appendChild(el('p', 'ukgm-la-wait', 'Checking this page’s facts…'));
-    fetch(UKGM_LA.endpoint, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': UKGM_LA.nonce },
-      body: JSON.stringify({ id: parseInt(box.getAttribute('data-id'), 10), question: text }) })
-      .then(function (r) { return r.json().then(function (j) { return r.ok ? j : { status: 'error', text: j && j.message ? j.message : 'Please try again.' }; }); })
-      .then(show, function () { show({ status: 'error', text: 'Golf Assist is unavailable. The facts are all on this page.' }); })
+    postAsk(text)
+      .then(function (j) {
+        if (isStale(j) || isStale(j && j._err)) {
+          return refreshNonce().then(function () { return postAsk(text); }).catch(function () { return j; });
+        }
+        return j;
+      })
+      .then(function (j) {
+        if (isStale(j) || isStale(j && j._err)) show({ status: 'error', text: 'Please refresh the page and try again.' });
+        else show(j);
+      }, function () { show({ status: 'error', text: 'Golf Assist is unavailable. The facts are all on this page.' }); })
       .then(function () { go.disabled = false; });
   }
   f.addEventListener('submit', function (e) { e.preventDefault(); ask(q.value.trim()); });
