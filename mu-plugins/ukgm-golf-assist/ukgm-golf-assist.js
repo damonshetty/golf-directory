@@ -142,25 +142,51 @@
 				input.value = q;
 				btn.disabled = true;
 				show(out, true, 'Asking Golf Assist…');
-				var headers = {
-					'Content-Type': 'application/json',
-					Accept: 'application/json',
-				};
 				// WordPress checks X-WP-Nonce as a wp_rest nonce. Our own action nonce goes in the body.
-				if (cfg.restNonce) headers['X-WP-Nonce'] = cfg.restNonce;
-				fetch(cfg.restUrl, {
-					method: 'POST',
-					credentials: 'same-origin',
-					headers: headers,
-					body: JSON.stringify({ question: q, nonce: cfg.nonce || '' }),
-				})
-					.then(function (r) {
+				// 0.3.5: retry once with /ask-boot if that header is stale ("Cookie check failed").
+				function postAsk() {
+					var h = {
+						'Content-Type': 'application/json',
+						Accept: 'application/json',
+					};
+					if (cfg.restNonce) h['X-WP-Nonce'] = cfg.restNonce;
+					return fetch(cfg.restUrl, {
+						method: 'POST',
+						credentials: 'same-origin',
+						headers: h,
+						body: JSON.stringify({ question: q, nonce: cfg.nonce || '' }),
+					}).then(function (r) {
 						return r.json().then(function (body) {
-							return { ok: r.ok, status: r.status, body: body };
+							return { ok: r.ok, status: r.status, body: body || {} };
 						});
+					});
+				}
+				function isStale(body) {
+					return !!(body && (body.code === 'rest_cookie_invalid_nonce' || body.code === 'ukgm_ga_nonce'));
+				}
+				function refreshNonces() {
+					var url = cfg.bootUrl || String(cfg.restUrl || '').replace(/\/ask\/?$/, '/ask-boot');
+					return fetch(url, { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+						.then(function (r) { if (!r.ok) throw new Error('boot'); return r.json(); })
+						.then(function (body) {
+							if (!body || !body.nonce) throw new Error('boot');
+							cfg.nonce = String(body.nonce);
+							if (body.restNonce) cfg.restNonce = String(body.restNonce);
+						});
+				}
+				postAsk()
+					.then(function (res) {
+						if (isStale(res.body)) {
+							return refreshNonces().then(postAsk).catch(function () { return res; });
+						}
+						return res;
 					})
 					.then(function (res) {
 						var body = res.body || {};
+						if (isStale(body)) {
+							show(out, false, 'Please refresh the page and try again.');
+							return;
+						}
 						if (body.code && body.message) {
 							show(out, false, body.message);
 							return;

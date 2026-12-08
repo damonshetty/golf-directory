@@ -232,6 +232,47 @@
 		else ui.launcher.focus();
 	}
 
+	// 0.3.5: a stale X-WP-Nonce (page left open past the 12–24h WordPress nonce lifetime, or a
+	// login/cache mismatch) makes core return rest_cookie_invalid_nonce ("Cookie check failed")
+	// before our handler. Refresh tokens once from /ask-boot; this is not a consent-cookie check.
+	function bootUrl(settings) {
+		if (settings && settings.bootUrl) return settings.bootUrl;
+		return String((settings && settings.restUrl) || '').replace(/\/ask\/?$/, '/ask-boot');
+	}
+	function isStaleNonceError(body) {
+		return !!(body && (body.code === 'rest_cookie_invalid_nonce' || body.code === 'ukgm_ga_nonce' || body.code === 'ukgm_la_nonce'));
+	}
+	function refreshNonces(settings) {
+		return fetch(bootUrl(settings), {
+			method: 'GET',
+			credentials: 'same-origin',
+			cache: 'no-store',
+			headers: { Accept: 'application/json' },
+		}).then(function (r) {
+			if (!r.ok) throw new Error('boot');
+			return r.json();
+		}).then(function (body) {
+			if (!body || !body.nonce) throw new Error('boot');
+			settings.nonce = String(body.nonce);
+			if (body.restNonce) settings.restNonce = String(body.restNonce);
+			return settings;
+		});
+	}
+	function postAsk(settings, q) {
+		var headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+		if (settings.restNonce) headers['X-WP-Nonce'] = settings.restNonce;
+		return fetch(settings.restUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: headers,
+			body: JSON.stringify({ question: q, nonce: settings.nonce || '' }),
+		}).then(function (r) {
+			return r.json().then(function (body) {
+				return { ok: r.ok, body: body || {} };
+			});
+		});
+	}
+
 	function ask(ui, settings, preset) {
 		var q = (preset != null ? String(preset) : (ui.input.value || '')).replace(/\s+/g, ' ').trim();
 		if (!q) {
@@ -252,49 +293,48 @@
 			{ role: 'assistant', text: 'Golf Assist is thinking…' },
 			{ thinking: true, id: 'ukgm-ga-thinking' }
 		);
-		var headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
-		if (settings.restNonce) headers['X-WP-Nonce'] = settings.restNonce;
-		fetch(settings.restUrl, {
-			method: 'POST',
-			credentials: 'same-origin',
-			headers: headers,
-			body: JSON.stringify({ question: q, nonce: settings.nonce || '' }),
-		})
-			.then(function (r) {
-				return r.json().then(function (body) {
-					return { ok: r.ok, body: body || {} };
-				});
+		function finish(item) {
+			if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
+			addMessage(ui.log, item, { onPick: function (s) { ask(ui, settings, s); } });
+			history.push(item);
+			saveHistory(history);
+			ui.askBtn.disabled = false;
+			ui.input.focus();
+		}
+		function toItem(res) {
+			var body = (res && res.body) || {};
+			var fallback = settings.fallback || 'Golf Assist is unavailable, browse the listings.';
+			if (isStaleNonceError(body)) {
+				return { role: 'assistant', text: 'Please refresh the page and try again.', unavailable: true };
+			}
+			if (body.code && body.message) {
+				return { role: 'assistant', text: String(body.message), unavailable: true };
+			}
+			if (!res.ok || body.unavailable || !body.answer) {
+				return { role: 'assistant', text: fallback, unavailable: true };
+			}
+			return { role: 'assistant', text: String(body.answer), citations: body.citations || [], suggestions: body.suggestions || [] };
+		}
+		postAsk(settings, q)
+			.then(function (res) {
+				if (isStaleNonceError(res.body)) {
+					return refreshNonces(settings).then(function () {
+						return postAsk(settings, q);
+					}).catch(function () {
+						return res;
+					});
+				}
+				return res;
 			})
 			.then(function (res) {
-				var body = res.body || {};
-				var fallback = settings.fallback || 'Golf Assist is unavailable, browse the listings.';
-				var item;
-				if (body.code && body.message) {
-					item = { role: 'assistant', text: String(body.message), unavailable: true };
-				} else if (!res.ok || body.unavailable || !body.answer) {
-					item = { role: 'assistant', text: fallback, unavailable: true };
-				} else {
-					item = { role: 'assistant', text: String(body.answer), citations: body.citations || [], suggestions: body.suggestions || [] };
-				}
-				if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
-				addMessage(ui.log, item, { onPick: function (s) { ask(ui, settings, s); } });
-				history.push(item);
-				saveHistory(history);
+				finish(toItem(res));
 			})
 			.catch(function () {
-				if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
-				var item = {
+				finish({
 					role: 'assistant',
 					text: settings.fallback || 'Golf Assist is unavailable, browse the listings.',
 					unavailable: true,
-				};
-				addMessage(ui.log, item);
-				history.push(item);
-				saveHistory(history);
-			})
-			.then(function () {
-				ui.askBtn.disabled = false;
-				ui.input.focus();
+				});
 			});
 	}
 
